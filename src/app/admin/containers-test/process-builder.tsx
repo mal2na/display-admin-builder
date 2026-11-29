@@ -251,7 +251,7 @@ function Sec({ n, title, help, hint, badge, aside, children, defaultOpen = true 
 // 코너 카드 폼블록 — '템플릿 기본 정보'(FieldRow) 테이블과 동일 스타일(2026-11-12 사용자 요청: 전 테이블 통일). 좌우 보더 없음.
 // 코너 카드 버튼 — 이동 경로 / 열기 방식 선택지(SB PG557 상품형 가로형, 2026-11-17 사용자 요청).
 type BtnRoute = '페이지' | '상품' | '프로모션' | '직접 입력';
-type BtnOpen = '현재 화면' | '내부 브라우저' | '외부 브라우저';
+type BtnOpen = '화면 이동' | '앱내 브라우저' | '외부 브라우저';  // 이동 방식(SB BO-AIM-DSP-PG558, 2026-11-29 Figma)
 // 코너 타이틀 최대 글자수 — CN-DSP-0001 정의(최대 36자 · 줄바꿈 포함 25자 권장 · 2줄 이하). 초과 시 경고 토스트.
 const TITLE_MAX = 36;
 // 코너 유형 표시 라벨 — 코너 유형 관리와 워딩 통일(혜택·오퍼형 → 혜택형, 2026-11-25 사용자 요청).
@@ -697,11 +697,11 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 서브 CTA(상단 CTA) — 코너 타이틀 옆 CTA. 하단 CTA와 함께 'CTA 2개' 케이스(카테고리형 한정, 2026-11-17 사용자 요청). 버튼 텍스트 = buttonTextVal 공용.
   const [subCtaOn, setSubCtaOn] = React.useState(true); // 서브 CTA 기본 Y(2026-11-25 사용자 요청)
   const [txtRoute, setTxtRoute] = React.useState<BtnRoute>('페이지');
-  const [txtOpen, setTxtOpen] = React.useState<BtnOpen>('현재 화면');
+  const [txtOpen, setTxtOpen] = React.useState<BtnOpen>('화면 이동');
   const [txtLink, setTxtLink] = React.useState('');
   // 하단 CTA 버튼
   const [btnRoute, setBtnRoute] = React.useState<BtnRoute>('페이지');
-  const [btnOpen, setBtnOpen] = React.useState<BtnOpen>('현재 화면');
+  const [btnOpen, setBtnOpen] = React.useState<BtnOpen>('화면 이동');
   // CN-DSP-0001 정의(2026-11-25) — 추천 맥락 헤더(개인화 전용)·추가 인포메이션(수동 전용)·인디케이터. 모두 기본 N.
   const [ctxHeaderOn, setCtxHeaderOn] = React.useState(true);      // [추천 맥락 헤더] 기본 ON(풀 패키지, 2026-11-26) — 개인화 코너에서만 적용
   const [ctxHeaderText, setCtxHeaderText] = React.useState('');    // 추천 맥락 헤더 문구(없으면 플레이스홀더)
@@ -1366,15 +1366,15 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   </FormRow>
                 </FormBlock>
               )}
-              {/* 서브 CTA 설정 — 코너 타이틀 옆 CTA(예: '카테고리별 혜택 ›'). CTA 2개 케이스라 카테고리형에만 노출(2026-11-17 사용자 요청). 버튼 텍스트 = 미리보기 서브타이틀. */}
-              {isCategory && (
-                <FormBlock title="서브 CTA 설정">
+              {/* 코너 랜딩 링크 버튼 설정 — 코너 타이틀 옆 '더 보기 ›' 랜딩 버튼(SB BO-AIM-DSP-PG558, 제휴사형 리스트형 8-5). 코너 타이틀이 있는 코너에 노출. 버튼명=미리보기 서브 CTA(2026-11-29 Figma). */}
+              {hasCornerTitle && (
+                <FormBlock title="코너 랜딩 링크 버튼 설정">
                   <FormRow label="사용 여부" req>
                     <RadioRow options={['Y', 'N'] as const} value={subCtaOn ? 'Y' : 'N'} onChange={(v) => setSubCtaOn(v === 'Y')} />
                   </FormRow>
                   {subCtaOn && (<>
-                  <FormRow label="버튼 텍스트" en="ButtonText" req>
-                    <input value={buttonTextVal} onChange={(e) => { setButtonTextVal(e.target.value); onPreviewPatch({ subTitle: e.target.value || 'ButtonText' }); }} placeholder="예: 카테고리별 혜택" className="h-[32px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                  <FormRow label="버튼명" req>
+                    <input value={buttonTextVal} onChange={(e) => { setButtonTextVal(e.target.value); onPreviewPatch({ subTitle: e.target.value || 'ButtonText' }); }} placeholder="예: 더 보기" className="h-[32px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
                   </FormRow>
                   <FormRow label="이동 경로" req>
                     <RadioRow options={['페이지', '상품', '프로모션', '직접 입력'] as const} value={txtRoute} onChange={setTxtRoute} />
@@ -1384,12 +1384,12 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                       {txtRoute !== '직접 입력' && <button type="button" onClick={() => onToast(`${txtRoute} 경로 불러오기 (데모)`)} className="inline-flex h-[32px] shrink-0 items-center gap-1 rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[12px] font-medium text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)]"><Search className="h-3.5 w-3.5" /> 불러오기</button>}
                       <div className="flex h-[32px] min-w-0 flex-1 items-center gap-1 rounded-[6px] border border-[var(--line2)] px-2">
                         <Link2 className="h-3.5 w-3.5 shrink-0 text-[var(--ink4)]" />
-                        <input value={txtLink} onChange={(e) => setTxtLink(e.target.value)} placeholder="예: /benefit/category" className="h-full min-w-0 flex-1 bg-transparent text-[12px] focus:outline-none" />
+                        <input value={txtLink} onChange={(e) => setTxtLink(e.target.value)} placeholder="예: /benefit/apple" className="h-full min-w-0 flex-1 bg-transparent text-[12px] focus:outline-none" />
                       </div>
                     </div>
                   </FormRow>
-                  <FormRow label="열기 방식" req>
-                    <RadioRow options={['현재 화면', '내부 브라우저', '외부 브라우저'] as const} value={txtOpen} onChange={setTxtOpen} />
+                  <FormRow label="이동 방식" req>
+                    <RadioRow options={['화면 이동', '앱내 브라우저', '외부 브라우저'] as const} value={txtOpen} onChange={setTxtOpen} />
                   </FormRow>
                   </>)}
                 </FormBlock>
@@ -1429,8 +1429,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                         </div>
                       </div>
                     </FormRow>
-                    <FormRow label="열기 방식" req>
-                      <RadioRow options={['현재 화면', '내부 브라우저', '외부 브라우저'] as const} value={btnOpen} onChange={setBtnOpen} />
+                    <FormRow label="이동 방식" req>
+                      <RadioRow options={['화면 이동', '앱내 브라우저', '외부 브라우저'] as const} value={btnOpen} onChange={setBtnOpen} />
                     </FormRow>
                   </>)}
                 </FormBlock>

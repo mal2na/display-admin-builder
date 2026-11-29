@@ -1,0 +1,1093 @@
+{
+  "meta": {
+    "name": "코너 유형 관리 — 전체 유형 리스트",
+    "policy": "POL-DSP v0.31",
+    "note": "코너 유형 = SB 스튜디오 프리셋 → BO FE 고정 개발물. 어드민은 조회/배치만(2026-11-17 경계).",
+    "generatedAt": "2026-11-27",
+    "source": [
+      "src/app/admin/corner-types/page.tsx",
+      "src/lib/benefit-corner-types.ts",
+      "src/app/admin/corner-types/benefit/[key]/page.tsx(SPECIAL_TYPES)"
+    ],
+    "total": 15
+  },
+  "groups": {
+    "byCornerType": [
+      "혜택형",
+      "배너형",
+      "업무 진입형",
+      "홈형"
+    ],
+    "bySubType": [
+      "제휴사형",
+      "이벤트형",
+      "미션형",
+      "혜택프로그램형",
+      "바코드형",
+      "이용지원형",
+      "배너형",
+      "퀵메뉴형",
+      "추천형"
+    ]
+  },
+  "cornerTypes": [
+    {
+      "typeId": "CYH001",
+      "cornerType": "혜택형",
+      "subType": "제휴사형",
+      "layout": "리스트형",
+      "name": "제휴사형 · 리스트형",
+      "operMode": "개인화/수동",
+      "canPersonalize": true,
+      "exposeSpec": "세로 리스트. 아이템 기본 3개·최대 4개 이하 권장. 상단 이미지·카테고리·CTA는 옵션.",
+      "source": "EPC(상품/혜택 원장)",
+      "presetKey": "aff-list",
+      "slots": [
+        {
+          "kind": "title",
+          "label": "타이틀",
+          "note": "+ 서브타이틀"
+        },
+        {
+          "kind": "buttonText",
+          "label": "버튼 텍스트",
+          "note": "타이틀 옆 링크"
+        },
+        {
+          "kind": "items",
+          "label": "아이템",
+          "note": "운영자 편성 / CVM"
+        },
+        {
+          "kind": "cta",
+          "label": "하단 CTA"
+        }
+      ],
+      "attributes": {
+        "card": [
+          {
+            "label": "상단 이미지",
+            "code": "Image",
+            "state": "toggle",
+            "default": false,
+            "note": "원장 이미지 또는 운영 등록 · 기본 OFF"
+          },
+          {
+            "label": "추천 맥락 헤더",
+            "code": "ContextHeader",
+            "state": "toggle",
+            "default": false,
+            "note": "추천 근거(거리·검색·매장방문) 노출 · API 활동기록"
+          },
+          {
+            "label": "코너 타이틀",
+            "code": "CornerTitle",
+            "state": "required"
+          },
+          {
+            "label": "추가 인포메이션",
+            "code": "Information",
+            "state": "toggle",
+            "default": false,
+            "note": "운영 정보성 영역"
+          },
+          {
+            "label": "하단 CTA",
+            "code": "ActionButton",
+            "state": "toggle",
+            "default": false,
+            "note": "코너 랜딩 링크와 택1 필수 · On/Off"
+          }
+        ],
+        "item": [
+          {
+            "label": "카테고리 탭",
+            "code": "Category",
+            "state": "toggle",
+            "default": false,
+            "note": "카테고리 구분"
+          },
+          {
+            "label": "썸네일",
+            "code": "Thumbnail",
+            "state": "required"
+          },
+          {
+            "label": "컴포넌트 타이틀",
+            "code": "ItemTitle",
+            "state": "required"
+          },
+          {
+            "label": "컴포넌트 내용",
+            "code": "ItemDesc",
+            "state": "required"
+          }
+        ],
+        "rules": [
+          "코너 랜딩 링크 버튼과 액션 버튼 중 최소 1개는 필수 노출입니다 (택1).",
+          "리스트는 기본 3개, 최대 4개 이하 권장입니다."
+        ]
+      },
+      "detailRoute": "/admin/corner-types/benefit/aff-list"
+    },
+    {
+      "typeId": "CYH002",
+      "cornerType": "혜택형",
+      "subType": "이벤트형",
+      "layout": "리스트형",
+      "name": "이벤트형 · 리스트형",
+      "operMode": "개인화/수동",
+      "canPersonalize": true,
+      "exposeSpec": "세로 리스트. 아이템 기본 3개·최대 4개 이하 권장. 상단 이미지·카테고리·CTA는 옵션.",
+      "source": "EPC(상품/혜택 원장)",
+      "presetKey": "event-list",
+      "slots": [
+        {
+          "kind": "title",
+          "label": "타이틀",
+          "note": "+ 서브타이틀"
+        },
+        {
+          "kind": "buttonText",
+          "label": "버튼 텍스트",
+          "note": "타이틀 옆 링크"
+        },
+        {
+          "kind": "items",
+          "label": "아이템",
+          "note": "운영자 편성 / CVM"
+        },
+        {
+          "kind": "cta",
+          "label": "하단 CTA"
+        }
+      ],
+      "attributes": {
+        "card": [
+          {
+            "label": "상단 이미지",
+            "code": "Image",
+            "state": "toggle",
+            "default": false,
+            "note": "원장 이미지 또는 운영 등록 · 기본 OFF"
+          },
+          {
+            "label": "추천 맥락 헤더",
+            "code": "ContextHeader",
+            "state": "toggle",
+            "default": false,
+            "note": "추천 근거(거리·검색·매장방문) 노출 · API 활동기록"
+          },
+          {
+            "label": "코너 타이틀",
+            "code": "CornerTitle",
+            "state": "required"
+          },
+          {
+            "label": "코너 랜딩 링크 버튼",
+            "code": "LandingLink",
+            "state": "toggle",
+            "default": true,
+            "note": "액션 버튼과 택1 필수 · On/Off"
+          },
+          {
+            "label": "추가 인포메이션",
+            "code": "Information",
+            "state": "toggle",
+            "default": false,
+            "note": "운영 정보성 영역"
+          },
+          {
+            "label": "하단 CTA",
+            "code": "ActionButton",
+            "state": "toggle",
+            "default": false,
+            "note": "코너 랜딩 링크와 택1 필수 · On/Off"
+          }
+        ],
+        "item": [
+          {
+            "label": "카테고리 탭",
+            "code": "Category",
+            "state": "toggle",
+            "default": false,
+            "note": "카테고리 구분"
+          },
+          {
+            "label": "썸네일",
+            "code": "Thumbnail",
+            "state": "required"
+          },
+          {
+            "label": "컴포넌트 타이틀",
+            "code": "ItemTitle",
+            "state": "required"
+          },
+          {
+            "label": "컴포넌트 내용",
+            "code": "ItemDesc",
+            "state": "required"
+          }
+        ],
+        "rules": [
+          "코너 랜딩 링크 버튼과 액션 버튼 중 최소 1개는 필수 노출입니다 (택1).",
+          "리스트는 기본 3개, 최대 4개 이하 권장입니다."
+        ]
+      },
+      "detailRoute": "/admin/corner-types/benefit/event-list"
+    },
+    {
+      "typeId": "CYH003",
+      "cornerType": "혜택형",
+      "subType": "미션형",
+      "layout": "리스트형",
+      "name": "미션형 · 리스트형",
+      "operMode": "개인화/수동",
+      "canPersonalize": true,
+      "exposeSpec": "세로 리스트. 아이템 기본 3개·최대 4개 이하 권장. 상단 이미지·카테고리·CTA는 옵션.",
+      "source": "EPC(상품/혜택 원장)",
+      "presetKey": "mission-list",
+      "slots": [
+        {
+          "kind": "title",
+          "label": "타이틀",
+          "note": "+ 서브타이틀"
+        },
+        {
+          "kind": "buttonText",
+          "label": "버튼 텍스트",
+          "note": "타이틀 옆 링크"
+        },
+        {
+          "kind": "items",
+          "label": "아이템",
+          "note": "운영자 편성 / CVM"
+        },
+        {
+          "kind": "cta",
+          "label": "하단 CTA"
+        }
+      ],
+      "attributes": {
+        "card": [
+          {
+            "label": "상단 이미지",
+            "code": "Image",
+            "state": "toggle",
+            "default": false,
+            "note": "원장 이미지 또는 운영 등록 · 기본 OFF"
+          },
+          {
+            "label": "코너 타이틀",
+            "code": "CornerTitle",
+            "state": "required"
+          },
+          {
+            "label": "코너 랜딩 링크 버튼",
+            "code": "LandingLink",
+            "state": "toggle",
+            "default": true,
+            "note": "액션 버튼과 택1 필수 · On/Off"
+          },
+          {
+            "label": "추가 인포메이션",
+            "code": "Information",
+            "state": "toggle",
+            "default": false,
+            "note": "운영 정보성 영역"
+          },
+          {
+            "label": "하단 CTA",
+            "code": "ActionButton",
+            "state": "toggle",
+            "default": false,
+            "note": "코너 랜딩 링크와 택1 필수 · On/Off"
+          }
+        ],
+        "item": [
+          {
+            "label": "카테고리 탭",
+            "code": "Category",
+            "state": "toggle",
+            "default": false,
+            "note": "카테고리 구분"
+          },
+          {
+            "label": "썸네일",
+            "code": "Thumbnail",
+            "state": "required"
+          },
+          {
+            "label": "컴포넌트 타이틀",
+            "code": "ItemTitle",
+            "state": "required"
+          },
+          {
+            "label": "컴포넌트 내용",
+            "code": "ItemDesc",
+            "state": "required"
+          },
+          {
+            "label": "우측 버튼(Label)",
+            "code": "ItemButton",
+            "state": "toggle",
+            "default": true
+          }
+        ],
+        "rules": [
+          "코너 랜딩 링크 버튼과 액션 버튼 중 최소 1개는 필수 노출입니다 (택1).",
+          "리스트는 기본 3개, 최대 4개 이하 권장입니다."
+        ]
+      },
+      "detailRoute": "/admin/corner-types/benefit/mission-list"
+    },
+    {
+      "typeId": "CYH004",
+      "cornerType": "혜택형",
+      "subType": "미션형",
+      "layout": "출석체크형",
+      "name": "미션형 · 출석체크형",
+      "operMode": "개인화",
+      "canPersonalize": true,
+      "exposeSpec": "출석 누적 게이지(예: 출석 N일차, 출석 불규칙) + 마일스톤 보상. 보상 아이템은 가격 없음.",
+      "source": "EPC(상품/혜택 원장)",
+      "presetKey": "mission-attendance",
+      "slots": [
+        {
+          "kind": "title",
+          "label": "타이틀",
+          "note": "+ 서브타이틀"
+        },
+        {
+          "kind": "buttonText",
+          "label": "버튼 텍스트",
+          "note": "타이틀 옆 링크"
+        },
+        {
+          "kind": "progress",
+          "label": "출석 진행바(게이지)",
+          "note": "누적 출석(불규칙) + 보상 마일스톤"
+        },
+        {
+          "kind": "reward",
+          "label": "보상 아이템",
+          "note": "보상명 + 조건 + 받기 버튼"
+        }
+      ],
+      "attributes": {
+        "card": [
+          {
+            "label": "상단 이미지",
+            "code": "Image",
+            "state": "toggle",
+            "default": false,
+            "note": "원장 이미지 또는 운영 등록 · 기본 OFF"
+          },
+          {
+            "label": "코너 타이틀",
+            "code": "CornerTitle",
+            "state": "required"
+          },
+          {
+            "label": "코너 랜딩 링크 버튼",
+            "code": "LandingLink",
+            "state": "toggle",
+            "default": true,
+            "note": "액션 버튼과 택1 필수 · On/Off"
+          },
+          {
+            "label": "추가 인포메이션",
+            "code": "Information",
+            "state": "toggle",
+            "default": false,
+            "note": "운영 정보성 영역"
+          },
+          {
+            "label": "하단 CTA",
+            "code": "ActionButton",
+            "state": "toggle",
+            "default": false,
+            "note": "코너 랜딩 링크와 택1 필수 · On/Off"
+          }
+        ],
+        "item": [
+          {
+            "label": "출석 진행(요일·게이지)",
+            "code": "Attendance",
+            "state": "required"
+          },
+          {
+            "label": "보상 아이템(썸네일·보상명·조건)",
+            "code": "Reward",
+            "state": "required"
+          },
+          {
+            "label": "받기 버튼",
+            "code": "RewardButton",
+            "state": "required"
+          }
+        ],
+        "rules": [
+          "코너 랜딩 링크 버튼과 액션 버튼 중 최소 1개는 필수 노출입니다 (택1)."
+        ]
+      },
+      "detailRoute": "/admin/corner-types/benefit/mission-attendance"
+    },
+    {
+      "typeId": "CYH005",
+      "cornerType": "혜택형",
+      "subType": "미션형",
+      "layout": "룰렛형",
+      "name": "미션형 · 룰렛형",
+      "operMode": "개인화",
+      "canPersonalize": true,
+      "exposeSpec": "룰렛 돌림판 + 당첨 보상. 당첨 결과는 런타임 발급. 보상 아이템은 가격 없음.",
+      "source": "EPC(상품/혜택 원장)",
+      "presetKey": "mission-roulette",
+      "slots": [
+        {
+          "kind": "title",
+          "label": "타이틀",
+          "note": "+ 서브타이틀"
+        },
+        {
+          "kind": "buttonText",
+          "label": "버튼 텍스트",
+          "note": "타이틀 옆 링크"
+        },
+        {
+          "kind": "roulette",
+          "label": "룰렛 돌림판",
+          "note": "당첨 결과 런타임 발급"
+        },
+        {
+          "kind": "reward",
+          "label": "당첨 보상",
+          "note": "보상명 + 조건 + 받기 버튼"
+        }
+      ],
+      "attributes": {
+        "card": [
+          {
+            "label": "상단 이미지",
+            "code": "Image",
+            "state": "toggle",
+            "default": false,
+            "note": "원장 이미지 또는 운영 등록 · 기본 OFF"
+          },
+          {
+            "label": "코너 타이틀",
+            "code": "CornerTitle",
+            "state": "required"
+          },
+          {
+            "label": "코너 랜딩 링크 버튼",
+            "code": "LandingLink",
+            "state": "toggle",
+            "default": true,
+            "note": "액션 버튼과 택1 필수 · On/Off"
+          },
+          {
+            "label": "추가 인포메이션",
+            "code": "Information",
+            "state": "toggle",
+            "default": false,
+            "note": "운영 정보성 영역"
+          },
+          {
+            "label": "하단 CTA",
+            "code": "ActionButton",
+            "state": "toggle",
+            "default": false,
+            "note": "코너 랜딩 링크와 택1 필수 · On/Off"
+          }
+        ],
+        "item": [
+          {
+            "label": "응모 기회 지표(남은/추가)",
+            "code": "EntryMetric",
+            "state": "required"
+          }
+        ],
+        "rules": [
+          "코너 랜딩 링크 버튼과 액션 버튼 중 최소 1개는 필수 노출입니다 (택1)."
+        ]
+      },
+      "detailRoute": "/admin/corner-types/benefit/mission-roulette"
+    },
+    {
+      "typeId": "CYH006",
+      "cornerType": "혜택형",
+      "subType": "혜택프로그램형",
+      "layout": "리스트형",
+      "name": "혜택프로그램형 · 리스트형",
+      "operMode": "개인화/수동",
+      "canPersonalize": true,
+      "exposeSpec": "세로 리스트. 아이템 기본 3개·최대 4개 이하 권장. 상단 이미지·카테고리·CTA는 옵션.",
+      "source": "EPC(상품/혜택 원장)",
+      "presetKey": "program-list",
+      "slots": [
+        {
+          "kind": "title",
+          "label": "타이틀",
+          "note": "+ 서브타이틀"
+        },
+        {
+          "kind": "buttonText",
+          "label": "버튼 텍스트",
+          "note": "타이틀 옆 링크"
+        },
+        {
+          "kind": "items",
+          "label": "아이템",
+          "note": "운영자 편성 / CVM"
+        },
+        {
+          "kind": "cta",
+          "label": "하단 CTA"
+        }
+      ],
+      "attributes": {
+        "card": [
+          {
+            "label": "상단 이미지",
+            "code": "Image",
+            "state": "toggle",
+            "default": false,
+            "note": "원장 이미지 또는 운영 등록 · 기본 OFF"
+          },
+          {
+            "label": "추천 맥락 헤더",
+            "code": "ContextHeader",
+            "state": "toggle",
+            "default": false,
+            "note": "추천 근거(거리·검색·매장방문) 노출 · API 활동기록"
+          },
+          {
+            "label": "코너 타이틀",
+            "code": "CornerTitle",
+            "state": "required"
+          },
+          {
+            "label": "코너 랜딩 링크 버튼",
+            "code": "LandingLink",
+            "state": "toggle",
+            "default": true,
+            "note": "액션 버튼과 택1 필수 · On/Off"
+          },
+          {
+            "label": "추가 인포메이션",
+            "code": "Information",
+            "state": "toggle",
+            "default": false,
+            "note": "운영 정보성 영역"
+          },
+          {
+            "label": "하단 CTA",
+            "code": "ActionButton",
+            "state": "toggle",
+            "default": false,
+            "note": "코너 랜딩 링크와 택1 필수 · On/Off"
+          }
+        ],
+        "item": [
+          {
+            "label": "카테고리 탭",
+            "code": "Category",
+            "state": "toggle",
+            "default": false,
+            "note": "카테고리 구분"
+          },
+          {
+            "label": "썸네일",
+            "code": "Thumbnail",
+            "state": "required"
+          },
+          {
+            "label": "컴포넌트 타이틀",
+            "code": "ItemTitle",
+            "state": "required"
+          },
+          {
+            "label": "컴포넌트 내용",
+            "code": "ItemDesc",
+            "state": "required"
+          }
+        ],
+        "rules": [
+          "코너 랜딩 링크 버튼과 액션 버튼 중 최소 1개는 필수 노출입니다 (택1).",
+          "리스트는 기본 3개, 최대 4개 이하 권장입니다."
+        ]
+      },
+      "detailRoute": "/admin/corner-types/benefit/program-list"
+    },
+    {
+      "typeId": "CYH007",
+      "cornerType": "혜택형",
+      "subType": "혜택프로그램형",
+      "layout": "캐러셀형",
+      "name": "혜택프로그램형 · 캐러셀형",
+      "operMode": "개인화/수동",
+      "canPersonalize": true,
+      "exposeSpec": "가로 스크롤 카드. 아이템 3~10개. 카테고리는 옵션.",
+      "source": "EPC(상품/혜택 원장)",
+      "presetKey": "program-carousel",
+      "slots": [
+        {
+          "kind": "title",
+          "label": "타이틀",
+          "note": "+ 서브타이틀"
+        },
+        {
+          "kind": "buttonText",
+          "label": "버튼 텍스트",
+          "note": "타이틀 옆 링크"
+        },
+        {
+          "kind": "carousel",
+          "label": "혜택 아이템(캐러셀)",
+          "note": "운영자 편성 / CVM"
+        }
+      ],
+      "attributes": {
+        "card": [
+          {
+            "label": "상단 이미지",
+            "code": "Image",
+            "state": "toggle",
+            "default": false,
+            "note": "원장 이미지 또는 운영 등록 · 기본 OFF"
+          },
+          {
+            "label": "추천 맥락 헤더",
+            "code": "ContextHeader",
+            "state": "toggle",
+            "default": false,
+            "note": "추천 근거(거리·검색·매장방문) 노출 · API 활동기록"
+          },
+          {
+            "label": "코너 타이틀",
+            "code": "CornerTitle",
+            "state": "required"
+          },
+          {
+            "label": "코너 랜딩 링크 버튼",
+            "code": "LandingLink",
+            "state": "toggle",
+            "default": true,
+            "note": "액션 버튼과 택1 필수 · On/Off"
+          },
+          {
+            "label": "추가 인포메이션",
+            "code": "Information",
+            "state": "toggle",
+            "default": false,
+            "note": "운영 정보성 영역"
+          },
+          {
+            "label": "하단 CTA",
+            "code": "ActionButton",
+            "state": "toggle",
+            "default": false,
+            "note": "코너 랜딩 링크와 택1 필수 · On/Off"
+          }
+        ],
+        "item": [
+          {
+            "label": "카테고리 탭",
+            "code": "Category",
+            "state": "toggle",
+            "default": false,
+            "note": "카테고리 구분"
+          },
+          {
+            "label": "썸네일",
+            "code": "Thumbnail",
+            "state": "required"
+          },
+          {
+            "label": "컴포넌트 타이틀",
+            "code": "ItemTitle",
+            "state": "required"
+          },
+          {
+            "label": "컴포넌트 내용",
+            "code": "ItemDesc",
+            "state": "required"
+          },
+          {
+            "label": "가격",
+            "code": "Price",
+            "state": "toggle",
+            "default": true
+          },
+          {
+            "label": "할인율",
+            "code": "DiscountRate",
+            "state": "toggle",
+            "default": true
+          }
+        ],
+        "rules": [
+          "코너 랜딩 링크 버튼과 액션 버튼 중 최소 1개는 필수 노출입니다 (택1).",
+          "리스트는 기본 3개, 최대 4개 이하 권장입니다."
+        ]
+      },
+      "detailRoute": "/admin/corner-types/benefit/program-carousel"
+    },
+    {
+      "typeId": "CYH008",
+      "cornerType": "혜택형",
+      "subType": "바코드형",
+      "layout": "리스트형",
+      "name": "바코드형 · 리스트형",
+      "operMode": "수동",
+      "canPersonalize": false,
+      "exposeSpec": "제휴사 리스트 + 멤버십 바코드(값은 런타임 발급 · 원타임). 상단 이미지·추천 맥락 헤더는 옵션.",
+      "source": "EPC(상품/혜택 원장)",
+      "presetKey": "program-barcode",
+      "slots": [
+        {
+          "kind": "title",
+          "label": "타이틀",
+          "note": "+ 서브타이틀"
+        },
+        {
+          "kind": "buttonText",
+          "label": "버튼 텍스트",
+          "note": "타이틀 옆 링크"
+        },
+        {
+          "kind": "items",
+          "label": "제휴사 아이템",
+          "note": "운영자 편성 / CVM"
+        },
+        {
+          "kind": "barcode",
+          "label": "멤버십 바코드",
+          "note": "런타임 발급"
+        }
+      ],
+      "attributes": {
+        "card": [
+          {
+            "label": "상단 이미지",
+            "code": "Image",
+            "state": "toggle",
+            "default": false,
+            "note": "원장 이미지 또는 운영 등록 · 기본 OFF"
+          },
+          {
+            "label": "코너 타이틀",
+            "code": "CornerTitle",
+            "state": "required"
+          },
+          {
+            "label": "바코드",
+            "code": "Barcode",
+            "state": "required",
+            "note": "멤버십 바코드 · 값 런타임 발급"
+          },
+          {
+            "label": "하단 CTA",
+            "code": "ActionButton",
+            "state": "toggle",
+            "default": false,
+            "note": "코너 랜딩 링크와 택1 필수 · On/Off"
+          }
+        ],
+        "item": [
+          {
+            "label": "썸네일",
+            "code": "Thumbnail",
+            "state": "required"
+          },
+          {
+            "label": "컴포넌트 타이틀",
+            "code": "ItemTitle",
+            "state": "required"
+          },
+          {
+            "label": "컴포넌트 내용",
+            "code": "ItemDesc",
+            "state": "required"
+          },
+          {
+            "label": "멤버십 바코드",
+            "code": "Barcode",
+            "state": "required",
+            "note": "값은 런타임 발급"
+          }
+        ],
+        "rules": [
+          "코너 랜딩 링크 버튼과 액션 버튼 중 최소 1개는 필수 노출입니다 (택1).",
+          "리스트는 기본 3개, 최대 4개 이하 권장입니다."
+        ]
+      },
+      "detailRoute": "/admin/corner-types/benefit/program-barcode"
+    },
+    {
+      "typeId": "CYH009",
+      "cornerType": "혜택형",
+      "subType": "이용지원형",
+      "layout": "리스트형",
+      "name": "이용지원형 · 리스트형",
+      "operMode": "수동",
+      "canPersonalize": false,
+      "exposeSpec": "세로 리스트. 아이템 기본 3개·최대 4개 이하 권장. 상단 이미지·카테고리·CTA는 옵션.",
+      "source": "EPC(상품/혜택 원장)",
+      "presetKey": "support-list",
+      "slots": [
+        {
+          "kind": "title",
+          "label": "타이틀",
+          "note": "+ 서브타이틀"
+        },
+        {
+          "kind": "buttonText",
+          "label": "버튼 텍스트",
+          "note": "타이틀 옆 링크"
+        },
+        {
+          "kind": "items",
+          "label": "아이템",
+          "note": "운영자 편성 / CVM"
+        },
+        {
+          "kind": "cta",
+          "label": "하단 CTA"
+        }
+      ],
+      "attributes": {
+        "card": [
+          {
+            "label": "상단 이미지",
+            "code": "Image",
+            "state": "toggle",
+            "default": false,
+            "note": "원장 이미지 또는 운영 등록 · 기본 OFF"
+          },
+          {
+            "label": "코너 타이틀",
+            "code": "CornerTitle",
+            "state": "required"
+          },
+          {
+            "label": "코너 랜딩 링크 버튼",
+            "code": "LandingLink",
+            "state": "toggle",
+            "default": true,
+            "note": "액션 버튼과 택1 필수 · On/Off"
+          },
+          {
+            "label": "추가 인포메이션",
+            "code": "Information",
+            "state": "toggle",
+            "default": false,
+            "note": "운영 정보성 영역"
+          },
+          {
+            "label": "하단 CTA",
+            "code": "ActionButton",
+            "state": "toggle",
+            "default": false,
+            "note": "코너 랜딩 링크와 택1 필수 · On/Off"
+          }
+        ],
+        "item": [
+          {
+            "label": "카테고리 탭",
+            "code": "Category",
+            "state": "toggle",
+            "default": false,
+            "note": "카테고리 구분"
+          },
+          {
+            "label": "썸네일",
+            "code": "Thumbnail",
+            "state": "required"
+          },
+          {
+            "label": "컴포넌트 타이틀",
+            "code": "ItemTitle",
+            "state": "required"
+          },
+          {
+            "label": "컴포넌트 내용",
+            "code": "ItemDesc",
+            "state": "required"
+          }
+        ],
+        "rules": [
+          "코너 랜딩 링크 버튼과 액션 버튼 중 최소 1개는 필수 노출입니다 (택1).",
+          "리스트는 기본 3개, 최대 4개 이하 권장입니다."
+        ]
+      },
+      "detailRoute": "/admin/corner-types/benefit/support-list"
+    },
+    {
+      "typeId": "CYH010",
+      "cornerType": "혜택형",
+      "subType": "이용지원형",
+      "layout": "캐러셀형",
+      "name": "이용지원형 · 캐러셀형",
+      "operMode": "수동",
+      "canPersonalize": false,
+      "exposeSpec": "가로 스크롤 카드. 아이템 3~10개. 카테고리는 옵션.",
+      "source": "EPC(상품/혜택 원장)",
+      "presetKey": "support-carousel",
+      "slots": [
+        {
+          "kind": "title",
+          "label": "타이틀",
+          "note": "+ 서브타이틀"
+        },
+        {
+          "kind": "buttonText",
+          "label": "버튼 텍스트",
+          "note": "타이틀 옆 링크"
+        },
+        {
+          "kind": "items",
+          "label": "아이템",
+          "note": "운영자 편성 / CVM"
+        },
+        {
+          "kind": "cta",
+          "label": "하단 CTA"
+        }
+      ],
+      "attributes": {
+        "card": [
+          {
+            "label": "상단 이미지",
+            "code": "Image",
+            "state": "toggle",
+            "default": false,
+            "note": "원장 이미지 또는 운영 등록 · 기본 OFF"
+          },
+          {
+            "label": "코너 타이틀",
+            "code": "CornerTitle",
+            "state": "required"
+          },
+          {
+            "label": "코너 랜딩 링크 버튼",
+            "code": "LandingLink",
+            "state": "toggle",
+            "default": true,
+            "note": "액션 버튼과 택1 필수 · On/Off"
+          },
+          {
+            "label": "추가 인포메이션",
+            "code": "Information",
+            "state": "toggle",
+            "default": false,
+            "note": "운영 정보성 영역"
+          },
+          {
+            "label": "하단 CTA",
+            "code": "ActionButton",
+            "state": "toggle",
+            "default": false,
+            "note": "코너 랜딩 링크와 택1 필수 · On/Off"
+          }
+        ],
+        "item": [
+          {
+            "label": "카테고리 탭",
+            "code": "Category",
+            "state": "toggle",
+            "default": false,
+            "note": "카테고리 구분"
+          },
+          {
+            "label": "썸네일",
+            "code": "Thumbnail",
+            "state": "required"
+          },
+          {
+            "label": "컴포넌트 타이틀",
+            "code": "ItemTitle",
+            "state": "required"
+          },
+          {
+            "label": "컴포넌트 내용",
+            "code": "ItemDesc",
+            "state": "required"
+          }
+        ],
+        "rules": [
+          "코너 랜딩 링크 버튼과 액션 버튼 중 최소 1개는 필수 노출입니다 (택1).",
+          "리스트는 기본 3개, 최대 4개 이하 권장입니다."
+        ]
+      },
+      "detailRoute": "/admin/corner-types/benefit/support-carousel"
+    },
+    {
+      "typeId": "CYB001",
+      "cornerType": "배너형",
+      "subType": "배너형",
+      "layout": "단수형",
+      "name": "배너형 · 단수형",
+      "operMode": "개인화/수동",
+      "canPersonalize": true,
+      "exposeSpec": "배너 1개 노출. 소재·문구·랜딩은 배너 캠페인 관리에서 가져옴.",
+      "source": "배너 캠페인 관리",
+      "presetKey": "banner-single",
+      "detailRoute": "/admin/corner-types/benefit/banner-single"
+    },
+    {
+      "typeId": "CYB002",
+      "cornerType": "배너형",
+      "subType": "배너형",
+      "layout": "복수형",
+      "name": "배너형 · 복수형",
+      "operMode": "개인화/수동",
+      "canPersonalize": true,
+      "exposeSpec": "여러 배너(최대 10개) 스와이프 노출(하단 1/N). 노출 순서=등록 순서 또는 개인화 순서. 비로그인=등록 순서.",
+      "source": "배너 캠페인 관리",
+      "presetKey": "banner-multi",
+      "detailRoute": "/admin/corner-types/benefit/banner-multi"
+    },
+    {
+      "typeId": "CYW001",
+      "cornerType": "업무 진입형",
+      "subType": "퀵메뉴형",
+      "layout": "스와이프형",
+      "name": "퀵메뉴형 · 스와이프형",
+      "operMode": "개인화/수동",
+      "canPersonalize": true,
+      "exposeSpec": "상단 진입 퀵메뉴. 아이콘+라벨 칩 가로 스와이프. 운영자 최대 12개, 2번째 고정 + 개인화(Max 5) + 후순위 교체.",
+      "source": "메뉴 관리",
+      "presetKey": "tab-swipe",
+      "detailRoute": "/admin/corner-types/benefit/tab-swipe"
+    },
+    {
+      "typeId": "CYM001",
+      "cornerType": "홈형",
+      "subType": "추천형",
+      "layout": "추천 카드 + 질의어",
+      "name": "추천형 · 추천 카드 + 질의어",
+      "operMode": "개인화",
+      "canPersonalize": true,
+      "exposeSpec": "메인 홈 상단. 인사말 + 추천 카드 + 추천 질의어 칩. CVM 추천/추천 질의어 풀에서 채움.",
+      "source": "어드민 · CVM 추천 + 추천 질의어 풀",
+      "presetKey": "home-rec",
+      "detailRoute": "/admin/corner-types/benefit/home-rec"
+    },
+    {
+      "typeId": "CYM002",
+      "cornerType": "홈형",
+      "subType": "추천형",
+      "layout": "배너 확장형",
+      "name": "추천형 · 배너 확장형",
+      "operMode": "개인화",
+      "canPersonalize": true,
+      "exposeSpec": "메인 홈 상단. 말풍선 없이 큰 배너 확장 노출. 소재는 배너 캠페인 관리.",
+      "source": "배너 캠페인 관리",
+      "presetKey": "home-banner",
+      "detailRoute": "/admin/corner-types/benefit/home-banner"
+    }
+  ]
+}
