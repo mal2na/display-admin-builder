@@ -1863,11 +1863,18 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               </FormBlock>
               {/* 추천 질의 1 / 2 — 수동 입력 */}
               <FormBlock title="추천 질의">
+                {/* AI 추천 — 질의어 풀(RQ_SAMPLES)에서 초안 생성(2026-11-30 사용자 요청: 홈형 추천 질의에 AI 추천 버튼). */}
                 <FormRow label="추천 질의 1" en="Query1">
-                  <input value={homeQ1} onChange={(e) => setHomeQ1(e.target.value)} maxLength={20} placeholder="예: 이번 달 통신비 아끼는 법" className="h-[32px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                  <div className="flex items-center gap-1.5">
+                    <button type="button" onClick={() => { const v = RQ_SAMPLES[Math.floor(Math.random() * RQ_SAMPLES.length)]; setHomeQ1(v); onToast('추천 질의 1 초안을 생성했어요'); }} className="flex h-[32px] shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] border border-[#cfd2ff] bg-[var(--ac2)] px-2 text-[11px] font-semibold text-[var(--ac)] hover:bg-[#e6e8ff]"><Sparkles className="h-3 w-3" /> AI 추천</button>
+                    <input value={homeQ1} onChange={(e) => setHomeQ1(e.target.value)} maxLength={20} placeholder="예: 이번 달 통신비 아끼는 법" className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                  </div>
                 </FormRow>
                 <FormRow label="추천 질의 2" en="Query2">
-                  <input value={homeQ2} onChange={(e) => setHomeQ2(e.target.value)} maxLength={20} placeholder="예: 내게 맞는 요금제 추천받기" className="h-[32px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                  <div className="flex items-center gap-1.5">
+                    <button type="button" onClick={() => { const v = RQ_SAMPLES[Math.floor(Math.random() * RQ_SAMPLES.length)]; setHomeQ2(v); onToast('추천 질의 2 초안을 생성했어요'); }} className="flex h-[32px] shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] border border-[#cfd2ff] bg-[var(--ac2)] px-2 text-[11px] font-semibold text-[var(--ac)] hover:bg-[#e6e8ff]"><Sparkles className="h-3 w-3" /> AI 추천</button>
+                    <input value={homeQ2} onChange={(e) => setHomeQ2(e.target.value)} maxLength={20} placeholder="예: 내게 맞는 요금제 추천받기" className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                  </div>
                 </FormRow>
               </FormBlock>
             </div>
