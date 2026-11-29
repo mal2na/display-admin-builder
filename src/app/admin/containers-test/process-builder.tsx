@@ -576,8 +576,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 프로필형·상태 안내형 = 'CVM 추천'이 아니라 '고객정보 바인딩(@cvm:key)'. 무엇을 노출할지는 운영자가 정하고 값만 런타임 고객 데이터로 자동.
   //  바코드형도 추천 대상이 아니라 시스템 카드(런타임 발급) → 모두 운영자 편성 고정(CVM 추천 잠금). (2026-11-05 사용자 확정)
   //  운영/픽스 영역(비개인화)도 운영자 편성 고정 — ② 수급 방식은 개인화 영역에서만 의미(2026-11-25 사용자 요청).
-  const src = (isProfile || isStatus || isBarcode || !isPersonal) ? '운영자 편성' : srcState;
-  const srcLocked = isProfile || isStatus || isBarcode;
+  // 출석체크·룰렛(미션)도 프로필·상태·바코드처럼 '운영자 편성 고정' — 운영자가 '연결할 미션'으로 어떤 미션을 노출할지 고르고, 값(출석·응모·참여)만 @cvm 바인딩. 콘텐츠 추천(구좌 전체 추천) 아님(2026-11-30 사용자 A안).
+  const src = (isProfile || isStatus || isBarcode || forcePersonal || !isPersonal) ? '운영자 편성' : srcState;
+  const srcLocked = isProfile || isStatus || isBarcode || forcePersonal;
   // 개인화 구성(2026-11-25 통화 결론) — 개인화 코너는 '추천 후보 코너 유형'을 여러 개 등록하고, 추천 엔진이 노출 개수(최소~최대, 1~3)만큼 골라 노출(없으면 미노출). 데모 로컬 상태.
   const [persoTypes, setPersoTypes] = React.useState<string[]>([]);
   // 개인화 옵션(대분류) 복수 선택 상태 — 옵션 목록(persoOpts)은 benefitMidKey 확정 후 아래에서 계산.
@@ -597,7 +598,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // fillMode 기본값 = 코너 recSource에서 파생(③ 섹션·미리보기 일치). null/운영자 편성 → 운영자 직접(내용 표시), CVM 콘텐츠 연동 → 전부 추천(빈 구좌). 새로고침해도 DB 그대로라 안 바뀜(2026-11-26 사용자 요청).
   const [fillMode, setFillMode] = React.useState<string>(() => {
     if (isQuickMenu) return '운영자 고정 + 추천';  // 퀵메뉴(카테고리 탭)는 6+6 — 구좌 전체 추천 불가
-    if (/(출석체크|룰렛)/.test(corner.name) && corner.canPersonal) return '전부 추천';  // 출석·룰렛은 개인화 전용
+    if (forcePersonal) return '운영자 직접';  // 출석·룰렛(미션)=운영자 편성(연결할 미션). 구좌 전체 추천 아님(2026-11-30 사용자 A안)
     const rec = corner.recSource ?? '';
     return rec === 'CVM 콘텐츠 연동' ? '전부 추천' : rec === 'CVM 데이터 연동' ? '운영자 고정 + 추천' : '운영자 직접';
   });
@@ -809,7 +810,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const isBenefitList = (corner.cornerType === '혜택·오퍼형' || corner.cornerType === '혜택형') && /세로/.test(detailStr);
   const isBenefitType = corner.cornerType === '혜택·오퍼형' || corner.cornerType === '혜택형';
   // 채우는 방식(운영자 직접/운영자 고정+추천/전부 추천) 노출 대상 — 혜택형 + 퀵메뉴(업무 진입형 카테고리 탭). 후보 코너 유형은 혜택형만(2026-11-25 사용자 요청).
-  const showFillMode = isBenefitType || isQuickMenu;
+  const showFillMode = (isBenefitType || isQuickMenu) && !forcePersonal; // 출석·룰렛(미션)은 '채우는 방식' 축이 없음 — 운영자 편성(연결할 미션) 고정(2026-11-30 사용자 A안)
   // 섹션 번호(2026-11-26 사용자 요청: 채우는 방식 ② / 채우기 ③ 분리) — 채우는 방식(②)이 있으면 채우기=③·폴백=④, 없으면(프로필·CVM 등) 채우기=②·폴백=③.
   const nFillSec = showFillMode ? 3 : 2;
   const nFallback = showFillMode ? 4 : 3;
@@ -1301,7 +1302,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
 
       {/* ③ 채우기 — 선택한 방식으로 노출할 데이터를 설정. 대체 노출(폴백)은 ④로 아래에. */}
       {!isHome && (src === '운영자 편성' || (isData && !isProfile) || fillForFallback || fillMode === '전부 추천') ? (
-        <Sec n={nFillSec} title={(fillForFallback && fillMode !== '전부 추천') ? '대체 항목 (추천이 비면 노출)' : (FILL_MODE_SEC_TITLE[fillMode] ?? '채우기')} hint="노출할 데이터를 설정합니다">
+        <Sec n={nFillSec} title={forcePersonal ? '연결할 미션' : (fillForFallback && fillMode !== '전부 추천') ? '대체 항목 (추천이 비면 노출)' : (FILL_MODE_SEC_TITLE[fillMode] ?? '채우기')} hint={forcePersonal ? '노출할 미션을 선택합니다' : '노출할 데이터를 설정합니다'}>
 
           {/* ── 미션 연결(출석체크·룰렛) — 고정 틀이라 콘텐츠를 조립하지 않고 운영 중인 미션에 '연결'(2026-11-26 A안). 콘텐츠·보상은 연결된 미션에서 내려오고, 개인화는 CVM이 고객별로 채움. ── */}
           {forcePersonal && (
@@ -1323,7 +1324,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {/* ── 운영자 지정 — '운영자 고정 + 추천'일 때만 라벨로 구분. '전부 추천'은 운영자 콘텐츠 없음. ── */}
           {showFillMode && fillMode === '운영자 고정 + 추천' && <p className="mb-2 flex items-center gap-1.5 text-[13px] font-bold text-[var(--ink2)]"><UserCog className="h-3.5 w-3.5 text-[var(--ink4)]" /> 운영자 고정 항목</p>}
           {/* 전부 추천(구좌 전체 추천) — ③에는 아이템을 노출하지 않는다. 대체 항목은 ④ 아래 ⑤ '운영자 편성 대체' 섹션으로 분리(2026-11-30 사용자 요청: ④에서 대체 선택 시 ③가 바뀌지 않고 ⑤에 카드가 생김). */}
-          {showFillMode && fillMode === '전부 추천' ? null : isRecQuery ? (
+          {forcePersonal || (showFillMode && fillMode === '전부 추천') ? null : isRecQuery ? (
           /* ── 추천 질의어 — 운영자가 풀(최대 20개)을 등록, 개인화가 고객마다 맞춤(FO 최대 2개 노출). SB [홈]유형(2026-11-26 사용자 요청). ── */
           <div>
             <p className="mb-3 flex items-start gap-1.5 rounded-[8px] bg-[#f5f1ff] px-3 py-2 text-[12px] leading-relaxed text-[#6D28D9]">
@@ -3044,7 +3045,8 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
       {visibleCorners.map((c) => c.zone === 'personal' ? (
         <div key={c.templateCornerId} className="space-y-1.5 rounded-xl border-2 border-dashed border-[#c9b8f0] bg-[#faf8fe] p-2">
           <div className="flex items-center gap-1 px-0.5 text-[10px] font-extrabold text-[#6D28D9]">
-            <Sparkles className="h-3 w-3" /><span>개인화 · 해당 고객만 노출 (비해당 시 미노출)</span>
+            {/* 출석체크·룰렛(미션)=콘텐츠 추천이 아니라 '개인 참여 정보' 바인딩(모두에게 같은 미션, 값만 고객별). 그 외 개인화=콘텐츠 추천(2026-11-30 사용자 A안). */}
+            <Sparkles className="h-3 w-3" /><span>{/(출석체크|룰렛)/.test(c.name) ? '개인 참여 정보 · 고객별 참여 상태 (@cvm)' : '개인화 · 해당 고객만 노출 (비해당 시 미노출)'}</span>
           </div>
           {renderPreviewCorner(c)}
         </div>
