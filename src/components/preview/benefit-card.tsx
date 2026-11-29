@@ -123,7 +123,8 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
   const itemPh = mid === '혜택프로그램형' ? '{혜택명}' : (iw ? `{${iw} 내용}` : null);
   const showImage = !!corner.bigBanner;
   const showContext = !!corner.contextHeader;
-  const showSubCta = corner.subTitle != null && corner.subTitle !== '' && corner.subTitle !== 'ButtonText';
+  // 코너 랜딩 링크(서브 CTA) — 사용 여부 Y면 값이 비어도 '{Label}' 플레이스홀더로 노출(SB PG558 제휴사형 8-5, 2026-11-30 사용자 요청). N이면 subTitle=null로 숨김.
+  const showSubCta = corner.subTitle != null && corner.subTitle !== '';
   const showChips = (corner.components ?? []).some((c) => c.componentType === '선택형');
   const showInfo = !!corner.information;
   const showBtn = !!corner.moreButtonUse;

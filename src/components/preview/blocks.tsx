@@ -94,6 +94,18 @@ export type PreviewCorner = {
   information?: boolean | null; // [추가 인포메이션] 하단 운영 정보성 영역(ⓘ). 수동(수기) 운영일 때만 노출, 개인화시 x.
   informationText?: string | null; // 추가 인포메이션 문구(없으면 플레이스홀더)
   indicator?: boolean | null; // [인디케이터] 리스트/캐러셀 스와이프 점. 탭(카테고리)과 택1.
+  // 홈형 추천카드(DSP_05 CN-DSP-0100) — 개인화(CVM NBA 3개) / 운영(수동 입력) 동작 방식(2026-11-30 사용자 스펙).
+  home?: {
+    mode?: '개인화' | '운영';       // 개인화=추천엔진 NBA 3개 / 운영=운영자 수동 입력
+    topTitle?: string | null;       // 추천 카드 위 타이틀(운영 수동, 미입력 시 타이틀 없는 Case)
+    cardTitle?: string | null;      // 카드 내 타이틀(운영 수동)
+    btnLabel?: string | null;       // 액션 버튼명
+    btnOpen?: string | null;        // 버튼 링크 방식(내부 화면 / 외부 URL / 딥링크)
+    btnLink?: string | null;        // 버튼 링크
+    imageOn?: boolean;              // 원장 홈용 이미지 등록 여부(미등록 시 미노출)
+    q1?: string | null;             // 추천 질의 1(운영 수동)
+    q2?: string | null;             // 추천 질의 2(운영 수동)
+  } | null;
 };
 
 const byType = (atoms: PreviewAtom[], ...types: string[]) => atoms.filter((a) => types.includes(a.atomType));
@@ -128,7 +140,8 @@ function ChipsView({ component }: { component: PreviewComponent }) {
     const twoRows = component.chipRows === 2;
     // 개인화 마커 — 운영자 등록 리스트 중 '✦'로 시작하는 라벨이 개인화 추천 픽(윗줄 우선). 라벨에서는 마커 제거.
     const isPers = (a: PreviewAtom) => (a.content ?? a.name ?? '').trim().startsWith('✦');
-    const label = (a: PreviewAtom) => (a.content ?? a.name ?? '').replace(/^✦\s*/, '');
+    // 퀵메뉴 placeholder 라벨 'Chip'/'Chip1'… → 'Menu' 워딩(2026-11-30 사용자 요청: Chip이 아니라 Menu). 실제 메뉴명은 그대로.
+    const label = (a: PreviewAtom) => { const raw = (a.content ?? a.name ?? '').replace(/^✦\s*/, ''); return /^chip\d*$/i.test(raw.trim()) ? 'Menu' : raw; };
     const chip = (a: PreviewAtom) => (
       <span key={a.id} className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/50 py-1 pl-1 pr-3.5 text-[12px] font-medium text-slate-800 shadow-sm">
         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#eef0f6] text-[#3617ce]">

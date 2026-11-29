@@ -657,6 +657,26 @@ export async function createBenefitCornerInstance(mid: string, layout: string) {
   return corner;
 }
 
+// 홈형 추천카드(DSP_05 CN-DSP-0100) — DB CornerType가 없는 파생 유형(homeLib와 동치). 전용 미리보기(HomeCardPreview)로 렌더되므로 스캐폴드 컴포넌트 없이 생성(2026-11-30 사용자 스펙: 개인화/운영 동작).
+export async function createHomeCornerInstance(layout: string) {
+  const corner = await prisma.corner.create({
+    data: {
+      name: `추천형 · ${layout}`,
+      cornerType: '홈형',
+      layoutDetail: layout,
+      cornerLayout: layout,
+      mainTitle: null, subTitle: null, subTitleIcon: '사용안함',
+      minItems: null, maxItems: null,
+      sortStrategy: 'MANUAL',
+      moreButtonUse: false, moreButtonLabel: null,
+      showImage: true, showPrice: false, showBadge: false, showDesc: true,
+      sourceCornerTypeId: null,
+      userCustomizable: false,
+    },
+  });
+  return corner;
+}
+
 // 등록된 코너 유형(코너 유형 관리 카탈로그)을 그대로 상속해 코너 추가.
 // base + 유형상세뿐 아니라 코너 레이아웃(가로 SWIPE형 등)·마크업·설명까지 등록된 "형태"를 반영한다.
 export async function createCornerFromType(templateId: string, formData: FormData) {

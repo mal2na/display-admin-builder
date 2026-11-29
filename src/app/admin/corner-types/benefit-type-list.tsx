@@ -65,17 +65,19 @@ function BannerTypePreview({ pager }: { pager?: boolean }) {
     </div>
   );
 }
-// 업무 진입형(퀵메뉴) 미리보기 — SB Figma(node 29276-99332) 고정: 흰 알약 칩(원형 아이콘 + 'Menu'), 4열×2행.
-//  6+6 규칙상 2번째 자리는 항상 고정 → 2번 칩에 '고정' 배지 표시(2026-11-26 사용자 요청).
+// 업무 진입형(퀵메뉴) 미리보기 — 메뉴 10개(아이콘 + 'Menu' 라벨), 5열×2행. 썸네일 폭(w-52=208px)에 맞춰 넘침 없이(2026-11-30 사용자 요청: 메뉴 10개, 지금 이상하게 나옴).
+//  6+6 규칙상 2번째 자리는 항상 고정 → 2번 메뉴에 작은 자물쇠(고정) 표시(2026-11-26 사용자 요청).
 function QuickMenuTypePreview() {
   return (
-    <div className="w-[344px] rounded-[14px] bg-[#f4f5fb] p-2">
-      <div className="grid grid-cols-4 gap-1.5">
-        {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} className="flex items-center gap-1 rounded-full bg-white px-1.5 py-1.5 shadow-[0_1px_3px_rgba(20,22,40,0.06)]">
-            <span className="h-4.5 w-4.5 shrink-0 rounded-full bg-[#dfe2ee]" style={{ height: 18, width: 18 }} />
-            <span className="truncate text-[10px] font-medium text-[#454f59]">Menu</span>
-            {i === 1 && <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#ede9fe] px-1 py-0.5 text-[8px] font-bold text-[#6D28D9]"><Lock className="h-2 w-2" />고정</span>}
+    <div className="w-[196px] rounded-[12px] bg-[#f4f5fb] px-2 py-2.5">
+      <div className="grid grid-cols-5 gap-x-1 gap-y-2">
+        {Array.from({ length: 10 }, (_, i) => (
+          <div key={i} className="flex flex-col items-center gap-1">
+            <span className="relative grid h-7 w-7 place-items-center rounded-full bg-white shadow-[0_1px_2px_rgba(20,22,40,0.08)]">
+              <span className="h-3.5 w-3.5 rounded-full bg-[#dfe2ee]" />
+              {i === 1 && <Lock className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-[#ede9fe] p-[2px] text-[#6D28D9]" />}
+            </span>
+            <span className="text-[8px] font-medium leading-none text-[#454f59]">Menu</span>
           </div>
         ))}
       </div>
