@@ -2471,6 +2471,27 @@ function shellLayout(c: Pick<LibCorner, 'cornerType' | 'layout' | 'layoutDetail'
   if (c.cornerType === '업무 진입형') return '퀵메뉴형';
   return displayLayout(c.cornerType, raw) || raw;
 }
+// 홈형 추천카드 미리보기(DSP_05 CN-DSP-0100) — 코너 유형 관리 상세와 '동일한' 렌더. ① 타이틀 + 추천 카드 ② 추천 카드(무타이틀). 둘 다 추천 카드(내용·버튼·이미지) + 추천 질의 1·2(2026-11-30 사용자 요청).
+function HomeCardPreview({ hasTitle }: { hasTitle: boolean }) {
+  return (
+    <section className="rounded-[20px] bg-[#eef2fb] p-4">
+      {hasTitle && <p className="mb-2.5 text-[16px] font-bold leading-[22px] text-[#1a1a1a] [word-break:keep-all]">{'{타이틀}'}</p>}
+      <div className="flex items-center gap-3 rounded-[16px] bg-gradient-to-br from-[#e7eefc] to-[#dbe6fb] p-3.5">
+        <div className="min-w-0 flex-1">
+          <p className="line-clamp-3 text-[12px] font-medium leading-[17px] text-[#1a1a1a] [word-break:keep-all]">{'{추천 카드 내용}'}</p>
+          <span className="mt-2 inline-block rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#4b59ff]">{'{버튼}'}</span>
+        </div>
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-[#cdd9f4] to-[#b6c6ec] text-[9px] font-semibold text-[#7c8bbf]">IMG</div>
+      </div>
+      <div className="mt-2 space-y-1.5">
+        {['{추천 질의 1}', '{추천 질의 2}'].map((qq, i) => (
+          <div key={i} className="rounded-full bg-white px-3 py-2 text-[12px] font-medium text-[#454f59] shadow-sm">{qq}</div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function LoadCornerModal({ corners, targetZone, onClose, onAdd, onToast, initialPicked, title, addLabel }: { corners: LibCorner[]; targetZone?: Zone; onClose: () => void; onAdd: (cs: LibCorner[]) => void; onToast: (m: string) => void; initialPicked?: string[]; title?: string; addLabel?: string }) {
   const personalMode = targetZone === 'personal'; // 개인화 영역 등록 → 수동 전용 유형은 선택 불가
   const [q, setQ] = React.useState('');
@@ -2496,7 +2517,7 @@ function LoadCornerModal({ corners, targetZone, onClose, onAdd, onToast, initial
     return out;
   }, [corners]);
   // 상단 탭 = 전체 + 최상위 코너 유형(혜택형·배너형·업무 진입형). 중분류(제휴사형 등)가 아니라 유형으로 묶는다(2026-11-26 사용자 요청).
-  const TOP_ORDER = ['혜택형', '배너형', '업무 진입형'];
+  const TOP_ORDER = ['혜택형', '배너형', '업무 진입형', '홈형'];
   const TABS = React.useMemo(() => {
     const set = new Set(shells.map((c) => (c.subType ? '혜택형' : c.cornerType)));
     return ['전체', ...TOP_ORDER.filter((t) => set.has(t)), ...[...set].filter((t) => !TOP_ORDER.includes(t))];
@@ -2587,6 +2608,8 @@ function LoadCornerModal({ corners, targetZone, onClose, onAdd, onToast, initial
     {/* 혜택형(subType)은 코너 유형 관리·빌더와 '동일한' 렌더러(BenefitCornerPreview, 전 요소 ON)로 — 불러오기/미리보기 UI 일치(2026-11-26 사용자 요청). 그 외(배너형·업무진입형)는 껍데기 가이드. */}
                     {sel.subType
                       ? <BenefitCornerPreview mid={sel.subType} layout={sel.layout ?? sel.shell} variant="detail" />
+                      : sel.cornerType === '홈형'
+                      ? <HomeCardPreview hasTitle={(sel.layout ?? '').includes('타이틀')} />
                       : <CornerBlock corner={sel.preview} />}
                   </div>
                 </div>
@@ -2817,6 +2840,8 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
         {replaced && <span className="absolute right-1 top-1 z-10 rounded-[4px] bg-[#e59a2a] px-1.5 py-0.5 text-[9px] font-bold text-white">운영자 편성 대체</span>}
         {/* 전부 '코드'로 렌더 — 혜택형 코너는 SB 디자인을 코드로 재현한 BenefitPreviewCard. sbImage가 없어도 레이아웃에서 디자인 파생(옛 코너도 최신 카드로, 2026-11-25 사용자 요청). 그 외 유형은 CornerBlock. */}
         {(() => {
+          // 홈형 추천카드(CN-DSP-0100) — 타이틀 + 추천 카드 / 추천 카드 전용 렌더(2026-11-30 사용자 요청).
+          if (c.cornerType === '홈형') return <HomeCardPreview hasTitle={`${c.layoutDetail ?? ''} ${c.layout ?? ''} ${c.name}`.includes('타이틀')} />;
           // 추천질의형(홈 AI 질의 칩) — 전용 렌더(SB DSP_06 [홈]유형). layoutDetail/name으로 판정.
           const isRecQuery = /추천\s*질의/.test(`${c.layoutDetail ?? ''} ${c.name}`);
           if (isRecQuery && c.preview) return <RecQueryCard corner={c.preview} />;
