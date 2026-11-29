@@ -29,14 +29,14 @@ export const PRESET_SHAPE_GROUPS: PresetShapeGroup[] = [
     key: 'mission-attendance',
     label: '혜택형 > 미션형 > 출석체크형',
     note: '미션형 · 출석체크형 (2개)',
-    source: '어드민 > 내부 미션유형 (AS-IS 출석체크 · 혜택여행 스탬프 · 바로적립 · 참여적립 · 쇼핑적립 · 돈 버는 교통 · 돈 버는 설문)',
+    source: '어드민 > 내부 미션유형 (출석체크)',
     presetIds: ['CN-DSP-0010', 'CN-DSP-0029'],
   },
   {
     key: 'mission-roulette',
     label: '혜택형 > 미션형 > 룰렛형',
     note: '미션형 · 룰렛형 (1개)',
-    source: '어드민 > 내부 미션유형 (AS-IS 출석체크 · 혜택여행 스탬프 · 바로적립 · 참여적립 · 쇼핑적립 · 돈 버는 교통 · 돈 버는 설문)',
+    source: '어드민 > 내부 미션유형 (룰렛)',
     presetIds: ['CN-DSP-0026'],
   },
   {

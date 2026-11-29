@@ -4,7 +4,7 @@
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { createCornerInstanceFromTypeId, createBenefitCornerInstance } from '../templates/actions';
+import { createCornerInstanceFromTypeId, createBenefitCornerInstance, createHomeCornerInstance } from '../templates/actions';
 import { effectiveZone } from '@/lib/display-taxonomy';
 import { benefitTypes } from '@/lib/benefit-corner-types';
 
@@ -62,7 +62,11 @@ export async function addCornersFromTypes(templateId: string, cornerTypeIds: str
   for (const typeId of cornerTypeIds) {
     // 혜택형(파생 카탈로그, id='benefit-CYH…')은 DB CornerType가 없으므로 benefitMap에서 직접 생성.
     const bt = benefitByLibId.get(typeId);
-    const corner = bt ? await createBenefitCornerInstance(bt.mid, bt.layout) : await createCornerInstanceFromTypeId(typeId);
+    // 홈형 추천카드(id='home-title-card'·'home-card')도 DB CornerType가 없는 파생 유형 → 전용 생성(2026-11-30 사용자 스펙).
+    const homeLayout = typeId === 'home-title-card' ? '타이틀 + 추천 카드' : typeId === 'home-card' ? '추천 카드' : null;
+    const corner = bt ? await createBenefitCornerInstance(bt.mid, bt.layout)
+      : homeLayout ? await createHomeCornerInstance(homeLayout)
+      : await createCornerInstanceFromTypeId(typeId);
     // zone 지정 시(픽스/개인화/운영 영역에서 등록) 그 영역으로, 없으면 마지막 코너의 존 상속.
     await prisma.templateCorner.create({ data: { templateId, cornerId: corner.id, order, zone: zone ?? inheritedZone } });
     createdCornerIds.push(corner.id);

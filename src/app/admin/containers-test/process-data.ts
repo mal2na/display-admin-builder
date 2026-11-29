@@ -210,7 +210,14 @@ export async function loadProcessData(containerId: string, activeTemplateId?: st
       operMode: '개인화/수동',  // 퀵메뉴형 = 개인화/수동 둘 다(2026-11-26 사용자 요청)
       canPersonal: true,
     }));
-  const libCorners: LibCorner[] = [...benefitLib, ...bannerLib, ...tabLib];
+  // ④ 홈형(메인 홈 추천카드, CN-DSP-0100) — 코너 추가 목록에도 노출(2026-11-30 사용자 요청). ① 타이틀 + 추천 카드 ② 추천 카드(무타이틀). DB 유형 아님(어드민 정의)이라 하드코딩.
+  const homeLib: LibCorner[] = [
+    { id: 'home-title-card', name: '추천형 · 타이틀 + 추천 카드', cornerType: '홈형', subType: null, layout: '타이틀 + 추천 카드', layoutDetail: '타이틀 + 추천 카드', maxItems: null,
+      preview: guideCornerPreview('홈형', '타이틀 + 추천 카드', null), bannerCount: 0, sbPreview: null, operMode: '개인화/수동', canPersonal: true },
+    { id: 'home-card', name: '추천형 · 추천 카드', cornerType: '홈형', subType: null, layout: '추천 카드', layoutDetail: '추천 카드', maxItems: null,
+      preview: guideCornerPreview('홈형', '추천 카드', null), bannerCount: 0, sbPreview: null, operMode: '개인화/수동', canPersonal: true },
+  ];
+  const libCorners: LibCorner[] = [...benefitLib, ...bannerLib, ...tabLib, ...homeLib];
 
   return {
     containerId: container.id,

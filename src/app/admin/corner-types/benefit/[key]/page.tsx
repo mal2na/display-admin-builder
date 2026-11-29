@@ -53,8 +53,8 @@ const SPECIAL_TYPES: Record<string, { typeId: string; top: string; mid: string; 
   'banner-single': { typeId: 'CYB001', top: '배너형', mid: '배너형', layout: '단수형', oper: '개인화/수동', source: '배너 캠페인 관리', desc: '배너 1개를 노출합니다. 소재·문구·랜딩은 배너 캠페인 관리에서 가져옵니다.', kind: 'banner' },
   'banner-multi': { typeId: 'CYB002', top: '배너형', mid: '배너형', layout: '복수형', oper: '개인화/수동', source: '배너 캠페인 관리', desc: '여러 배너(최대 10개)를 스와이프로 노출합니다(하단 1/N). 노출 순서 = 등록 순서대로 또는 개인화 순서(2026-11-26 회의: 동일 순번 추천은 폐기). 비로그인은 등록 순서.', pager: true, kind: 'banner' },
   'tab-swipe': { typeId: 'CYW001', top: '업무 진입형', mid: '퀵메뉴형', layout: '스와이프형', oper: '개인화/수동', source: '-', desc: '상단 진입 퀵메뉴. 아이콘+라벨 칩을 가로 스와이프로 노출합니다. 운영자 최대 12개 등록, 2번째 고정 + 개인화(Max 5) + 후순위 교체(2026-11-26 회의).', kind: 'tab' },
-  'home-rec': { typeId: 'CYM001', top: '홈형', mid: '추천형', layout: '추천 카드 + 질의어', oper: '개인화', source: '어드민 · CVM 추천 + 추천 질의어 풀', desc: '메인 홈 상단. 인사말 + 추천 카드 + 추천 질의어 칩을 노출합니다. CVM 추천과 추천 질의어 풀에서 채웁니다.', kind: 'home' },
-  'home-banner': { typeId: 'CYM002', top: '홈형', mid: '추천형', layout: '배너 확장형', oper: '개인화', source: '배너 캠페인 관리', desc: '메인 홈 상단. 말풍선 없이 큰 배너로 확장 노출합니다. 소재는 배너 캠페인 관리에서 가져옵니다.', kind: 'home', big: true },
+  'home-title-card': { typeId: 'CYM001', top: '홈형', mid: '추천형', layout: '타이틀 + 추천 카드', oper: '개인화', source: '어드민 · CVM Next Best Action + 추천 질의어 풀', desc: '메인 홈 상단(DSP_05 추천카드). 타이틀 + 추천 카드(이미지·버튼) + 추천 질의 1·2. CVM Next Best Action 3개(타이틀+추천카드 / 추천질의1 / 추천질의2)를 세트로 받아 노출. 타이틀·버튼·질의어는 운영 수동 입력도 가능.', kind: 'home', big: true },
+  'home-card': { typeId: 'CYM002', top: '홈형', mid: '추천형', layout: '추천 카드', oper: '개인화', source: '어드민 · CVM Next Best Action + 추천 질의어 풀', desc: '메인 홈 상단(DSP_05 추천카드). 타이틀 없이 추천 카드(카드 내 타이틀·이미지·버튼) + 추천 질의 1·2. 타이틀 미입력 시 이 케이스로 노출.', kind: 'home' },
 };
 
 // 코너 유형(top) → 칩 톤(코너 유형 리스트 TOP_TONE과 동일).
@@ -76,22 +76,24 @@ function GenericTypeDetail({ sp }: { sp: (typeof SPECIAL_TYPES)[string] }) {
       )}
     </div>
   ) : sp.kind === 'home' ? (
-    /* 홈형 — ① 추천 카드 + 질의어 묶음(인사말·카드·질의어 칩 2개) ② 배너 확장형(말풍선 없이 큰 배너). */
-    <div className="mx-auto w-full max-w-[320px] rounded-[18px] border border-[#e3e6ea] bg-white p-4">
-      {sp.big ? (
-        <div className="flex h-[132px] items-center justify-center rounded-[14px] bg-gradient-to-br from-[#e7eaf1] to-[#d7dce6] text-[12px] font-semibold text-[#8b949e]">Banner</div>
-      ) : (
-        <>
-          <p className="text-[12px] font-medium text-[#8b949e]">Greeting</p>
-          <div className="mt-2 flex items-center gap-3 rounded-[14px] bg-[#f4f5fb] p-3">
-            <div className="h-11 w-11 shrink-0 rounded-[10px] bg-gradient-to-br from-[#e7eaf1] to-[#d7dce6]" />
-            <div className="min-w-0 flex-1 space-y-1.5"><span className="block h-2.5 w-3/4 rounded-full bg-[#dce0e5]" /><span className="block h-2.5 w-1/2 rounded-full bg-[#e8ecef]" /></div>
-          </div>
-          <div className="mt-3 flex gap-1.5">
-            {['Query', 'Query'].map((q, i) => <span key={i} className="rounded-full border border-[#dce0e5] bg-white px-2.5 py-1 text-[11px] font-medium text-[#8b949e]">{q}</span>)}
-          </div>
-        </>
-      )}
+    /* 홈형 추천카드(DSP_05 CN-DSP-0100) — ① 타이틀 + 추천 카드 ② 추천 카드(무타이틀). 둘 다 추천 카드(이미지·버튼) + 추천 질의 1·2(2026-11-29 Figma). */
+    <div className="mx-auto w-full max-w-[320px] rounded-[18px] border border-[#e3e6ea] bg-[#eef2fb] p-4">
+      {/* 타이틀형만 큰 타이틀 */}
+      {sp.layout.includes('타이틀') && <p className="mb-2.5 text-[16px] font-bold leading-[22px] text-[#1a1a1a] [word-break:keep-all]">{'{타이틀}'}</p>}
+      {/* 추천 카드 — 연보라 그라데이션 + 좌(내용/버튼)·우(이미지) */}
+      <div className="flex items-center gap-3 rounded-[16px] bg-gradient-to-br from-[#e7eefc] to-[#dbe6fb] p-3.5">
+        <div className="min-w-0 flex-1">
+          <p className="line-clamp-3 text-[12px] font-medium leading-[17px] text-[#1a1a1a] [word-break:keep-all]">{'{추천 카드 내용}'}</p>
+          <span className="mt-2 inline-block rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#4b59ff]">{'{버튼}'}</span>
+        </div>
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-[#cdd9f4] to-[#b6c6ec] text-[9px] font-semibold text-[#7c8bbf]">IMG</div>
+      </div>
+      {/* 추천 질의 1·2 — 전체폭 흰 알약 */}
+      <div className="mt-2 space-y-1.5">
+        {['{추천 질의 1}', '{추천 질의 2}'].map((q, i) => (
+          <div key={i} className="rounded-full bg-white px-3 py-2 text-[12px] font-medium text-[#454f59] shadow-sm">{q}</div>
+        ))}
+      </div>
     </div>
   ) : (
     /* 업무 진입형(상단 퀵메뉴) — 최대 12개(2행×6). 라벨은 껍데기(필드 코드)라 'menu'. */

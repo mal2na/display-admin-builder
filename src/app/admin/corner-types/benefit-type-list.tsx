@@ -65,45 +65,35 @@ function BannerTypePreview({ pager }: { pager?: boolean }) {
     </div>
   );
 }
-// 업무 진입형(퀵메뉴) 미리보기 — SB Figma(node 29276-99332) 고정: 흰 알약 칩(원형 아이콘 + 'Menu'), 4열×2행.
-//  6+6 규칙상 2번째 자리는 항상 고정 → 2번 칩에 '고정' 배지 표시(2026-11-26 사용자 요청).
+// 업무 진입형(퀵메뉴) 미리보기 — 빌더 ChipHome과 동일한 흰 알약(다크 그리드 아이콘 + 'Menu'), 가로 2행(메뉴 10개, 넘치면 클립). 미리보기 박스(188×150)에 맞춤(2026-11-30 사용자 요청: 빌더 미리보기와 동일하게).
 function QuickMenuTypePreview() {
+  const pill = (i: number) => (
+    <span key={i} className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-white py-1 pl-1 pr-3 shadow-[0_1px_3px_rgba(20,22,40,0.08)]">
+      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-[8px] bg-[#273b9d] text-white"><LayoutGrid className="h-3 w-3" /></span>
+      <span className="text-[11px] font-medium text-[#1a1a1a]">Menu</span>
+    </span>
+  );
   return (
-    <div className="w-[344px] rounded-[14px] bg-[#f4f5fb] p-2">
-      <div className="grid grid-cols-4 gap-1.5">
-        {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} className="flex items-center gap-1 rounded-full bg-white px-1.5 py-1.5 shadow-[0_1px_3px_rgba(20,22,40,0.06)]">
-            <span className="h-4.5 w-4.5 shrink-0 rounded-full bg-[#dfe2ee]" style={{ height: 18, width: 18 }} />
-            <span className="truncate text-[10px] font-medium text-[#454f59]">Menu</span>
-            {i === 1 && <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#ede9fe] px-1 py-0.5 text-[8px] font-bold text-[#6D28D9]"><Lock className="h-2 w-2" />고정</span>}
-          </div>
-        ))}
+    <div className="w-[240px] overflow-hidden rounded-[16px] bg-[#e0e3ee] p-2">
+      <div className="flex w-max flex-col gap-1.5">
+        <div className="flex gap-1.5">{[0, 1, 2, 3, 4].map(pill)}</div>
+        <div className="flex gap-1.5">{[5, 6, 7, 8, 9].map(pill)}</div>
       </div>
     </div>
   );
 }
-// 홈형 미리보기 — ① 추천 카드 + 질의어 묶음(인사말·카드·질의어 칩 2개) ② 배너 확장형(말풍선 없이 큰 배너).
-function HomeTypePreview({ big }: { big?: boolean }) {
-  if (big) {
-    return (
-      <div className="w-[190px]">
-        <div className="flex w-full items-center gap-2 overflow-hidden rounded-[12px] bg-gradient-to-br from-[#efeaff] to-[#e2e9fb] px-3" style={{ aspectRatio: '672 / 300' }}>
-          <p className="min-w-0 flex-1 text-[11px] font-bold leading-[14px] text-[#1a1a1a] [word-break:keep-all]">큰 배너 (확장형)</p>
-          <div className="h-10 w-10 shrink-0 rounded-[8px] bg-gradient-to-br from-[#dcd7f5] to-[#c7cfe8]" />
-        </div>
-      </div>
-    );
-  }
+// 홈형 미리보기 — 추천카드(DSP_05 CN-DSP-0100). ① 타이틀 + 추천 카드 ② 추천 카드(무타이틀). 둘 다 추천 카드(이미지·버튼) + 추천 질의 1·2(2026-11-29 Figma).
+function HomeTypePreview({ hasTitle }: { hasTitle?: boolean }) {
   return (
     <div className="w-[190px] space-y-1.5">
-      <p className="text-[11px] font-bold leading-tight text-[#1a1a1a]">{'{인사말}'}</p>
-      <div className="flex items-center gap-2 rounded-[12px] border border-white bg-white/80 p-2 shadow-sm">
-        <div className="min-w-0 flex-1"><p className="truncate text-[10px] font-semibold text-[#1a1a1a]">{'{추천 카드}'}</p><span className="mt-1 inline-block rounded-full border border-[#c9ccf7] px-1.5 py-0.5 text-[8px] font-semibold text-[#4b59ff]">{'{CTA}'}</span></div>
-        <div className="h-9 w-9 shrink-0 rounded-[8px] bg-gradient-to-br from-[#e7eaf6] to-[#d9def0]" />
+      {hasTitle && <p className="text-[11px] font-bold leading-[14px] text-[#1a1a1a] [word-break:keep-all]">{'{타이틀}'}</p>}
+      <div className="flex items-center gap-2 rounded-[12px] bg-gradient-to-br from-[#e7eefc] to-[#dbe6fb] p-2.5">
+        <div className="min-w-0 flex-1"><p className="line-clamp-2 text-[9.5px] font-medium leading-tight text-[#1a1a1a]">{'{추천 카드 내용}'}</p><span className="mt-1 inline-block rounded-full bg-white px-1.5 py-0.5 text-[8px] font-semibold text-[#4b59ff]">{'{버튼}'}</span></div>
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-gradient-to-br from-[#cdd9f4] to-[#b6c6ec] text-[7px] font-semibold text-[#7c8bbf]">IMG</div>
       </div>
-      <div className="flex gap-1">
-        {['{질의어}', '{질의어}'].map((q, i) => <span key={i} className="rounded-full bg-[#f1f0ff] px-2 py-0.5 text-[9px] font-medium text-[#6D28D9]">{q}</span>)}
-      </div>
+      {['{추천 질의 1}', '{추천 질의 2}'].map((q, i) => (
+        <div key={i} className="rounded-full bg-white px-2.5 py-1 text-[9px] font-medium text-[#454f59] shadow-sm">{q}</div>
+      ))}
     </div>
   );
 }
@@ -112,7 +102,7 @@ function TypePreview({ r }: { r: BenefitTypeRow }) {
   if (r.top === '혜택형') return <BenefitCornerPreview mid={r.mid} layout={r.layout} typeId={r.typeId} name={r.name} variant="list" image={r.repImg} />;
   if (r.top === '배너형') return <BannerTypePreview pager={r.layout === '복수형'} />;
   if (r.top === '업무 진입형') return <QuickMenuTypePreview />;
-  if (r.top === '홈형') return <HomeTypePreview big={r.layout === '배너 확장형'} />;
+  if (r.top === '홈형') return <HomeTypePreview hasTitle={r.layout.includes('타이틀')} />;
   return <div className="grid h-[120px] w-[150px] place-items-center rounded-[10px] border border-dashed border-[#c4c9cf] bg-white text-[11px] text-[#8b949e]">{r.layout}</div>;
 }
 
