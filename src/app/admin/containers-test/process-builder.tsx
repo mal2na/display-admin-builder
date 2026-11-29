@@ -1157,39 +1157,26 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       {/* ② 채우는 방식 — 콘텐츠를 누가·어떻게 채우는지. 채우기(③)·폴백(④)과 분리(2026-11-26 사용자 요청: AS-IS 구조). */}
       {showFillMode && (
         <Sec n={2} title="채우는 방식" hint="콘텐츠를 누가·어떻게 채우는지 고릅니다">
-          {/* AS-IS(node 29268-74688) '코너 콘텐츠 구성 방식' 라디오 카드 — 수급 3종 + CVM/운영자 소유 분담(2026-11-26 사용자 요청). 내부 fillMode는 매핑 유지. */}
-          <div className="space-y-1.5 pb-1">
+          {/* 코너 콘텐츠 구성 방식 — 가로 3단 카드(타이틀 + 설명). SB Figma(29898-101143, 2026-11-29). 박스는 텍스트에 딱 붙게 타이트하게. 내부 fillMode 매핑은 유지. */}
+          <div className="grid grid-cols-3 gap-2 pb-1">
             {([
-              // 표시 워딩 — 'CVM' 단어를 빼고 '추천'으로(추천 출처가 CVM만은 아닐 수 있음). 저장 recSource(method) 키는 유지(2026-11-26 사용자 요청).
-              //  ① 운영자 편성 ② 운영자 편성 + 추천(일부 고정·나머지 추천) ③ 구좌 전체 추천(자리째 추천에 위임).
-              { method: '운영자 편성', mode: '운영자 직접', label: '운영자 편성', personalized: false,
-                sub: '운영자가 노출 항목과 순서를 직접 설정해요', who: '운영자 · 전체', rec: '추천 · 없음' },
-              { method: 'CVM 데이터 연동', mode: '운영자 고정 + 추천', label: '운영자 편성 + 추천', personalized: true,
-                sub: '운영자가 일부 자리를 고정하고, 나머지 자리는 추천이 고객마다 채워요', who: '운영자 · 일부 고정', rec: '추천 · 나머지 자리' },
-              { method: 'CVM 콘텐츠 연동', mode: '전부 추천', label: '구좌 전체 추천', personalized: true,
-                sub: '구좌 자체를 추천에 맡겨요 — 이미지·문구·랜딩까지 추천이 고객마다 채워요', who: '운영자 · 구좌만', rec: '추천 · 전체' },
-            ] as const).map(({ method, mode, label, personalized, sub, who, rec }) => {
+              { method: '운영자 편성', mode: '운영자 직접', label: '운영자 편성', sub: '운영자가 노출 항목과 순서를 직접 설정해요' },
+              { method: 'CVM 데이터 연동', mode: '운영자 고정 + 추천', label: '운영자 편성 + 추천', sub: '운영자가 일부 자리를 고정하고 나머지 자리는 추천이 고객마다 채워요' },
+              { method: 'CVM 콘텐츠 연동', mode: '전부 추천', label: '구좌 전체 추천', sub: '구좌 자체를 추천에 맡겨요 이미지·문구·랜딩까지 추천이 고객마다 채워요' },
+            ] as const).map(({ method, mode, label, sub }) => {
               const on = fillMode === mode;
-              // 퀵메뉴(업무진입형 카테고리 탭)는 '구좌 전체 추천'(자리째 위임) 불가 — 메뉴 아이템이라 구좌를 통째로 비울 수 없음(2026-11-26 사용자 요청).
+              // 퀵메뉴(업무진입형 카테고리 탭)는 '구좌 전체 추천'(자리째 위임) 불가(2026-11-26 사용자 요청).
               const blocked = (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천');
               return (
-                // 컴팩트 2줄 — 라디오+라벨+배지+분담(1줄) / 설명(1줄). 높이 최소화(2026-11-26 사용자 요청: 영역 과다 차지).
                 <button key={method} type="button" disabled={blocked} onClick={() => { if (!blocked) pickFillMode(mode); }}
-                  className={cn('flex w-full items-center gap-2.5 rounded-[9px] border px-3 py-2 text-left transition', on ? 'border-[#6D28D9] bg-[#faf7ff]' : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]', blocked && 'cursor-not-allowed opacity-40')}>
-                  <span className={cn('grid h-4 w-4 shrink-0 place-items-center rounded-full border', on ? 'border-[#6D28D9]' : 'border-[var(--line3)]')}>{on && <span className="h-2 w-2 rounded-full bg-[#6D28D9]" />}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5">
-                      <b className="shrink-0 text-[13px] text-[var(--ink)]">{label}</b>
-                      <span className={cn('shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold', personalized ? 'bg-[#F2ECFB] text-[#6D28D9]' : 'bg-[#eef0f2] text-[var(--ink3)]')}>{personalized ? '개인화' : '모두 같음'}</span>
-                      <span className="ml-auto hidden shrink-0 items-center gap-1 text-[10.5px] font-semibold text-[var(--ink4)] sm:flex">{who}<span className="text-[var(--line3)]">·</span>{rec}</span>
-                    </span>
-                    <span className="mt-0.5 block truncate text-[11.5px] text-[var(--ink3)]">{sub}</span>
-                  </span>
+                  className={cn('flex flex-col gap-1 rounded-[10px] border px-3 py-2.5 text-left transition', on ? 'border-[#6D28D9] bg-[#f6f3ff]' : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]', blocked && 'cursor-not-allowed opacity-40')}>
+                  <b className="text-[13px] font-bold leading-[17px] text-[var(--ink)] [word-break:keep-all]">{label}</b>
+                  <span className="text-[11.5px] leading-[16px] text-[var(--ink3)] [word-break:keep-all]">{sub}</span>
                 </button>
               );
             })}
-            {forcePersonal && <p className="mt-1 text-[11px] text-[#6D28D9]">· 출석체크·룰렛형은 개인화 전용입니다(운영자 편성 불가).</p>}
           </div>
+          {forcePersonal && <p className="mt-1.5 text-[11px] text-[#6D28D9]">· 출석체크·룰렛형은 개인화 전용입니다(운영자 편성 불가).</p>}
         </Sec>
       )}
 
