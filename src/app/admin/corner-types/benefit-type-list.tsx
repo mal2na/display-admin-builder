@@ -65,21 +65,19 @@ function BannerTypePreview({ pager }: { pager?: boolean }) {
     </div>
   );
 }
-// 업무 진입형(퀵메뉴) 미리보기 — 메뉴 10개(아이콘 + 'Menu' 라벨), 5열×2행. 썸네일 폭(w-52=208px)에 맞춰 넘침 없이(2026-11-30 사용자 요청: 메뉴 10개, 지금 이상하게 나옴).
-//  6+6 규칙상 2번째 자리는 항상 고정 → 2번 메뉴에 작은 자물쇠(고정) 표시(2026-11-26 사용자 요청).
+// 업무 진입형(퀵메뉴) 미리보기 — 빌더 ChipHome과 동일한 흰 알약(다크 그리드 아이콘 + 'Menu'), 가로 2행(메뉴 10개, 넘치면 클립). 미리보기 박스(188×150)에 맞춤(2026-11-30 사용자 요청: 빌더 미리보기와 동일하게).
 function QuickMenuTypePreview() {
+  const pill = (i: number) => (
+    <span key={i} className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-white py-1 pl-1 pr-3 shadow-[0_1px_3px_rgba(20,22,40,0.08)]">
+      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-[8px] bg-[#273b9d] text-white"><LayoutGrid className="h-3 w-3" /></span>
+      <span className="text-[11px] font-medium text-[#1a1a1a]">Menu</span>
+    </span>
+  );
   return (
-    <div className="w-[196px] rounded-[12px] bg-[#f4f5fb] px-2 py-2.5">
-      <div className="grid grid-cols-5 gap-x-1 gap-y-2">
-        {Array.from({ length: 10 }, (_, i) => (
-          <div key={i} className="flex flex-col items-center gap-1">
-            <span className="relative grid h-7 w-7 place-items-center rounded-full bg-white shadow-[0_1px_2px_rgba(20,22,40,0.08)]">
-              <span className="h-3.5 w-3.5 rounded-full bg-[#dfe2ee]" />
-              {i === 1 && <Lock className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-[#ede9fe] p-[2px] text-[#6D28D9]" />}
-            </span>
-            <span className="text-[8px] font-medium leading-none text-[#454f59]">Menu</span>
-          </div>
-        ))}
+    <div className="w-[240px] overflow-hidden rounded-[16px] bg-[#e0e3ee] p-2">
+      <div className="flex w-max flex-col gap-1.5">
+        <div className="flex gap-1.5">{[0, 1, 2, 3, 4].map(pill)}</div>
+        <div className="flex gap-1.5">{[5, 6, 7, 8, 9].map(pill)}</div>
       </div>
     </div>
   );
