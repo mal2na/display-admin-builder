@@ -11,8 +11,8 @@ export default function ContainersTestIndexPage() {
       <div className="flex h-full items-center justify-center p-10">
         <div className="text-center text-[var(--ink3)]">
           <Box className="mx-auto mb-3 h-10 w-10 opacity-40" />
-          <p className="text-sm">왼쪽에서 Container를 선택하거나</p>
-          <p className="text-sm">템플릿을 눌러 빌더로 들어가세요.</p>
+          <p className="text-sm">왼쪽에서 컨테이너(화면)를 선택하세요.</p>
+          <p className="mt-1 text-[13px] text-[var(--ink4)]">템플릿·분기·기본 템플릿은 컨테이너 상세에서 관리하고, 거기서 빌더로 들어갑니다.</p>
         </div>
       </div>
     </ContainersTestShell>

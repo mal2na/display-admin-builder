@@ -3081,7 +3081,9 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
           <Link href="/" className="hover:text-[var(--ink)] hover:underline">홈</Link><ChevronRight className="h-3.5 w-3.5 opacity-50" />
           <Link href="/admin/containers-test" className="hover:text-[var(--ink)] hover:underline">전시 관리</Link><ChevronRight className="h-3.5 w-3.5 opacity-50" />
           <Link href="/admin/containers-test" className="hover:text-[var(--ink)] hover:underline">전시화면 관리</Link>
-          <ChevronRight className="h-3.5 w-3.5 opacity-50" /><b className="font-semibold text-[var(--ink)]">{data.containerName}</b>
+          {/* 컨테이너명 → 컨테이너 상세로 복귀(템플릿·분기 관리 홈). 진입 경로와 왕복을 하나로(2026-11-30 사용자 요청: A안). */}
+          <ChevronRight className="h-3.5 w-3.5 opacity-50" /><Link href={`/admin/containers-test/c/${data.containerId}`} className="font-semibold text-[var(--ink2)] hover:text-[var(--ac)] hover:underline">{data.containerName}</Link>
+          <ChevronRight className="h-3.5 w-3.5 opacity-50" /><b className="font-semibold text-[var(--ink)]">{activeTemplate?.name ?? '템플릿'}</b>
         </nav>
         <div className="mt-1.5 flex items-center gap-2">
           <h1 className="text-[20px] font-bold leading-[28px] tracking-[-0.3px] text-[var(--ink)]">{data.containerName}</h1>
