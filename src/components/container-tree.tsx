@@ -32,6 +32,7 @@ export function ContainerTree({
   linkContainerTpl = '/admin/containers-test/c/{id}',
   linkTemplateTpl = '/admin/containers-test/t/{id}',
   newHref = '/admin/containers-test/new',
+  showTemplates = true,
 }: {
   containers: TreeContainer[];
   allRows?: ContainerListRow[];
@@ -39,6 +40,8 @@ export function ContainerTree({
   linkContainerTpl?: string;
   linkTemplateTpl?: string;
   newHref?: string;
+  /** 트리에 템플릿 잎을 펼칠지. false면 컨테이너 전용(진입은 컨테이너 상세의 '매핑 템플릿'을 통해서만) — 템플릿 접근 경로를 하나로 통일(2026-11-30 사용자 요청: A안). */
+  showTemplates?: boolean;
 }) {
   const pathname = usePathname();
   const linkContainer = (id: string) => linkContainerTpl.replace('{id}', id);
@@ -52,13 +55,14 @@ export function ContainerTree({
   const toggle = (id: string) => setOpen((prev) => ({ ...prev, [id]: !(prev[id] ?? true) }));
 
   const totalTemplates = containers.reduce((n, c) => n + c.templates.length, 0);
+  const headerCount = showTemplates ? totalTemplates : containers.length; // 컨테이너 전용 모드는 컨테이너 수
 
   return (
     <div className="tree flex h-full w-72 shrink-0 flex-col overflow-hidden bg-white">
       {/* 헤더 — 제목 + 총 건수 · 전체 목록 / 등록 */}
       <div className="flex items-center gap-2 border-b border-[var(--line2)] px-3 py-3">
         <span className="whitespace-nowrap text-[14px] font-bold text-[var(--ink)]">컨테이너 목록</span>
-        <span className="whitespace-nowrap text-[12px] text-[var(--ink3)]">총 <b className="text-[var(--ink2)]">{totalTemplates}</b>건</span>
+        <span className="whitespace-nowrap text-[12px] text-[var(--ink3)]">총 <b className="text-[var(--ink2)]">{headerCount}</b>건</span>
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <button
             type="button"
@@ -86,6 +90,22 @@ export function ContainerTree({
             {containers.flatMap((c) => {
               const expanded = open[c.id] ?? true;
               const activeContainer = pathname === linkContainer(c.id);
+              // 컨테이너 전용 모드(A안) — 행 전체가 상세로 이동(캐럿·템플릿 잎 없음). 빌더(템플릿) 진입은 컨테이너 상세의 '매핑 템플릿'에서만.
+              if (!showTemplates) {
+                const onC = activeContainer || c.templates.some((t) => pathname.startsWith(templatePathOf(t.id)));
+                const only: React.ReactNode[] = [
+                  <Link
+                    key={`g-${c.id}`}
+                    href={linkContainer(c.id)}
+                    className={cn('flex items-center gap-1.5 px-3 py-3 hover:bg-[#f8f9fb]', onC && 'bg-[#f1f2ff]')}
+                  >
+                    <Bookmark className={cn('h-3.5 w-3.5 shrink-0', onC ? 'fill-[var(--ac)] text-[var(--ac)]' : 'text-[var(--ink4)]')} />
+                    <span className={cn('min-w-0 flex-1 truncate text-[13.5px] font-bold', onC ? 'text-[var(--ac)]' : 'text-[var(--ink)]')}>{c.name}</span>
+                    <span className="ml-1 shrink-0 rounded-full bg-[#eef0f6] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink2)]">템플릿 {c.templates.length}건</span>
+                  </Link>,
+                ];
+                return only;
+              }
               const rows: React.ReactNode[] = [
                 // 그룹 헤더 — 행 전체를 누르면 접기/펼치기(큰 히트 영역). 이름만 상세로 이동(클릭 전파 차단). 색 하이라이트 없음(2026-10-16 사용자 요청).
                 <div
