@@ -707,9 +707,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   //  CTA=moreButtonUse / 배너=bigBanner / 칩=선택형 컴포넌트 유무. 토글을 끄면 applyOptsToPreview로 미리보기도 함께 꺼진다.
   const pv = corner.preview;
   const hasChipComp = !!pv?.components?.some((c) => c.componentType === '선택형');
-  // 불러올 때 기본값 — 배너·칩 등은 ON으로 로드하되, 하단 CTA는 잘 안 쓰므로 기본 OFF(2026-11-26 사용자 요청). 운영자가 필요 시 켠다.
+  // 불러올 때 기본값 — 칩 등은 ON으로 로드. 상단 이미지(배너)는 저장된 bigBanner 기준(미설정=기본 N, 2026-11-30 사용자 요청: 모든 코너 상단 이미지 디폴트 N·Y로 켜면 수정). 하단 CTA는 잘 안 쓰므로 기본 OFF.
   const [optOn, setOptOn] = React.useState<Record<string, boolean>>(() =>
-    Object.fromEntries(availOptions.map((o) => [o, o !== 'CTA'])));
+    Object.fromEntries(availOptions.map((o) => [o, o === '배너' ? !!pv?.bigBanner : o !== 'CTA'])));
   void rawDetail; void hasChipComp; // (풀 패키지 로드로 더 이상 조건 분기 안 함 — 참조 보존)
   // 코너 공통 필드(코너 타이틀·버튼 텍스트) — 코너 유형 required 중 corner 그룹. 빌더에 입력란이 없던 문제 수정(2026-11-05 사용자 요청).
   const cornerReqFields = (optSpec?.required ?? []).filter((f) => f.group === 'corner');
@@ -3095,7 +3095,7 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
             // ③ 폼 입력·토글을 좌측 미리보기에 '다 반영'한다 — 각 값은 c.preview(입력값)를 따르고, 미설정(undefined)일 때만 풀 패키지 기본값 적용(2026-11-27 사용자 요청: 배너 끄면 꺼지고·코너 타이틀/서브 CTA 타이핑하면 보여야).
             const fullPreview = {
               ...c.preview,  // mainTitle(코너 타이틀)·subTitle(서브 CTA 버튼 텍스트) 등 입력값 그대로 사용
-              bigBanner: c.preview.bigBanner ?? true,          // 상단 이미지: 기본 ON, N으로 끄면 OFF
+              bigBanner: c.preview.bigBanner ?? false,         // 상단 이미지: 기본 OFF(N) · Y로 켜면 ON(2026-11-30 사용자 요청: 모든 코너 디폴트 N)
               contextHeader: isRecPlus && !!c.preview.contextHeader, // 추천 맥락 헤더: 운영자 편성+추천에서 토글 Y일 때만(기본 N, 2026-11-30 사용자 요청)
               information: !!c.preview.information,              // 추가 인포메이션: 토글 Y일 때만(기본 N, 2026-11-30 사용자 요청)
               moreButtonUse: !!c.preview.moreButtonUse,          // 하단 CTA: 기본 OFF
