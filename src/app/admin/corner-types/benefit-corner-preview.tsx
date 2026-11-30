@@ -49,7 +49,7 @@ export function BenefitCornerPreview({ mid, layout, variant }: { mid: string; la
     id: 'preview', name: '미리보기', cornerType: '혜택형', title: null, maxItems: null,
     mainTitle: `{${tWord} 타이틀}`, subTitle: hasSubCta ? '{Label}' : null,
     components: [chips, ...items],
-    bigBanner: true,
+    bigBanner: false, // 상단 이미지 기본 OFF(N) — 상세·리스트 썸네일·코너 추가 모달 공통(2026-11-30 사용자 요청: 모든 코너 상단 이미지 디폴트 N). Y로 켜면 노출.
     contextHeader: hasCtx,
     information: true,
     moreButtonUse: design !== 'barcode',
