@@ -333,6 +333,24 @@ function RadioRow<T extends string>({ options, value, onChange }: { options: rea
   );
 }
 
+// 상단 이미지 드롭존 — 점선 테두리 + 가운데 '+'(클릭=로컬에서 불러오기). 이미지가 있으면 채워서 노출(SB Figma 30027-55149, 2026-11-30).
+function ImageDropzone({ img, onPick, onClear }: { img?: string; onPick: () => void; onClear?: () => void }) {
+  return (
+    <div className="relative h-[172px] w-full max-w-[340px]">
+      <button type="button" onClick={onPick} title="클릭해 로컬에서 이미지 불러오기"
+        className="group grid h-full w-full place-items-center overflow-hidden rounded-[8px] border border-dashed border-[var(--line3)] bg-white text-[var(--ink4)] transition hover:border-[var(--ac)] hover:bg-[var(--th)]">
+        {img
+          ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={img} alt="상단 이미지 미리보기" className="h-full w-full object-cover" />
+          : <Plus className="h-7 w-7 text-[var(--ink4)] transition group-hover:text-[var(--ac)]" />}
+      </button>
+      {img && onClear && (
+        <button type="button" onClick={onClear} title="이미지 제거"
+          className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-black/55 text-white hover:bg-black/70"><X className="h-3.5 w-3.5" /></button>
+      )}
+    </div>
+  );
+}
+
 // 코너 유형 ID — 코너 유형 관리가 부여하는 식별자(CY+7자리). 데모에선 코너 유형명으로 안정적으로 파생.
 function cornerTypeDisplayId(cornerType: string): string {
   let h = 0;
@@ -1155,31 +1173,20 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   <FormRow label="사용 여부" req>
                     <RadioRow options={['Y', 'N'] as const} value={optOn['배너'] ? 'Y' : 'N'} onChange={(v) => { const no = { ...optOn, ['배너']: v === 'Y' }; setOptOn(no); onOptionsChange(no, ctaLabelVal); }} />
                   </FormRow>
-                  {optOn['배너'] && (<>
-                    {/* 상단 이미지 — 썸네일 + 업로드/라이브러리를 한 행으로 합침(2026-11-25 사용자 요청: '이미지 선택'·'배너' 라벨 통합). */}
-                    <FormRow label="상단 이미지" en="ImageSrc" req>
-                      <div className="flex items-start gap-3">
-                        <button type="button" onClick={openBannerPicker} title="클릭해 이미지 선택" className="grid h-14 w-20 shrink-0 place-items-center overflow-hidden rounded-[6px] border border-[var(--line3)] bg-[var(--th)] text-[var(--ink4)] hover:border-[var(--ac)] hover:text-[var(--ac)]">
-                          {bannerImg ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={bannerImg} alt="상단 이미지" className="h-full w-full object-cover" /> : <ImageIcon className="h-4 w-4" />}
-                        </button>
-                        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <button type="button" onClick={() => bannerFileRef.current?.click()} className="inline-flex h-[32px] items-center gap-1 rounded-[6px] border border-[var(--line2)] bg-white px-2.5 text-[12px] font-medium text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)]"><ImageIcon className="h-3.5 w-3.5" /> 이미지 파일 업로드</button>
-                            <button type="button" onClick={() => { setBannerSource('배너 캠페인'); setBannerImgModal(true); }} className="inline-flex h-[32px] items-center gap-1 rounded-[6px] border border-[var(--line2)] bg-white px-2.5 text-[12px] font-medium text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)]"><Search className="h-3.5 w-3.5" /> 라이브러리에서 선택</button>
-                            <input ref={bannerFileRef} type="file" accept="image/*" onChange={onBannerFile} className="hidden" />
-                          </div>
-                          {bannerFileName && <span className="min-w-0 truncate text-[12px] text-[var(--ink4)]">업로드 된 파일명 : {bannerFileName}</span>}
+                  {optOn['배너'] && (
+                    /* 이미지 — 점선 드롭존 + 가운데 '+'(클릭=로컬에서 불러오기) · 대체텍스트 · 권장 규격/형식(SB Figma 30027-55149, 2026-11-30 사용자 요청). */
+                    <FormRow label="이미지" en="ImageSrc" req>
+                      <div className="flex flex-col gap-2">
+                        <ImageDropzone img={bannerImg} onPick={() => bannerFileRef.current?.click()} onClear={bannerImg ? () => { setBannerImg(''); setBannerFileName(''); onPreviewPatch({ bannerImageUrl: null }); } : undefined} />
+                        <input ref={bannerFileRef} type="file" accept="image/*" onChange={onBannerFile} className="hidden" />
+                        <input value={bannerAlt} onChange={(e) => setBannerAlt(e.target.value)} placeholder="대체 텍스트를 입력하세요" className="h-[38px] w-full max-w-[340px] rounded-[6px] border border-[var(--line2)] bg-white px-3 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                        <div className="text-[12px] leading-[18px] text-[var(--ink4)]">
+                          <p>권장 규격 : 750 × 560 px</p>
+                          <p>권장 형식 : JPG, JPEG, PNG, GIF, BMP Format</p>
                         </div>
                       </div>
                     </FormRow>
-                    {/* 대체 텍스트(alt) — 이미지 대체텍스트 필수(PI-DSP-CMP-004). AI 추천 초안. */}
-                    <FormRow label="대체 텍스트(alt)" req>
-                      <div className="flex items-center gap-1">
-                        <button type="button" onClick={() => { const v = `${cornerTitleVal || corner.name || '배너'} 이미지`; setBannerAlt(v); onToast('대체텍스트 초안을 생성했어요'); }} className="flex h-[32px] shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] border border-[#cfd2ff] bg-[var(--ac2)] px-2 text-[11px] font-semibold text-[var(--ac)] hover:bg-[#e6e8ff]"><Sparkles className="h-3 w-3" /> AI 추천</button>
-                        <input value={bannerAlt} onChange={(e) => setBannerAlt(e.target.value)} placeholder="이미지를 설명하는 대체텍스트 (필수)" className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
-                      </div>
-                    </FormRow>
-                  </>)}
+                  )}
                 </FormBlock>
               )}
               {/* 추천 맥락 헤더 — '운영자 편성 + 추천'일 때만 Y/N로 노출. 운영자 편성·구좌 전체 추천·업무진입형(퀵메뉴)은 숨김(2026-11-30 사용자 요청). 기본 N. */}
@@ -1326,29 +1333,20 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 <RadioRow options={['Y', 'N'] as const} value={optOn['배너'] ? 'Y' : 'N'}
                   onChange={(v) => { const on = v === 'Y'; setOptOn({ ...optOn, ['배너']: on }); onPreviewPatch({ bigBanner: on, bannerImageUrl: on ? (bannerImg ?? null) : null, bannerName: on ? (bannerAlt || null) : null }); }} />
               </FormRow>
-              {optOn['배너'] && (<>
-                <FormRow label="상단 이미지" en="ImageSrc" req>
-                  <div className="flex items-start gap-3">
-                    <button type="button" onClick={openBannerPicker} title="클릭해 이미지 선택" className="grid h-14 w-20 shrink-0 place-items-center overflow-hidden rounded-[6px] border border-[var(--line3)] bg-[var(--th)] text-[var(--ink4)] hover:border-[var(--ac)] hover:text-[var(--ac)]">
-                      {bannerImg ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={bannerImg} alt="상단 이미지" className="h-full w-full object-cover" /> : <ImageIcon className="h-4 w-4" />}
-                    </button>
-                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button type="button" onClick={() => bannerFileRef.current?.click()} className="inline-flex h-[32px] items-center gap-1 rounded-[6px] border border-[var(--line2)] bg-white px-2.5 text-[12px] font-medium text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)]"><ImageIcon className="h-3.5 w-3.5" /> 이미지 파일 업로드</button>
-                        <button type="button" onClick={() => { setBannerSource('배너 캠페인'); setBannerImgModal(true); }} className="inline-flex h-[32px] items-center gap-1 rounded-[6px] border border-[var(--line2)] bg-white px-2.5 text-[12px] font-medium text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)]"><Search className="h-3.5 w-3.5" /> 라이브러리에서 선택</button>
-                        <input ref={bannerFileRef} type="file" accept="image/*" onChange={onBannerFile} className="hidden" />
-                      </div>
-                      {bannerFileName && <span className="min-w-0 truncate text-[12px] text-[var(--ink4)]">업로드 된 파일명 : {bannerFileName}</span>}
+              {optOn['배너'] && (
+                /* 이미지 — 점선 드롭존 + '+'(로컬 불러오기) · 대체텍스트 · 권장 규격/형식(SB Figma 30027-55149, 2026-11-30). */
+                <FormRow label="이미지" en="ImageSrc" req>
+                  <div className="flex flex-col gap-2">
+                    <ImageDropzone img={bannerImg} onPick={() => bannerFileRef.current?.click()} onClear={bannerImg ? () => { setBannerImg(''); setBannerFileName(''); onPreviewPatch({ bannerImageUrl: null }); } : undefined} />
+                    <input ref={bannerFileRef} type="file" accept="image/*" onChange={onBannerFile} className="hidden" />
+                    <input value={bannerAlt} onChange={(e) => setBannerAlt(e.target.value)} placeholder="대체 텍스트를 입력하세요" className="h-[38px] w-full max-w-[340px] rounded-[6px] border border-[var(--line2)] bg-white px-3 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                    <div className="text-[12px] leading-[18px] text-[var(--ink4)]">
+                      <p>권장 규격 : 750 × 560 px</p>
+                      <p>권장 형식 : JPG, JPEG, PNG, GIF, BMP Format</p>
                     </div>
                   </div>
                 </FormRow>
-                <FormRow label="대체 텍스트(alt)" req>
-                  <div className="flex items-center gap-1">
-                    <button type="button" onClick={() => { const v = `${barcodeLabel || corner.name || '바코드'} 이미지`; setBannerAlt(v); onToast('대체텍스트 초안을 생성했어요'); }} className="flex h-[32px] shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] border border-[#cfd2ff] bg-[var(--ac2)] px-2 text-[11px] font-semibold text-[var(--ac)] hover:bg-[#e6e8ff]"><Sparkles className="h-3 w-3" /> AI 추천</button>
-                    <input value={bannerAlt} onChange={(e) => setBannerAlt(e.target.value)} placeholder="이미지를 설명하는 대체텍스트 (필수)" className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
-                  </div>
-                </FormRow>
-              </>)}
+              )}
             </FormBlock>
             <FormBlock title="코너 레이아웃" desc="바코드 유형 · 코너 타이틀 · 갱신 주기">
               {/* 바코드 유형 — 3종 택1(2026-11-26 회의): 통합(상시, 모든 제휴사 공통) · 매직(제휴사·기간 지정) · 쿠폰(다운로드·일회용). */}
