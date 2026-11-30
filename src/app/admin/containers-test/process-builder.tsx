@@ -625,14 +625,16 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const [homeBtnOpen, setHomeBtnOpen] = React.useState<(typeof HOME_BTN_OPENS)[number]>((homePv?.btnOpen as (typeof HOME_BTN_OPENS)[number]) ?? '내부 화면');
   const [homeBtnLink, setHomeBtnLink] = React.useState(homePv?.btnLink ?? '');
   const [homeImageOn, setHomeImageOn] = React.useState(homePv?.imageOn ?? true); // 원장 홈용 이미지 등록 여부(미등록 시 카드 이미지 미노출)
-  const [homeQ1, setHomeQ1] = React.useState(homePv?.q1 ?? '');
-  const [homeQ2, setHomeQ2] = React.useState(homePv?.q2 ?? '');
+  // 홈형 운영 추천 질의 — 풀(최대 10개 등록), FO는 최대 2개 노출(2026-11-30 사용자 요청). 미리보기(HomeCardPreview)는 앞 2개(q1·q2).
+  const HOME_Q_MAX = 10;    // 등록 상한
+  const HOME_Q_SHOW = 2;    // FO 노출 개수
+  const [homeQueries, setHomeQueries] = React.useState<string[]>(() => [homePv?.q1 ?? '', homePv?.q2 ?? '']);
   // 홈 폼값 → 미리보기 동기화. 운영 모드에서만 실값 반영, 개인화면 CVM 플레이스홀더(HomeCardPreview에서 mode로 분기).
   React.useEffect(() => {
     if (!isHome) return;
-    onPreviewPatch({ home: { mode: homeMode, topTitle: homeTopTitle || null, cardTitle: homeCardTitle || null, btnLabel: homeBtnLabel || null, btnOpen: homeBtnOpen, btnLink: homeBtnLink || null, imageOn: homeImageOn, q1: homeQ1 || null, q2: homeQ2 || null } });
+    onPreviewPatch({ home: { mode: homeMode, topTitle: homeTopTitle || null, cardTitle: homeCardTitle || null, btnLabel: homeBtnLabel || null, btnOpen: homeBtnOpen, btnLink: homeBtnLink || null, imageOn: homeImageOn, q1: homeQueries[0] || null, q2: homeQueries[1] || null } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isHome, homeMode, homeTopTitle, homeCardTitle, homeBtnLabel, homeBtnOpen, homeBtnLink, homeImageOn, homeQ1, homeQ2]);
+  }, [isHome, homeMode, homeTopTitle, homeCardTitle, homeBtnLabel, homeBtnOpen, homeBtnLink, homeImageOn, homeQueries]);
   // 모드 전환 — 개인화=구좌 전체 추천(CVM 콘텐츠 연동)·zone personal / 운영=운영자 편성.
   const pickHomeMode = (m: '개인화' | '운영') => { setHomeMode(m); onPersonalChange(m === '개인화'); const rec = m === '개인화' ? 'CVM 콘텐츠 연동' : '운영자 편성'; setSrc(rec); onRecSourceChange(rec); };
   const RQ_SAMPLES = ['이번 달 통신비 아끼는 법', '지금 받을 수 있는 혜택은?', '내게 맞는 요금제 추천받기', '로밍 저렴하게 쓰는 법', '데이터 선물하는 방법', '멤버십 등급 올리는 법', '남은 데이터 확인하기', '가족 결합 할인 알아보기', '기기 할부금 조회하기', '요금제 바로 변경하기', 'T멤버십 쿠폰 받기', '오늘의 맞춤 혜택 보기', '해외 데이터 로밍 신청', '소액결제 한도 변경', '유독(구독) 추천받기', '약정 만료일 확인', '포인트 적립 내역 보기', '단말기 보험 가입 확인', '자동이체 할인 신청', 'VIP 전용 혜택 보기'];
@@ -1783,18 +1785,18 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
 
       {/* ══ 홈형 추천카드(DSP_05 CN-DSP-0100) — 개인화 / 운영(수동) 전용 ②·③ (2026-11-30 사용자 스펙) ══ */}
       {isHome && (<>
-        {/* ② 콘텐츠 방식 — 개인화 / 운영(수동) 2단 카드. */}
-        <Sec n={2} title="콘텐츠 방식" hint="추천 카드를 누가 채우는지 고릅니다">
+        {/* ② 채우는 방식 — 일반 코너와 동일 워딩(운영자 편성 / 구좌 전체 추천). 홈형은 2택(혼합 없음). 2026-11-30 사용자 요청: 워딩 통일. */}
+        <Sec n={2} title="채우는 방식" hint="콘텐츠를 누가·어떻게 채우는지 고릅니다">
           <div className="grid grid-cols-2 gap-2 pb-1">
             {([
-              { mode: '개인화', sub: '추천 엔진(CVM)이 Next Best Action 3개를 고객마다 채워요' },
-              { mode: '운영', sub: '운영자가 타이틀·카드·버튼·질의를 직접 입력해요' },
+              { mode: '운영', sub: '운영자가 타이틀·카드·버튼·질의를 직접 설정해요' },
+              { mode: '개인화', sub: '구좌 자체를 추천에 맡겨요 — 추천 엔진이 NBA 3개를 고객마다 채워요' },
             ] as const).map(({ mode, sub }) => {
               const on = homeMode === mode;
               return (
                 <button key={mode} type="button" onClick={() => pickHomeMode(mode)}
                   className={cn('flex flex-col gap-1 rounded-[10px] border px-3 py-2.5 text-left transition', on ? 'border-[#6D28D9] bg-[#f6f3ff]' : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]')}>
-                  <b className="text-[13px] font-bold leading-[17px] text-[var(--ink)] [word-break:keep-all]">{mode === '운영' ? '운영 (수동 입력)' : '개인화'}</b>
+                  <b className="text-[13px] font-bold leading-[17px] text-[var(--ink)] [word-break:keep-all]">{mode === '운영' ? '운영자 편성' : '구좌 전체 추천'}</b>
                   <span className="text-[11.5px] leading-[16px] text-[var(--ink3)] [word-break:keep-all]">{sub}</span>
                 </button>
               );
@@ -1802,8 +1804,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           </div>
         </Sec>
 
-        {/* ③ 채우기 — 개인화면 추천 엔진 안내, 운영이면 수동 입력 폼. */}
-        <Sec n={3} title={homeMode === '개인화' ? '개인화 (추천 엔진)' : '운영 (수동 입력)'} hint="추천 카드에 노출할 내용을 설정합니다">
+        {/* ③ 채우기 — 구좌 전체 추천이면 추천 엔진 안내, 운영자 편성이면 수동 입력 폼. */}
+        <Sec n={3} title={homeMode === '개인화' ? '구좌 전체 추천' : '운영자 편성'} hint="추천 카드에 노출할 내용을 설정합니다">
           {homeMode === '개인화' ? (
             <div className="rounded-[10px] border border-[#e8ddff] bg-[#faf9ff] p-3.5">
               <p className="mb-2 flex items-center gap-1.5 text-[13px] font-bold text-[#6D28D9]"><Sparkles className="h-3.5 w-3.5" /> 추천 엔진이 채웁니다</p>
@@ -1861,21 +1863,26 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   </div>
                 </FormRow>
               </FormBlock>
-              {/* 추천 질의 1 / 2 — 수동 입력 */}
+              {/* 추천 질의 — 풀(최대 10개 등록), FO 최대 2개 노출. AI 추천 초안·추가/삭제(2026-11-30 사용자 요청). */}
               <FormBlock title="추천 질의">
-                {/* AI 추천 — 질의어 풀(RQ_SAMPLES)에서 초안 생성(2026-11-30 사용자 요청: 홈형 추천 질의에 AI 추천 버튼). */}
-                <FormRow label="추천 질의 1" en="Query1">
-                  <div className="flex items-center gap-1.5">
-                    <button type="button" onClick={() => { const v = RQ_SAMPLES[Math.floor(Math.random() * RQ_SAMPLES.length)]; setHomeQ1(v); onToast('추천 질의 1 초안을 생성했어요'); }} className="flex h-[32px] shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] border border-[#cfd2ff] bg-[var(--ac2)] px-2 text-[11px] font-semibold text-[var(--ac)] hover:bg-[#e6e8ff]"><Sparkles className="h-3 w-3" /> AI 추천</button>
-                    <input value={homeQ1} onChange={(e) => setHomeQ1(e.target.value)} maxLength={20} placeholder="예: 이번 달 통신비 아끼는 법" className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
-                  </div>
-                </FormRow>
-                <FormRow label="추천 질의 2" en="Query2">
-                  <div className="flex items-center gap-1.5">
-                    <button type="button" onClick={() => { const v = RQ_SAMPLES[Math.floor(Math.random() * RQ_SAMPLES.length)]; setHomeQ2(v); onToast('추천 질의 2 초안을 생성했어요'); }} className="flex h-[32px] shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] border border-[#cfd2ff] bg-[var(--ac2)] px-2 text-[11px] font-semibold text-[var(--ac)] hover:bg-[#e6e8ff]"><Sparkles className="h-3 w-3" /> AI 추천</button>
-                    <input value={homeQ2} onChange={(e) => setHomeQ2(e.target.value)} maxLength={20} placeholder="예: 내게 맞는 요금제 추천받기" className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
-                  </div>
-                </FormRow>
+                <p className="mb-2 flex items-start gap-1.5 rounded-[8px] bg-[#f5f1ff] px-3 py-2 text-[11.5px] leading-relaxed text-[#6D28D9]">
+                  <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span>질의어를 <b>최대 {HOME_Q_MAX}개</b>까지 등록해 두면, FO에는 <b>최대 {HOME_Q_SHOW}개</b>가 노출돼요(고객 맞춤). 질문당 20자.</span>
+                </p>
+                <div className="space-y-1.5">
+                  {homeQueries.map((q, i) => (
+                    <div key={i} className="flex items-center gap-1">
+                      <span className="w-5 shrink-0 text-center text-[12px] tabular-nums text-[var(--ink4)]">{i + 1}</span>
+                      <button type="button" title="AI 추천 초안" onClick={() => { const v = RQ_SAMPLES[Math.floor(Math.random() * RQ_SAMPLES.length)]; setHomeQueries((a) => a.map((x, j) => (j === i ? v : x))); }} className="flex h-[32px] shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] border border-[#cfd2ff] bg-[var(--ac2)] px-2 text-[11px] font-semibold text-[var(--ac)] hover:bg-[#e6e8ff]"><Sparkles className="h-3 w-3" /> AI</button>
+                      <input value={q} maxLength={20} onChange={(e) => setHomeQueries((a) => a.map((x, j) => (j === i ? e.target.value : x)))} placeholder={i === 0 ? '예: 이번 달 통신비 아끼는 법' : i === 1 ? '예: 내게 맞는 요금제 추천받기' : '추천 질의 입력'} className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                      <span className="w-9 shrink-0 text-right text-[11px] tabular-nums text-[var(--ink4)]">{q.length}/20</span>
+                      <button type="button" title="삭제" disabled={homeQueries.length <= 1} onClick={() => setHomeQueries((a) => a.filter((_, j) => j !== i))} className="grid h-6 w-6 shrink-0 place-items-center rounded-[6px] text-[var(--ink4)] hover:bg-[#fff0f1] hover:text-[var(--bad)] disabled:opacity-30"><X className="h-3.5 w-3.5" /></button>
+                    </div>
+                  ))}
+                </div>
+                {homeQueries.length < HOME_Q_MAX && (
+                  <button type="button" onClick={() => setHomeQueries((a) => [...a, ''])} className="mt-2 inline-flex h-[32px] items-center gap-1 rounded-[6px] border border-dashed border-[#cfd2ff] px-3 text-[12px] font-semibold text-[var(--ac)] hover:bg-[var(--ac2)]"><Plus className="h-3.5 w-3.5" /> 질의 추가 <span className="font-normal text-[var(--ink4)]">({homeQueries.length}/{HOME_Q_MAX})</span></button>
+                )}
               </FormBlock>
             </div>
           )}
