@@ -689,6 +689,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     homeFixRef.current = true;
     onPersonalChange(true);
     setSrc('CVM 콘텐츠 연동'); onRecSourceChange('CVM 콘텐츠 연동');
+    // 홈형 폴백은 '미노출' 없이 운영자 편성 대체가 필수(회의 A안) — 폼 항상 노출·미리보기에 운영자 카드 반영.
+    setFb('운영자 편성으로 대체'); onFallbackChange('운영자 편성으로 대체'); setHomeMode('운영');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isHome]);
   const RQ_SAMPLES = ['이번 달 통신비 아끼는 법', '지금 받을 수 있는 혜택은?', '내게 맞는 요금제 추천받기', '로밍 저렴하게 쓰는 법', '데이터 선물하는 방법', '멤버십 등급 올리는 법', '남은 데이터 확인하기', '가족 결합 할인 알아보기', '기기 할부금 조회하기', '요금제 바로 변경하기', 'T멤버십 쿠폰 받기', '오늘의 맞춤 혜택 보기', '해외 데이터 로밍 신청', '소액결제 한도 변경', '유독(구독) 추천받기', '약정 만료일 확인', '포인트 적립 내역 보기', '단말기 보험 가입 확인', '자동이체 할인 신청', 'VIP 전용 혜택 보기'];
@@ -1832,27 +1834,12 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           </div>
         </Sec>
 
-        {/* ③ 대체 노출 설정(폴백) — 홈형은 구좌 전체 추천 고정이라 운영자는 폴백만(2026-11-30 회의). 추천이 비거나 비로그인·최초 진입 시 노출. */}
-        <Sec n={3} title="대체 노출 설정 (폴백)" hint="추천이 없거나 비로그인·최초 진입 시 노출을 설정합니다">
-          <div className="space-y-1.5">
-            {(['미노출', '운영자 편성으로 대체'] as const).map((f) => {
-              const on = fb === f;
-              return (
-                <button key={f} type="button" onClick={() => { setFb(f); onFallbackChange(f); setHomeMode(f === '운영자 편성으로 대체' ? '운영' : '개인화'); onPreviewFallback(f === '운영자 편성으로 대체'); }} className={cn('flex w-full items-start gap-2 rounded-[8px] border px-2.5 py-2 text-left text-[12px]', on ? 'border-[#f2c47a] bg-[#fff8ef]' : 'border-[var(--line2)] bg-white opacity-80')}>
-                  <span className={cn('mt-0.5 grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border', on ? 'border-[#e59a2a] bg-[#e59a2a]' : 'border-[var(--line3)]')}>{on && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
-                  <span className="min-w-0 flex-1">
-                    <b className="text-[var(--ink)]">{f === '미노출' ? '미노출 (기본)' : '운영자 편성으로 대체'}</b>
-                    <span className="block text-[var(--ink4)]">{f === '미노출' ? '추천이 비면 노출하지 않아요. (원장에 홈 기본 이미지가 있으면 기본 이미지로 노출)' : '추천이 비거나 비로그인·최초 진입 시, 운영자가 입력한 추천 카드를 대신 노출해요.'}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </Sec>
-
-        {/* ④ 운영자 편성 대체 — 폴백='운영자 편성으로 대체'일 때 추천 카드를 운영자가 직접 입력(비로그인·최초 진입용). */}
-        {homeMode === '운영' && (
-          <Sec n={4} title="운영자 편성 대체" hint="추천이 비면 노출할 추천 카드를 운영자 편성으로 등록합니다">
+        {/* ③ 폴백(필수) — 홈형은 메인 최상단이라 비울 수 없음. 로그인 고객은 추천 엔진이 채우고, 비로그인·최초 진입·추천 공백이면 운영자 편성 추천 카드를 노출. '미노출' 없음(2026-11-30 회의 A안: 홈형 폴백 필수). */}
+        <Sec n={3} title="폴백 (비로그인·최초 진입·추천 공백 시 노출)" hint="추천이 비면 노출할 추천 카드를 운영자가 반드시 등록합니다">
+            <div className="mb-3 flex items-start gap-1.5 rounded-[8px] bg-[#fff8ef] px-3 py-2 text-[12px] leading-relaxed text-[#b67a12]">
+              <UserCog className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>홈 최상단은 비울 수 없어 <b>폴백이 필수</b>예요. 로그인 고객은 추천 엔진(CVM)이 채우고, <b>비로그인·최초 진입·추천 공백</b>이면 아래 운영자 편성 카드를 노출합니다. 이미지는 원장 홈 이미지(없으면 기본 이미지).</span>
+            </div>
             <div className="space-y-3">
               {/* 추천 카드 위 타이틀 — 타이틀 유형만. 미입력 시 타이틀 없는 Case로 노출. */}
               {homeHasTitle && (
@@ -1915,7 +1902,6 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               </FormBlock>
             </div>
           </Sec>
-        )}
       </>)}
 
       {/* ② 채우는 방식 — 콘텐츠를 누가·어떻게 채우는지. 채우기(③)·폴백(④)과 분리(2026-11-26 사용자 요청: AS-IS 구조). */}
@@ -2700,6 +2686,11 @@ function HomeCardPreview({ hasTitle, home }: { hasTitle: boolean; home?: Preview
   const q2 = v(home?.q2, manual ? '추천 질의 2' : '{추천 질의 2}');
   return (
     <section className="rounded-[20px] bg-[#eef2fb] p-4">
+      {/* 미리보기 딜레마 해결(2026-11-30 회의 A안·1안): 홈 카드가 보이는 건 '추천 결과'가 아니라 '운영자 폴백/껍데기'임을 배너로 명시 — 로그인 고객은 추천 엔진이 채움. */}
+      <div className="mb-2.5 flex items-center gap-1 rounded-[10px] bg-[#efeaff] px-2.5 py-1.5 text-[10.5px] font-semibold leading-[14px] text-[#6D28D9]">
+        <Sparkles className="h-3 w-3 shrink-0" />
+        <span>로그인 시 추천 엔진이 채웁니다{manual ? ' · 아래는 폴백(비로그인·공백 시) 미리보기' : ''}</span>
+      </div>
       {showTop && <p className="mb-2.5 text-[16px] font-bold leading-[22px] text-[#1a1a1a] [word-break:keep-all]">{top}</p>}
       <div className="flex items-center gap-3 rounded-[16px] bg-gradient-to-br from-[#e7eefc] to-[#dbe6fb] p-3.5">
         <div className="min-w-0 flex-1">
