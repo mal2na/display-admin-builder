@@ -2742,7 +2742,7 @@ function LoadCornerModal({ corners, targetZone, onClose, onAdd, onToast, initial
   const gk = (c: Pick<LibCorner, 'cornerType' | 'subType'>) => c.subType ?? c.cornerType;
   // 최상위(top) — 혜택형 카탈로그(subType 있음)는 '혜택형', 그 외(배너형)는 유형 그대로. 3뎁스: top › mid › layout(2026-11-25).
   const topOf = (c: Pick<LibCorner, 'cornerType' | 'subType'>) => (c.subType ? '혜택형' : c.cornerType);
-  // 껍데기 단위로 접기 — 같은 (그룹 · 배열) 는 대표 하나만. 제목 = '혜택형 › 제휴사형 › 리스트형' 3뎁스 경로.
+  // 껍데기 단위로 접기 — 같은 (그룹 · 배열) 는 대표 하나만. 제목 = '혜택형 · 제휴사형 · 리스트형' 3뎁스 경로(가운데점 통일, 2026-11-30 사용자 요청).
   const shells = React.useMemo(() => {
     const seen = new Set<string>(); const out: (LibCorner & { shell: string; shellTop: string; shellTitle: string })[] = [];
     for (const c of corners) {
@@ -2753,7 +2753,7 @@ function LoadCornerModal({ corners, targetZone, onClose, onAdd, onToast, initial
       seen.add(key);
       const top = c.subType ? '혜택형' : c.cornerType;
       const lay = layoutLabel(sl) || sl;
-      const title = c.subType ? `${top} › ${c.subType} › ${lay}` : `${top} › ${lay}`;
+      const title = c.subType ? `${top} · ${c.subType} · ${lay}` : `${top} · ${lay}`;
       out.push({ ...c, shell: sl, shellTop: top, shellTitle: title });
     }
     return out;
@@ -2832,7 +2832,7 @@ function LoadCornerModal({ corners, targetZone, onClose, onAdd, onToast, initial
             {sel ? (
               // 제휴사형(중분류)이 리스트형(배열)보다 중요 — 중분류 굵게, 배열은 보조(2026-11-25 사용자 요청).
               <span className="flex min-w-0 items-baseline gap-1.5">
-                {sel.subType && <span className="shrink-0 text-[12px] font-medium text-[var(--ink4)]">{sel.shellTop} ›</span>}
+                {sel.subType && <span className="shrink-0 text-[12px] font-medium text-[var(--ink4)]">{sel.shellTop} ·</span>}
                 <span className="truncate text-[16px] font-bold text-[var(--ink)]">{sel.subType ?? (layoutLabel(sel.shell) || sel.shell || sel.cornerType)}</span>
                 {sel.subType && <span className="shrink-0 text-[13px] font-medium text-[var(--ink4)]">{layoutLabel(sel.shell) || sel.shell}</span>}
               </span>
