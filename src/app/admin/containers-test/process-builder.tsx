@@ -623,8 +623,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   //  바코드형도 추천 대상이 아니라 시스템 카드(런타임 발급) → 모두 운영자 편성 고정(CVM 추천 잠금). (2026-11-05 사용자 확정)
   //  운영/픽스 영역(비개인화)도 운영자 편성 고정 — ② 수급 방식은 개인화 영역에서만 의미(2026-11-25 사용자 요청).
   // 출석체크·룰렛(미션)도 프로필·상태·바코드처럼 '운영자 편성 고정' — 운영자가 '연결할 미션'으로 어떤 미션을 노출할지 고르고, 값(출석·응모·참여)만 @cvm 바인딩. 콘텐츠 추천(구좌 전체 추천) 아님(2026-11-30 사용자 A안).
-  const src = (isProfile || isStatus || isBarcode || forcePersonal || !isPersonal) ? '운영자 편성' : srcState;
-  const srcLocked = isProfile || isStatus || isBarcode || forcePersonal;
+  // 미션(출석·룰렛)은 '연결할 미션'으로 하나 들고오는 구조라 추천 불가 → 운영자 편성 고정(2026-11-30 회의 A안).
+  const src = (isProfile || isStatus || isBarcode || forcePersonal || isMission || !isPersonal) ? '운영자 편성' : srcState;
+  const srcLocked = isProfile || isStatus || isBarcode || forcePersonal || isMission;
   // 개인화 구성(2026-11-25 통화 결론) — 개인화 코너는 '추천 후보 코너 유형'을 여러 개 등록하고, 추천 엔진이 노출 개수(최소~최대, 1~3)만큼 골라 노출(없으면 미노출). 데모 로컬 상태.
   const [persoTypes, setPersoTypes] = React.useState<string[]>([]);
   // 개인화 옵션(대분류) 복수 선택 상태 — 옵션 목록(persoOpts)은 benefitMidKey 확정 후 아래에서 계산.
@@ -652,7 +653,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // fillMode 기본값 = 코너 recSource에서 파생(③ 섹션·미리보기 일치). null/운영자 편성 → 운영자 직접(내용 표시), CVM 콘텐츠 연동 → 전부 추천(빈 구좌). 새로고침해도 DB 그대로라 안 바뀜(2026-11-26 사용자 요청).
   const [fillMode, setFillMode] = React.useState<string>(() => {
     if (isQuickMenu) return '운영자 고정 + 추천';  // 퀵메뉴(카테고리 탭)는 6+6 — 구좌 전체 추천 불가
-    if (forcePersonal) return '운영자 직접';  // 출석·룰렛(미션)=운영자 편성(연결할 미션). 구좌 전체 추천 아님(2026-11-30 사용자 A안)
+    if (isMission) return '운영자 직접';  // 출석·룰렛(미션)=운영자 편성(연결할 미션) 고정. 구좌 전체 추천·+추천 아님(2026-11-30 회의 A안)
     const rec = corner.recSource ?? '';
     return rec === 'CVM 콘텐츠 연동' ? '전부 추천' : rec === 'CVM 데이터 연동' ? '운영자 고정 + 추천' : '운영자 직접';
   });
@@ -1928,7 +1929,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             ] as const).map(({ method, mode, label, sub }) => {
               const on = fillMode === mode;
               // 퀵메뉴(업무진입형 카테고리 탭)는 '구좌 전체 추천'(자리째 위임) 불가(2026-11-26 사용자 요청).
-              const blocked = (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (isBarcode && mode !== '운영자 직접');
+              const blocked = (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (isBarcode && mode !== '운영자 직접') || (isMission && mode !== '운영자 직접');
               return (
                 <button key={method} type="button" disabled={blocked} onClick={() => { if (!blocked) pickFillMode(mode); }}
                   className={cn('flex flex-col gap-1 rounded-[10px] border px-3 py-2.5 text-left transition', on ? 'border-[#6D28D9] bg-[#f6f3ff]' : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]', blocked && 'cursor-not-allowed opacity-40')}>
