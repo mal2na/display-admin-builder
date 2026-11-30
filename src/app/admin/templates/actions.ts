@@ -662,8 +662,8 @@ export async function createBenefitCornerInstance(mid: string, layout: string) {
 export async function createHomeCornerInstance(layout: string) {
   const corner = await prisma.corner.create({
     data: {
-      name: `추천형 · ${layout}`,
-      typeLabel: `홈형 · ${layout}`, // 코너 유형 관리 15종 매핑 이름(홈형 · 타이틀 + 추천 카드 등). 2026-11-30 사용자 요청.
+      name: `홈형 · ${layout}`,
+      typeLabel: `홈형 · ${layout}`, // 코너 유형 관리 15종 매핑 이름(홈형 · 타이틀 + 추천 카드 등). 2026-11-30 사용자 요청('추천형' 워딩 폐기).
       cornerType: '홈형',
       layoutDetail: layout,
       cornerLayout: layout,

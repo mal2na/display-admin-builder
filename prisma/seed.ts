@@ -156,12 +156,13 @@ async function main() {
   //    홈형은 CornerType 유니온(상품형·혜택형…)에 없어 corner() 헬퍼(타입·컴포넌트 검증) 대신 prisma.corner.create로 직접 생성(createHomeCornerInstance와 동일 방식).
   const homeRecCard = await prisma.corner.create({
     data: {
-      name: '추천형 · 타이틀 + 추천 카드',
+      name: '홈형 · 타이틀 + 추천 카드',
+      typeLabel: '홈형 · 타이틀 + 추천 카드', // 코너 유형 관리 15종 매핑 이름(2026-11-30 '추천형' 워딩 폐기)
       cornerType: '홈형',
       layoutDetail: '타이틀 + 추천 카드',
       cornerLayout: '타이틀 + 추천 카드',
       sortStrategy: 'MANUAL',
-      recSource: 'CVM 콘텐츠 연동', // 구좌 전체 추천(개인화) 기본 — 빌더 ②에서 운영자 편성으로 전환 가능
+      recSource: 'CVM 콘텐츠 연동', // 구좌 전체 추천(개인화) 고정 — 운영자는 폴백만(홈형 A안)
     },
   });
   // ② 복수형 배너(스와이프) — 여러 배너를 스와이프로 노출(1/N). 소재·문구·랜딩은 배너 캠페인 관리에서 불러온다. 껍데기 3장(Title/SubTitle 플레이스홀더).
