@@ -42,12 +42,13 @@ function benefitRows(): BenefitTypeRow[] {
   // 배너형·업무진입형 추가(2026-11-25 사용자 요청) — 코너 유형 필터로 묶기 위해 중분류 포함 3뎁스로 등록.
   //  SB 프리셋 이미지는 아직 없어 미리보기는 껍데기(placeholder). 상세 라우트 없음(조회 목록 노출용).
   const extra: BenefitTypeRow[] = [
-    { top: '배너형', typeId: 'CYB001', mid: '배너형', layout: '단수형', name: '배너형 · 단수형', repImg: null, presetCount: 0, source: '배너 캠페인 관리', presetKey: 'banner-single', updatedBy: '김마리나', updatedAt: '2026-11-25 09:00' },
-    { top: '배너형', typeId: 'CYB002', mid: '배너형', layout: '복수형', name: '배너형 · 복수형', repImg: null, presetCount: 0, source: '배너 캠페인 관리', presetKey: 'banner-multi', updatedBy: '김마리나', updatedAt: '2026-11-25 09:00' },
+    // 배너형·홈형은 구분되는 중분류가 없다(배너는 전부 배너 캠페인 관리에서 가져옴 · 홈은 추천카드 1종) → 중분류 '–'(2026-11-30 사용자 결정).
+    { top: '배너형', typeId: 'CYB001', mid: '–', layout: '단수형', name: '배너형 · 단수형', repImg: null, presetCount: 0, source: '배너 캠페인 관리', presetKey: 'banner-single', updatedBy: '김마리나', updatedAt: '2026-11-25 09:00' },
+    { top: '배너형', typeId: 'CYB002', mid: '–', layout: '복수형', name: '배너형 · 복수형', repImg: null, presetCount: 0, source: '배너 캠페인 관리', presetKey: 'banner-multi', updatedBy: '김마리나', updatedAt: '2026-11-25 09:00' },
     { top: '업무 진입형', typeId: 'CYW001', mid: '퀵메뉴형', layout: '가로 스크롤형', name: '퀵메뉴형 · 가로 스크롤형', repImg: null, presetCount: 0, source: '-', presetKey: 'tab-swipe', updatedBy: '김마리나', updatedAt: '2026-11-25 09:00' },
     // 홈형(메인 홈) 코너 유형 2종 — DSP_05 [홈]유형 추천카드(CN-DSP-0100, 2026-11-29 Figma). ① 타이틀 + 추천 카드(타이틀 있는 경우) ② 추천 카드(타이틀 없는 경우). 둘 다 추천 질의 1·2 포함. 상세 = SPECIAL_TYPES.
-    { top: '홈형', typeId: 'CYM001', mid: '추천형', layout: '타이틀 + 추천 카드', name: '추천형 · 타이틀 + 추천 카드', repImg: null, presetCount: 0, source: '어드민 · CVM Next Best Action + 추천 질의어 풀', presetKey: 'home-title-card', updatedBy: '김마리나', updatedAt: '2026-11-29 09:00' },
-    { top: '홈형', typeId: 'CYM002', mid: '추천형', layout: '추천 카드', name: '추천형 · 추천 카드', repImg: null, presetCount: 0, source: '어드민 · CVM Next Best Action + 추천 질의어 풀', presetKey: 'home-card', updatedBy: '김마리나', updatedAt: '2026-11-29 09:00' },
+    { top: '홈형', typeId: 'CYM001', mid: '–', layout: '타이틀 + 추천 카드', name: '홈형 · 타이틀 + 추천 카드', repImg: null, presetCount: 0, source: '어드민 · CVM Next Best Action + 추천 질의어 풀', presetKey: 'home-title-card', updatedBy: '김마리나', updatedAt: '2026-11-29 09:00' },
+    { top: '홈형', typeId: 'CYM002', mid: '–', layout: '추천 카드', name: '홈형 · 추천 카드', repImg: null, presetCount: 0, source: '어드민 · CVM Next Best Action + 추천 질의어 풀', presetKey: 'home-card', updatedBy: '김마리나', updatedAt: '2026-11-29 09:00' },
   ];
   return [...rows, ...extra];
 }
