@@ -1788,18 +1788,19 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
 
       {/* ══ 홈형 추천카드(DSP_05 CN-DSP-0100) — 개인화 / 운영(수동) 전용 ②·③ (2026-11-30 사용자 스펙) ══ */}
       {isHome && (<>
-        {/* ② 채우는 방식 — 일반 코너와 동일 워딩(운영자 편성 / 구좌 전체 추천). 홈형은 2택(혼합 없음). 2026-11-30 사용자 요청: 워딩 통일. */}
+        {/* ② 채우는 방식 — 일반 코너와 '동일한' 3단 카드·워딩(2026-11-30 사용자 요청). 홈형은 '운영자 편성 + 추천'(혼합)이 없어 그 카드만 비활성 처리. */}
         <Sec n={2} title="채우는 방식" hint="콘텐츠를 누가·어떻게 채우는지 고릅니다">
-          <div className="grid grid-cols-2 gap-2 pb-1">
+          <div className="grid grid-cols-3 gap-2 pb-1">
             {([
-              { mode: '운영', sub: '운영자가 타이틀·카드·버튼·질의를 직접 설정해요' },
-              { mode: '개인화', sub: '구좌 자체를 추천에 맡겨요 — 추천 엔진이 NBA 3개를 고객마다 채워요' },
-            ] as const).map(({ mode, sub }) => {
-              const on = homeMode === mode;
+              { key: '운영', label: '운영자 편성', sub: '운영자가 노출 항목과 순서를 직접 설정해요', blocked: false },
+              { key: '혼합', label: '운영자 편성 + 추천', sub: '운영자가 일부 자리를 고정하고 나머지 자리는 추천이 고객마다 채워요', blocked: true },
+              { key: '개인화', label: '구좌 전체 추천', sub: '구좌 자체를 추천에 맡겨요 이미지·문구·랜딩까지 추천이 고객마다 채워요', blocked: false },
+            ] as const).map(({ key, label, sub, blocked }) => {
+              const on = !blocked && homeMode === key;
               return (
-                <button key={mode} type="button" onClick={() => pickHomeMode(mode)}
-                  className={cn('flex flex-col gap-1 rounded-[10px] border px-3 py-2.5 text-left transition', on ? 'border-[#6D28D9] bg-[#f6f3ff]' : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]')}>
-                  <b className="text-[13px] font-bold leading-[17px] text-[var(--ink)] [word-break:keep-all]">{mode === '운영' ? '운영자 편성' : '구좌 전체 추천'}</b>
+                <button key={key} type="button" disabled={blocked} onClick={() => { if (!blocked) pickHomeMode(key as '개인화' | '운영'); }}
+                  className={cn('flex flex-col gap-1 rounded-[10px] border px-3 py-2.5 text-left transition', on ? 'border-[#6D28D9] bg-[#f6f3ff]' : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]', blocked && 'cursor-not-allowed opacity-40')}>
+                  <b className="text-[13px] font-bold leading-[17px] text-[var(--ink)] [word-break:keep-all]">{label}</b>
                   <span className="text-[11.5px] leading-[16px] text-[var(--ink3)] [word-break:keep-all]">{sub}</span>
                 </button>
               );
