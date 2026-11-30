@@ -681,8 +681,15 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     onPreviewPatch({ home: { mode: homeMode, topTitle: homeTopTitle || null, cardTitle: homeCardTitle || null, btnLabel: homeBtnLabel || null, btnOpen: homeBtnOpen, btnLink: homeBtnLink || null, imageOn: homeImageOn, q1: homeQueries[0] || null, q2: homeQueries[1] || null } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isHome, homeMode, homeTopTitle, homeCardTitle, homeBtnLabel, homeBtnOpen, homeBtnLink, homeImageOn, homeQueries]);
-  // 모드 전환 — 개인화=구좌 전체 추천(CVM 콘텐츠 연동)·zone personal / 운영=운영자 편성.
-  const pickHomeMode = (m: '개인화' | '운영') => { setHomeMode(m); onPersonalChange(m === '개인화'); const rec = m === '개인화' ? 'CVM 콘텐츠 연동' : '운영자 편성'; setSrc(rec); onRecSourceChange(rec); };
+  // 홈형은 '구좌 전체 추천' 고정 — 운영자는 본문을 편성하지 못하고 폴백만 세팅(2026-11-30 회의 A안: 홈형=구좌 전체 추천 고정). 수급을 CVM 콘텐츠 연동으로 못박는다.
+  const homeFixRef = React.useRef(false);
+  React.useEffect(() => {
+    if (!isHome || homeFixRef.current) return;
+    homeFixRef.current = true;
+    onPersonalChange(true);
+    setSrc('CVM 콘텐츠 연동'); onRecSourceChange('CVM 콘텐츠 연동');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHome]);
   const RQ_SAMPLES = ['이번 달 통신비 아끼는 법', '지금 받을 수 있는 혜택은?', '내게 맞는 요금제 추천받기', '로밍 저렴하게 쓰는 법', '데이터 선물하는 방법', '멤버십 등급 올리는 법', '남은 데이터 확인하기', '가족 결합 할인 알아보기', '기기 할부금 조회하기', '요금제 바로 변경하기', 'T멤버십 쿠폰 받기', '오늘의 맞춤 혜택 보기', '해외 데이터 로밍 신청', '소액결제 한도 변경', '유독(구독) 추천받기', '약정 만료일 확인', '포인트 적립 내역 보기', '단말기 보험 가입 확인', '자동이체 할인 신청', 'VIP 전용 혜택 보기'];
   const RQ_MAX = 20;      // 등록 풀 상한(운영자가 여기까지 추가 가능).
   const RQ_SEED = 10;     // 기본 채움 개수(2026-11-26 사용자: 20개 말고 10개만 우선).
@@ -1803,46 +1810,47 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
 
       {/* ══ 홈형 추천카드(DSP_05 CN-DSP-0100) — 개인화 / 운영(수동) 전용 ②·③ (2026-11-30 사용자 스펙) ══ */}
       {isHome && (<>
-        {/* ② 채우는 방식 — 일반 코너와 '동일한' 3단 카드·워딩(2026-11-30 사용자 요청). 홈형은 '운영자 편성 + 추천'(혼합)이 없어 그 카드만 비활성 처리. */}
-        <Sec n={2} title="채우는 방식" hint="콘텐츠를 누가·어떻게 채우는지 고릅니다">
-          <div className="grid grid-cols-3 gap-2 pb-1">
-            {([
-              { key: '운영', label: '운영자 편성', sub: '운영자가 노출 항목과 순서를 직접 설정해요', blocked: false },
-              { key: '혼합', label: '운영자 편성 + 추천', sub: '운영자가 일부 자리를 고정하고 나머지 자리는 추천이 고객마다 채워요', blocked: true },
-              { key: '개인화', label: '구좌 전체 추천', sub: '구좌 자체를 추천에 맡겨요 이미지·문구·랜딩까지 추천이 고객마다 채워요', blocked: false },
-            ] as const).map(({ key, label, sub, blocked }) => {
-              const on = !blocked && homeMode === key;
+        {/* ② 구좌 전체 추천(고정) — 홈형은 '타이틀 + 추천 카드' 껍데기가 고정이고 내용은 전부 추천 엔진(CVM)이 채운다. 후보 코너 유형을 고르는 일반 '구좌 전체 추천'과 달리 껍데기가 하나로 고정이라 선택 UI 없음. 운영자는 폴백만(2026-11-30 회의 A안). */}
+        <Sec n={2} title="구좌 전체 추천" hint="껍데기는 고정, 내용은 추천 엔진이 채웁니다">
+          <div className="rounded-[10px] border border-[#e8ddff] bg-[#faf9ff] p-3.5">
+            <p className="mb-2 flex items-center gap-1.5 text-[13px] font-bold text-[#6D28D9]"><Sparkles className="h-3.5 w-3.5" /> 추천 엔진이 채웁니다</p>
+            <p className="mb-2.5 text-[12px] leading-relaxed text-[var(--ink3)]">이 코너는 <b className="text-[#6D28D9]">타이틀 + 추천 카드</b> 껍데기가 고정이고, 내용(타이틀·이미지·버튼·추천 질의)은 추천 엔진(CVM)이 <b>Next Best Action 3개</b>를 세트로 내려 채워요. 운영자가 직접 입력하는 값은 없고, <b>폴백만</b> 설정합니다.</p>
+            <ul className="space-y-1.5">
+              {[
+                { n: '1', t: homeHasTitle ? '타이틀 + 추천 카드' : '추천 카드', d: homeHasTitle ? '추천 이유·맥락(상단 타이틀) + 카드(타이틀·이미지·버튼)' : '타이틀 없이 추천 카드(타이틀·이미지·버튼)' },
+                { n: '2', t: '추천 질의 1', d: '맞춤 질의어 — 서로 다른 채널 콘텐츠' },
+                { n: '3', t: '추천 질의 2', d: '맞춤 질의어 — 서로 다른 채널 콘텐츠' },
+              ].map((r) => (
+                <li key={r.n} className="flex items-start gap-2 rounded-[8px] bg-white px-2.5 py-2">
+                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#ede7ff] text-[11px] font-bold text-[#6D28D9]">{r.n}</span>
+                  <span className="min-w-0"><b className="text-[12.5px] text-[var(--ink)]">{r.t}</b><span className="block text-[11px] leading-[15px] text-[var(--ink4)]">{r.d}</span></span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Sec>
+
+        {/* ③ 대체 노출 설정(폴백) — 홈형은 구좌 전체 추천 고정이라 운영자는 폴백만(2026-11-30 회의). 추천이 비거나 비로그인·최초 진입 시 노출. */}
+        <Sec n={3} title="대체 노출 설정 (폴백)" hint="추천이 없거나 비로그인·최초 진입 시 노출을 설정합니다">
+          <div className="space-y-1.5">
+            {(['미노출', '운영자 편성으로 대체'] as const).map((f) => {
+              const on = fb === f;
               return (
-                <button key={key} type="button" disabled={blocked} onClick={() => { if (!blocked) pickHomeMode(key as '개인화' | '운영'); }}
-                  className={cn('flex flex-col gap-1 rounded-[10px] border px-3 py-2.5 text-left transition', on ? 'border-[#6D28D9] bg-[#f6f3ff]' : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]', blocked && 'cursor-not-allowed opacity-40')}>
-                  <b className="text-[13px] font-bold leading-[17px] text-[var(--ink)] [word-break:keep-all]">{label}</b>
-                  <span className="text-[11.5px] leading-[16px] text-[var(--ink3)] [word-break:keep-all]">{sub}</span>
+                <button key={f} type="button" onClick={() => { setFb(f); onFallbackChange(f); setHomeMode(f === '운영자 편성으로 대체' ? '운영' : '개인화'); onPreviewFallback(f === '운영자 편성으로 대체'); }} className={cn('flex w-full items-start gap-2 rounded-[8px] border px-2.5 py-2 text-left text-[12px]', on ? 'border-[#f2c47a] bg-[#fff8ef]' : 'border-[var(--line2)] bg-white opacity-80')}>
+                  <span className={cn('mt-0.5 grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border', on ? 'border-[#e59a2a] bg-[#e59a2a]' : 'border-[var(--line3)]')}>{on && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
+                  <span className="min-w-0 flex-1">
+                    <b className="text-[var(--ink)]">{f === '미노출' ? '미노출 (기본)' : '운영자 편성으로 대체'}</b>
+                    <span className="block text-[var(--ink4)]">{f === '미노출' ? '추천이 비면 노출하지 않아요. (원장에 홈 기본 이미지가 있으면 기본 이미지로 노출)' : '추천이 비거나 비로그인·최초 진입 시, 운영자가 입력한 추천 카드를 대신 노출해요.'}</span>
+                  </span>
                 </button>
               );
             })}
           </div>
         </Sec>
 
-        {/* ③ 채우기 — 구좌 전체 추천이면 추천 엔진 안내, 운영자 편성이면 수동 입력 폼. */}
-        <Sec n={3} title={homeMode === '개인화' ? '구좌 전체 추천' : '운영자 편성'} hint="추천 카드에 노출할 내용을 설정합니다">
-          {homeMode === '개인화' ? (
-            <div className="rounded-[10px] border border-[#e8ddff] bg-[#faf9ff] p-3.5">
-              <p className="mb-2 flex items-center gap-1.5 text-[13px] font-bold text-[#6D28D9]"><Sparkles className="h-3.5 w-3.5" /> 추천 엔진이 채웁니다</p>
-              <p className="mb-2.5 text-[12px] leading-relaxed text-[var(--ink3)]">추천 엔진(CVM)에서 <b className="text-[#6D28D9]">Next Best Action 3개</b>를 추천받아, 아래 3개의 콘텐츠를 <b>서로 다른 채널 콘텐츠</b>로 전달받아 노출해요. 운영자가 입력하는 값은 없습니다.</p>
-              <ul className="space-y-1.5">
-                {[
-                  { n: '1', t: homeHasTitle ? '타이틀 + 추천 카드' : '추천 카드', d: homeHasTitle ? '타이틀이 없으면 카드 위 타이틀은 노출하지 않아요' : '타이틀 없이 추천 카드만 노출해요' },
-                  { n: '2', t: '추천 질의 1', d: '맞춤 질의어 채널 콘텐츠' },
-                  { n: '3', t: '추천 질의 2', d: '맞춤 질의어 채널 콘텐츠' },
-                ].map((r) => (
-                  <li key={r.n} className="flex items-start gap-2 rounded-[8px] bg-white px-2.5 py-2">
-                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#ede7ff] text-[11px] font-bold text-[#6D28D9]">{r.n}</span>
-                    <span className="min-w-0"><b className="text-[12.5px] text-[var(--ink)]">{r.t}</b><span className="block text-[11px] leading-[15px] text-[var(--ink4)]">{r.d}</span></span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
+        {/* ④ 운영자 편성 대체 — 폴백='운영자 편성으로 대체'일 때 추천 카드를 운영자가 직접 입력(비로그인·최초 진입용). */}
+        {homeMode === '운영' && (
+          <Sec n={4} title="운영자 편성 대체" hint="추천이 비면 노출할 추천 카드를 운영자 편성으로 등록합니다">
             <div className="space-y-3">
               {/* 추천 카드 위 타이틀 — 타이틀 유형만. 미입력 시 타이틀 없는 Case로 노출. */}
               {homeHasTitle && (
@@ -1904,8 +1912,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 )}
               </FormBlock>
             </div>
-          )}
-        </Sec>
+          </Sec>
+        )}
       </>)}
 
       {/* ② 채우는 방식 — 콘텐츠를 누가·어떻게 채우는지. 채우기(③)·폴백(④)과 분리(2026-11-26 사용자 요청: AS-IS 구조). */}
