@@ -178,26 +178,29 @@ function cornerLayoutText(cornerType: string | null, layout: string | null, layo
   return layoutLabel(folded) || folded;
 }
 
-/** 코너 구성 리스트의 '코너 유형 관리 15종' 매핑 라벨(중분류 · 배열).
- *  우선 저장된 typeLabel(코너 추가·createBenefit/Home이 넣음), 없으면 유형별 결정적 파생.
- *  혜택·오퍼형 시드처럼 중분류를 특정할 수 없으면 null(기존 대분류 표시로 폴백). 2026-11-30 사용자 요청. */
-function corner15Label(c: PCorner): string | null {
-  if (c.typeLabel) return c.typeLabel;
+/** 코너의 '코너 유형 관리 15종' 중분류·배열 분리.
+ *  배너형·홈형은 중분류 없음('–'). 혜택형(혜택·오퍼형)은 저장된 typeLabel(제휴사형 · 리스트형)에서 분리.
+ *  매핑 불가(상품형 등)면 null. 2026-11-30 사용자 요청. */
+function corner15Parts(c: PCorner): { mid: string; layout: string } | null {
   const ld = `${c.layoutDetail ?? ''} ${c.layout ?? ''}`.trim();
-  if (c.cornerType === '배너형') return `배너형 · ${/스와이프|복수/.test(ld) ? '복수형' : '단수형'}`;
-  if (c.cornerType === '바코드형') return '바코드형 · 리스트형';
-  if (c.cornerType === '업무 진입형' && /카테고리|퀵|탭/.test(ld)) return '퀵메뉴형 · 가로 스크롤형';
-  if (c.cornerType === '홈형') return `홈형 · ${(c.layoutDetail ?? c.layout ?? '').trim()}`;
+  // 대분류=중분류 중복 유형 — 중분류 '–', 배열만(코너 유형 관리와 동일).
+  if (c.cornerType === '배너형') return { mid: '–', layout: /스와이프|복수/.test(ld) ? '복수형' : '단수형' };
+  if (c.cornerType === '홈형') return { mid: '–', layout: (c.layoutDetail ?? c.layout ?? '').trim() };
+  if (c.cornerType === '바코드형') return { mid: '바코드형', layout: '리스트형' };
+  if (c.cornerType === '업무 진입형' && /카테고리|퀵|탭/.test(ld)) return { mid: '퀵메뉴형', layout: '가로 스크롤형' };
+  if (c.typeLabel) { const [m, ...rest] = c.typeLabel.split(' · '); return { mid: m, layout: rest.join(' · ') }; }
   return null;
 }
 
-/** 코너의 '중분류'(코너 유형 관리 기준) — 빌더 ① 코너 유형 정보 표시용.
- *  배너형·홈형은 중분류 없음('–'). 그 외는 15종 매핑 라벨의 앞 토막(제휴사형·퀵메뉴형·바코드형 등). 매핑 불가면 대분류. 2026-11-30 사용자 요청. */
+/** 코너 구성 리스트의 매핑 라벨 '중분류 · 배열'(배너/홈=– · 배열). 매핑 불가면 null(기존 배열 텍스트 폴백). */
+function corner15Label(c: PCorner): string | null {
+  const p = corner15Parts(c);
+  return p ? `${p.mid} · ${p.layout}` : null;
+}
+
+/** 코너의 '중분류'(코너 유형 관리 기준) — 빌더 ① 코너 유형 정보 표시용. 배너형·홈형은 '–'. 매핑 불가면 대분류. */
 function cornerMidLabel(c: PCorner): string {
-  if (c.cornerType === '배너형' || c.cornerType === '홈형') return '–';
-  const m15 = corner15Label(c);
-  if (m15) return m15.split(' · ')[0];
-  return cornerTypeLabel(c.cornerType);
+  return corner15Parts(c)?.mid ?? cornerTypeLabel(c.cornerType);
 }
 
 /** ISO 문자열 → datetime-local 입력값(YYYY-MM-DDTHH:mm, 로컬). 값 없으면 빈 문자열 */
