@@ -59,17 +59,18 @@ export function BannerCarousel({ items, options }: { items: ReactNode[]; options
       <div
         ref={scroller}
         onScroll={onScroll}
-        className="-mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory overflow-x-auto [&::-webkit-scrollbar]:hidden"
         style={{ scrollbarWidth: 'none' }}
       >
+        {/* 한 장씩 풀폭으로 — 옆 배너 안 비치고 '그 자리에서' 전환(2026-11-30 사용자 요청). */}
         {items.map((node, i) => (
-          <div key={i} className="w-[92%] shrink-0 snap-center">
+          <div key={i} className="w-full shrink-0 snap-center">
             {node}
           </div>
         ))}
       </div>
       {/* 배너 안 하단 인디케이터 — 현재/전체 · 재생/정지 · 이전/다음(복수형) */}
-      <div className="pointer-events-auto absolute bottom-3 left-[6%] z-10 flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm backdrop-blur-sm">
+      <div className="pointer-events-auto absolute bottom-3 left-4 z-10 flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm backdrop-blur-sm">
         <span className="tabular-nums tracking-tight">{active + 1}/{count}</span>
         <button type="button" onClick={() => setPlaying((p) => !p)} aria-label={playing ? '정지' : '재생'} className="grid h-4 w-4 place-items-center rounded-full hover:bg-white/20">
           {playing ? <Pause className="h-3 w-3 fill-white" /> : <Play className="h-3 w-3 fill-white" />}
