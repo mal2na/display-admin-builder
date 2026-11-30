@@ -152,19 +152,17 @@ function ChipsView({ component }: { component: PreviewComponent }) {
       </span>
     );
     if (twoRows) {
-      // 퀵메뉴 12칸 고정+교체 모델(2026-11-30 사용자 확정) — 순서 유지(6+6). 2번(index1)=항상 고정, 후순위 최대 5칸=개인화(✦) 시뮬.
-      //  ✦ 마커가 있으면 그 자리를 개인화로, 없으면 후순위(뒤에서부터·2번 제외) 최대 5칸을 개인화로 시뮬. 추천 0이면 전부 운영자.
+      // 퀵메뉴 12칸 모델(2026-11-30 사용자 확정) — 상단 6칸 = 추천(개인화), 하단 6칸 = 운영자 편성. 2번(index1)=항상 고정. 개인화는 상단에서 2번 제외 최대 5칸.
+      //  개인화 표시는 '보라 보더'로만(아이콘까지 꽉 채우지 않음, 2026-11-30 사용자 요청). 추천 0이면 전부 운영자.
       const PERSO_MAX = 5;
       const persoIdx = new Set<number>();
-      const marked = atoms.map((a, i) => (isPers(a) ? i : -1)).filter((i) => i >= 0 && i !== 1).slice(0, PERSO_MAX);
-      if (marked.length) marked.forEach((i) => persoIdx.add(i));
-      else for (let i = atoms.length - 1; i >= 0 && persoIdx.size < PERSO_MAX; i--) { if (i === 1) continue; persoIdx.add(i); }
+      for (let i = 0; i < atoms.length && i < 6 && persoIdx.size < PERSO_MAX; i++) { if (i === 1) continue; persoIdx.add(i); }
       const chipAt = (a: PreviewAtom, i: number) => {
         const fixed = i === 1;
         const pers = persoIdx.has(i) && !fixed;
         return (
-          <span key={a.id} className={cn('flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full py-1 pl-1 pr-3 text-[12px] font-medium shadow-sm', pers ? 'bg-[#efeaff] text-[#4a2fb8] ring-1 ring-[#d7cbff]' : 'bg-white/50 text-slate-800')}>
-            <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-full', pers ? 'bg-[#6D28D9] text-white' : 'bg-[#eef0f6] text-[#3617ce]')}>
+          <span key={a.id} className={cn('flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full py-1 pl-1 pr-3 text-[12px] font-medium text-slate-800 shadow-sm', pers ? 'border-[1.5px] border-[#6D28D9] bg-white' : 'bg-white/50')}>
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#eef0f6] text-[#3617ce]">
               <PreviewChipIcon src={a.imageUrl} className="h-3.5 w-3.5" />
             </span>
             {label(a)}
