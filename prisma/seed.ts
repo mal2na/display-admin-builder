@@ -151,53 +151,36 @@ async function main() {
   //   탭 전환과 무관하게 공유되는 1개 화면 → 별도 Container. '홈 위 / 혜택·쇼핑·마이 아래 탭'
   //   관계는 Container 중첩이 아니라 상위 IA(구조도)에서 정의. 맨 먼저 생성 → 트리 최상단.
   // ═══════════════════════════════════════════════════════════
-  // 메인홈(AI 어시스턴트) — SB DSP_06 [홈]유형 템플릿(node 29032:27421) 반영. 인사말(개인화) + 혜택 바코드(추천) + 추천 질의어 + 하단 배너.
-  // ① 혜택 바코드 오퍼(추천) — 인사말 타이틀 + '오후 5시까지 쉐이크쉑 5,000원 할인' + [혜택 바코드 열기] CTA. CVM이 완성해 내려주는 추천 오퍼.
-  //    인사말은 로그인/비로그인이 다르다: 로그인 '{이름}님 오늘도 놓치기 아쉬운 혜택이 있어요' / 비로그인 '오늘도 놓치기 아쉬운 혜택이 있어요'.
-  const homeOfferComp = await comp('메인홈 혜택 바코드(추천)', '배너형', [
-    { name: '오퍼:이미지', atomType: 'IMAGE', imageUrl: '/assets/shakeshack.png', altText: '쉐이크쉑 할인' },
-    { name: '오퍼:문구', atomType: 'TEXT', content: '오후 5시까지 쉐이크쉑에서\n5,000원 할인 받으세요' },
-    { name: '오퍼:CTA', atomType: 'CTA', content: '혜택 바코드 열기' },
-  ]);
-  const homeOfferLogin = await corner(
-    { name: '메인홈 혜택 바코드(추천)', cornerType: '배너형', maxItems: 1, layoutDetail: '이미지형', mainTitle: '{이름}님 오늘도\n놓치기 아쉬운 혜택이 있어요', recSource: 'CVM 콘텐츠 연동' },
-    [{ id: homeOfferComp.id, componentType: '배너형' }],
+  // 메인홈(AI 어시스턴트) — 홈형 추천카드(DSP_05) + 복수형 배너. 2026-11-30 사용자 요청: 메인홈 로그인/비로그인 시드를 홈형 추천카드 구성으로 교체.
+  // ① 홈형 추천카드(DSP_05 CN-DSP-0100) — 타이틀 + 추천 카드(이미지·버튼) + 추천 질의 1·2. 구좌 전체 추천(CVM Next Best Action 3개를 고객마다 채움).
+  //    홈형은 CornerType 유니온(상품형·혜택형…)에 없어 corner() 헬퍼(타입·컴포넌트 검증) 대신 prisma.corner.create로 직접 생성(createHomeCornerInstance와 동일 방식).
+  const homeRecCard = await prisma.corner.create({
+    data: {
+      name: '추천형 · 타이틀 + 추천 카드',
+      cornerType: '홈형',
+      layoutDetail: '타이틀 + 추천 카드',
+      cornerLayout: '타이틀 + 추천 카드',
+      sortStrategy: 'MANUAL',
+      recSource: 'CVM 콘텐츠 연동', // 구좌 전체 추천(개인화) 기본 — 빌더 ②에서 운영자 편성으로 전환 가능
+    },
+  });
+  // ② 복수형 배너(스와이프) — 여러 배너를 스와이프로 노출(1/N). 소재·문구·랜딩은 배너 캠페인 관리에서 불러온다. 껍데기 3장(Title/SubTitle 플레이스홀더).
+  const homeSwipeComp = await Promise.all([1, 2, 3].map((n) => comp(`메인홈 배너${n}`, '배너형', [
+    { name: `배너${n}:문구`, atomType: 'TEXT', content: 'Title' },
+    { name: `배너${n}:서브`, atomType: 'INFO', content: 'SubTitle' },
+  ])));
+  const homeSwipe = await corner(
+    { name: '메인홈 복수 배너', cornerType: '배너형', maxItems: 3, layoutDetail: '스와이프형', recSource: '운영자 편성' },
+    homeSwipeComp.map((c) => ({ id: c.id, componentType: '배너형' as ComponentType })),
   );
-  const homeOfferGuest = await corner(
-    { name: '메인홈 혜택 바코드(추천)', cornerType: '배너형', maxItems: 1, layoutDetail: '이미지형', mainTitle: '오늘도\n놓치기 아쉬운 혜택이 있어요', recSource: 'CVM 콘텐츠 연동' },
-    [{ id: homeOfferComp.id, componentType: '배너형' }],
-  );
-  // ② 추천 질의어(추천질의형) — SB DSP_06 node 29032:27387. 독립 칩 최대 2개 · 질문당 ≤20자·1줄.
-  //    Admin 운영: 개인화 On=등록된 복수 추천 질의어 중 고객별 맞춤 / Off=수동 입력(직접 입력). 선택 시 AI 대화로 이동해 답변 자동 제공.
-  //    cornerType=업무 진입형(진입/선택형)·layoutDetail=추천질의형.
-  const homeRecQueryComp = await comp('메인홈 추천 질의어', '선택형', [
-    { name: '질의어1', atomType: 'TEXT', content: '이번 달 통신비 아끼는 법' },
-    { name: '질의어2', atomType: 'TEXT', content: '지금 받을 수 있는 혜택은?' },
-  ]);
-  const homeRecQuery = await corner(
-    { name: '메인홈 추천 질의어', cornerType: '업무 진입형', maxItems: 2, layoutDetail: '추천질의형', mainTitle: '무엇이든 물어보세요', recSource: '운영자 편성' },
-    [{ id: homeRecQueryComp.id, componentType: '선택형' }],
-  );
-  // ③ 하단 배너(CVM 타겟) — AirPods 특별 혜택.
-  const homeBannerComp = await comp('메인홈 하단 배너(CVM)', '배너형', [
-    { name: '배너:이미지', atomType: 'IMAGE', imageUrl: '/assets/airpods.png', altText: 'AirPods Max 3' },
-    { name: '배너:문구', atomType: 'TEXT', content: '새 iPhone에 어울리는\nAirPods Max 3 특별한 혜택' },
-    { name: '배너:브랜드', atomType: 'INFO', content: 'Apple' },
-  ]);
-  const homeBanner = await corner(
-    { name: '메인홈 하단 배너(CVM)', cornerType: '배너형', maxItems: 3, layoutDetail: '이미지형', mainTitle: '새 iPhone에 어울리는 AirPods Max 3 특별한 혜택', recSource: 'CVM 콘텐츠 연동' },
-    [{ id: homeBannerComp.id, componentType: '배너형' }],
-  );
-  // 로그인/비로그인 각각 인사말 코너만 다르게, 추천 질의어·배너는 공용(순서: 혜택 바코드 → 추천 질의어 → 하단 배너).
+  // 로그인/비로그인 동일 구성 — 홈형 추천카드는 개인화(CVM)라 인사말 타이틀이 고객별로 내려와 로그인/비로그인 문구 분기 불필요.
   const homeCornersLogin = [
-    { cornerId: homeOfferLogin.id, order: 0 },
-    { cornerId: homeRecQuery.id, order: 1 },
-    { cornerId: homeBanner.id, order: 2 },
+    { cornerId: homeRecCard.id, order: 0 },
+    { cornerId: homeSwipe.id, order: 1 },
   ];
   const homeCornersGuest = [
-    { cornerId: homeOfferGuest.id, order: 0 },
-    { cornerId: homeRecQuery.id, order: 1 },
-    { cornerId: homeBanner.id, order: 2 },
+    { cornerId: homeRecCard.id, order: 0 },
+    { cornerId: homeSwipe.id, order: 1 },
   ];
   const homeContainer = await prisma.container.create({
     data: {

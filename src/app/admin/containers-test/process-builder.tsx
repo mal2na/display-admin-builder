@@ -2228,7 +2228,8 @@ function CornerChip({ c, no, selected, fixed, on, isPersonal, onToggleOn, onSele
   const style = { transform: CSS.Transform.toString(transform), transition };
   // 혜택형 코너는 이름이 이미 '{중분류} · {배열}'(예: 제휴사형 · 리스트형)이라, 하단에 베이스 혜택·오퍼형 배열(세로형(카테고리형) 등)을 또 띄우면 혼란 → 숨긴다(2026-11-26 사용자 요청). 실제 cornerType은 '혜택·오퍼형'(cornerTypeLabel→혜택형)이라 라벨 기준으로 판정.
   // 구좌 전체 추천(= CVM 콘텐츠 연동) 코너는 '자리째 추천에 위임'이라 구체 유형(제휴사형 리스트형)을 드러내지 않고 '추천 구좌'로만 표기(2026-11-26 사용자 요청).
-  const isRecSlot = c.recSource === 'CVM 콘텐츠 연동';
+  // 홈형(추천카드)은 구좌 전체 추천이어도 '추천 구좌' 빈 슬롯 라벨로 표기하지 않는다 — 전용 카드(2026-11-30 사용자 요청).
+  const isRecSlot = c.recSource === 'CVM 콘텐츠 연동' && c.cornerType !== '홈형';
   const layoutText = isRecSlot || cornerTypeLabel(c.cornerType) === '혜택형' ? '' : cornerLayoutText(c.cornerType, c.layout, c.layoutDetail);
   // 이름에 '유형 · ' 접두가 붙은 자동생성 코너는 접두를 떼어 '배열(레이아웃)'만 제목으로(유형은 아래 칩으로만). 2026-11-05 사용자 요청.
   const typePrefix = `${c.cornerType} · `;
@@ -3042,7 +3043,8 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
     const replaced = fbMode && c.isCvm && c.fallback === '운영자 편성으로 대체';
     // 메인홈 코너는 CVM이어도 '구좌 placeholder' 대신 실제 콘텐츠로 그린다(SB [홈]유형 UI 맞춤, 2026-11-25 사용자 요청).
     // 구좌 전체 추천(CVM 콘텐츠 연동) = 이미지·문구·랜딩까지 추천이 고객마다 채우므로 빌더 미리보기엔 내용을 그리지 않고 '빈 구좌'로만 표시(2026-11-30 사용자 요청: 미리보기 아예 안 보여줌. B안 샘플 카드 폐기).
-    const cvmContent = c.recSource === 'CVM 콘텐츠 연동' && !hidden && !replaced && !/메인홈/.test(c.name);
+    // 홈형(추천카드)은 구좌 전체 추천(CVM)이어도 전용 HomeCardPreview로 렌더 — 빈 '추천 구좌' 슬롯으로 가로채지 않는다(2026-11-30 사용자 요청).
+    const cvmContent = c.recSource === 'CVM 콘텐츠 연동' && !hidden && !replaced && !/메인홈/.test(c.name) && c.cornerType !== '홈형';
     if (cvmContent) {
       return (
         <div key={c.id} id={`pv-${c.id}`} onClick={() => setSelCorner((m) => ({ ...m, [activeTemplate.id]: c.id }))}
