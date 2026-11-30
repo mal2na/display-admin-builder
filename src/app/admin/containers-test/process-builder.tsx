@@ -553,7 +553,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const isHome = corner.cornerType === '홈형';
   const homeHasTitle = isHome && /타이틀/.test(`${layoutDetailStr} ${corner.name}`);
   // 출석체크형·룰렛형 = '무조건 개인화'(2026-11-25 사용자 요청). 운영자 구성 선택 불가 · 자동으로 개인화로 고정.
-  const forcePersonal = /(출석체크|룰렛)/.test(corner.name) && corner.canPersonal;
+  // 미션(출석체크·룰렛)도 일반 코너처럼 ②채우는 방식 + ③코너 카드(미션/룰렛 타이틀·내용 입력)를 가진다 — A안(연결할 미션 전용) 번복(2026-11-30 사용자 요청). 'forcePersonal' 강제 처리 해제.
+  const forcePersonal = false;
   // 미션형(출석체크·룰렛) = 고정 틀 → 콘텐츠를 조립하지 않고 '운영 중인 미션'에 연결(2026-11-26 사용자 확정 A안). 데모 로컬 상태.
   const isRoulette = /룰렛/.test(corner.name);
   const MISSION_OPTS = isRoulette
