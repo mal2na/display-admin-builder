@@ -17,6 +17,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { DeviceFrame, CornerBlock, BannerCard, type PreviewComponent, type PreviewCorner } from '@/components/preview/blocks';
 import { BenefitPreviewCard, benefitDesignKey } from '@/components/preview/benefit-card';
 import { RecQueryCard } from '@/components/preview/rec-query-card';
+import { BannerShellPreview } from '@/components/preview/banner-shell-preview';
 import { MainHomeOfferCard } from '@/components/preview/main-home-card';
 import { benefitTypes, canPersonalize, sbPreviewSrc } from '@/lib/benefit-corner-types';
 import { BenefitCornerPreview } from '@/app/admin/corner-types/benefit-corner-preview';
@@ -2802,6 +2803,8 @@ function LoadCornerModal({ corners, targetZone, onClose, onAdd, onToast, initial
     {/* 혜택형(subType)은 코너 유형 관리·빌더와 '동일한' 렌더러(BenefitCornerPreview, 전 요소 ON)로 — 불러오기/미리보기 UI 일치(2026-11-26 사용자 요청). 그 외(배너형·업무진입형)는 껍데기 가이드. */}
                     {sel.subType
                       ? <BenefitCornerPreview mid={sel.subType} layout={sel.layout ?? sel.shell} variant="detail" />
+                      : sel.cornerType === '배너형'
+                      ? <BannerShellPreview multi={/스와이프|복수/.test(`${sel.shell ?? ''} ${sel.layout ?? ''} ${sel.layoutDetail ?? ''}`)} size="md" />
                       : sel.cornerType === '홈형'
                       ? <HomeCardPreview hasTitle={(sel.layout ?? '').includes('타이틀')} />
                       : <CornerBlock corner={sel.preview} />}

@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { Search, LayoutGrid, List as ListIcon, Database, Lock, ChevronRight, ChevronDown } from 'lucide-react';
 import { BenefitCornerPreview } from './benefit-corner-preview';
 import { operModeOf } from '@/lib/benefit-corner-types';
+import { BannerShellPreview } from '@/components/preview/banner-shell-preview';
 
 export type BenefitTypeRow = {
   top: string;        // 코너 유형(필터1) — 혜택형 · 배너형 · 업무 진입형
@@ -48,22 +49,9 @@ const MID_TEXT: Record<string, string> = {
   '추천형': 'text-[#6D28D9]',
 };
 
-// 배너형 미리보기 — SB [홈]유형 배너(node 29032:27462). 실제 배너처럼 가로로 넓은 비율(약 3:1). 복수형은 하단 '1/10'.
+// 배너형 미리보기 — 테이블·코너 유형 상세·코너 추가 공통 BannerShellPreview(인디케이터 배너 안, 2026-11-30 사용자 요청).
 function BannerTypePreview({ pager }: { pager?: boolean }) {
-  return (
-    <div className="w-[190px]">
-      {/* 배너 — 가로로 긴 직사각형(배너 비율). 좌 문구 / 우 이미지. */}
-      <div className="flex w-full items-center gap-2 overflow-hidden rounded-[10px] bg-gradient-to-br from-[#eef0f6] to-[#e3e9f5] px-2.5 shadow-[0_2px_10px_rgba(20,22,40,0.08)]" style={{ aspectRatio: '353 / 112' }}>
-        <p className="min-w-0 flex-1 text-[10px] font-bold leading-[13px] text-[#1a1a1a] [word-break:keep-all]">배너 타이틀</p>
-        <div className="h-9 w-9 shrink-0 rounded-[8px] bg-gradient-to-br from-[#dfe3ea] to-[#cbd2e0]" />
-      </div>
-      {pager && (
-        <div className="mt-1.5 flex items-center justify-center gap-1 text-[9px] font-semibold text-[#8b949e]">
-          <ChevronRight className="h-2.5 w-2.5 rotate-180" /><span className="text-[#454f59]">1</span><span>/ 10</span><ChevronRight className="h-2.5 w-2.5" />
-        </div>
-      )}
-    </div>
-  );
+  return <BannerShellPreview multi={pager} size="sm" />;
 }
 // 업무 진입형(퀵메뉴) 미리보기 — 빌더 ChipHome과 동일한 흰 알약(다크 그리드 아이콘 + 'Menu'), 가로 2행(메뉴 10개, 넘치면 클립). 미리보기 박스(188×150)에 맞춤(2026-11-30 사용자 요청: 빌더 미리보기와 동일하게).
 function QuickMenuTypePreview() {
