@@ -191,6 +191,15 @@ function corner15Label(c: PCorner): string | null {
   return null;
 }
 
+/** 코너의 '중분류'(코너 유형 관리 기준) — 빌더 ① 코너 유형 정보 표시용.
+ *  배너형·홈형은 중분류 없음('–'). 그 외는 15종 매핑 라벨의 앞 토막(제휴사형·퀵메뉴형·바코드형 등). 매핑 불가면 대분류. 2026-11-30 사용자 요청. */
+function cornerMidLabel(c: PCorner): string {
+  if (c.cornerType === '배너형' || c.cornerType === '홈형') return '–';
+  const m15 = corner15Label(c);
+  if (m15) return m15.split(' · ')[0];
+  return cornerTypeLabel(c.cornerType);
+}
+
 /** ISO 문자열 → datetime-local 입력값(YYYY-MM-DDTHH:mm, 로컬). 값 없으면 빈 문자열 */
 function toLocalInput(iso: string | null): string {
   if (!iso) return '';
@@ -1752,19 +1761,24 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
         {/* 코너 유형 정보 — '템플릿 기본 정보'(FieldRow)와 동일 테이블. SB(BO-AIM-DSP-PG557): 유형·배열 위 / ID·코너명 아래(2026-11-16 재정렬). 좌우 보더 없음. 행 높이 48px([&>div]:h-12). */}
         <p className="mb-2 text-[13px] font-bold text-[var(--ink)]">코너 유형 정보</p>
         <div className="border-t border-[#dce0e5] text-[14px] [&>div]:h-12">
-          {/* row1: 코너 유형 | 배열·레이아웃 */}
+          {/* row1: 코너 유형(대분류) | 중분류 (2026-11-30 사용자 요청: 코너 유형 정보에 중분류 추가) */}
           <div className="grid grid-cols-[120px_minmax(0,1fr)_120px_minmax(0,1fr)] items-stretch border-b border-[#dce0e5]">
             <div className="flex items-center whitespace-nowrap bg-[var(--th)] px-4 py-3 font-medium text-[var(--ink2)]">코너 유형</div>
             <div className="flex min-w-0 items-center border-r border-[#dce0e5] bg-white px-4 py-2.5"><span className={cornerTypeChipClass(cornerTypeLabel(corner.cornerType))}>{cornerTypeLabel(corner.cornerType)}</span></div>
-            <div className="flex items-center whitespace-nowrap bg-[var(--th)] px-4 py-3 font-medium text-[var(--ink2)]">배열·레이아웃</div>
-            <div className="flex min-w-0 items-center bg-white px-4 py-2.5 text-[13px] text-[var(--ink)]">{cornerLayoutText(corner.cornerType, corner.layout, corner.layoutDetail) || '—'}</div>
+            <div className="flex items-center whitespace-nowrap bg-[var(--th)] px-4 py-3 font-medium text-[var(--ink2)]">중분류</div>
+            <div className="flex min-w-0 items-center bg-white px-4 py-2.5 text-[13px] text-[var(--ink)]">{cornerMidLabel(corner)}</div>
           </div>
-          {/* row2: 코너 유형 ID(읽기전용) | 코너명(입력·X로 비움, blur 저장). 리터럴 div로 직접 렌더 — IME 유지. */}
+          {/* row2: 배열·레이아웃 | 코너 유형 ID(읽기전용) */}
           <div className="grid grid-cols-[120px_minmax(0,1fr)_120px_minmax(0,1fr)] items-stretch border-b border-[#dce0e5]">
+            <div className="flex items-center whitespace-nowrap bg-[var(--th)] px-4 py-3 font-medium text-[var(--ink2)]">배열·레이아웃</div>
+            <div className="flex min-w-0 items-center border-r border-[#dce0e5] bg-white px-4 py-2.5 text-[13px] text-[var(--ink)]">{cornerLayoutText(corner.cornerType, corner.layout, corner.layoutDetail) || '—'}</div>
             <div className="flex items-center whitespace-nowrap bg-[var(--th)] px-4 py-3 font-medium text-[var(--ink2)]">코너 유형 ID</div>
-            <div className="flex min-w-0 items-center border-r border-[#dce0e5] bg-white px-4 py-2.5 font-mono text-[12px] text-[var(--ink3)]">{cornerTypeId}</div>
+            <div className="flex min-w-0 items-center bg-white px-4 py-2.5 font-mono text-[12px] text-[var(--ink3)]">{cornerTypeId}</div>
+          </div>
+          {/* row3: 코너명(입력·X로 비움, blur 저장). 라벨 + 값 3칸 span. 리터럴 div로 직접 렌더 — IME 유지. */}
+          <div className="grid grid-cols-[120px_minmax(0,1fr)_120px_minmax(0,1fr)] items-stretch border-b border-[#dce0e5]">
             <div className="flex items-center whitespace-nowrap bg-[var(--th)] px-4 py-3 font-medium text-[var(--ink2)]">코너명</div>
-            <div className="flex min-w-0 items-center gap-2 bg-white px-4 py-0">
+            <div className="col-span-3 flex min-w-0 items-center gap-2 bg-white px-4 py-0">
               {editingName ? (
                 <div className="relative w-full">
                   <input autoFocus value={nameVal} onChange={(e) => setNameVal(e.target.value)} onBlur={() => { setEditingName(false); saveName(); }} placeholder="코너명 입력"
@@ -1779,51 +1793,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             </div>
           </div>
         </div>
-        {/* 코너 속성 — 회색 라벨 셀 테이블 + 알약 칩(옵션=보라, 고정=회색). 좌우 보더 없음. SB 사용자 목업(2026-11-12). */}
-        {(() => {
-          const spec = cornerFieldSpec(corner.cornerType, corner.layoutDetail ?? corner.layout);
-          if (!spec) return null;
-          const cornerFixed = spec.required.filter((f) => f.group === 'corner');
-          const itemFixed = spec.required.filter((f) => f.group === 'item');
-          const itemOpt = (spec.optional ?? []).filter((f) => f.group === 'item');
-          const isGaro = /가로/.test(corner.layoutDetail ?? corner.layout ?? '');
-          type Tok = { label: string; opt?: boolean };
-          const cornerTokens: Tok[] = [
-            ...spec.options.map((o) => ({ label: o, opt: true })),
-            ...cornerFixed.map((f) => ({ label: f.ko })),
-          ];
-          const itemTokens: Tok[] = [
-            ...(isGaro ? [{ label: '형태', opt: true }] : []),
-            ...itemFixed.map((f) => ({ label: f.ko })),
-            ...itemOpt.map((f) => ({ label: f.ko, opt: true })),
-          ];
-          {/* 칩 UI 대신 그냥 텍스트로(2026-11-19 사용자 요청) — 옵션은 보라, 고정은 기본색, 중점(·)으로 구분. */}
-          const AttrRow = ({ label, toks, desc }: { label: string; toks: Tok[]; desc: string }) => (
-            <div className="grid grid-cols-[120px_minmax(0,1fr)] items-stretch border-b border-[#dce0e5]">
-              <div className="flex items-center gap-1 whitespace-nowrap bg-[var(--th)] px-4 py-3 text-[14px] font-medium text-[var(--ink2)]">{label}<Tip text={desc} /></div>
-              <div className="min-w-0 bg-white px-4 py-3 text-[14px] leading-relaxed">
-                {toks.map((t, i) => (
-                  <span key={i}>
-                    {i > 0 && <span className="px-1.5 text-[var(--ink4)]">·</span>}
-                    <span className={t.opt ? 'font-medium text-[var(--ac)]' : 'text-[var(--ink)]'}>{t.label}</span>
-                  </span>
-                ))}
-              </div>
-            </div>
-          );
-          const hasCorner = cornerTokens.length > 0;
-          const hasItem = itemTokens.length > 0;
-          if (!hasCorner && !hasItem) return null;
-          return (
-            <>
-              <p className="mb-2 mt-4 text-[13px] font-bold text-[var(--ink)]">코너 속성</p>
-              <div className="border-t border-[var(--line2)]">
-                {hasCorner && <AttrRow label="코너(카드)" toks={cornerTokens} desc="현재 선택한 코너유형의 레이아웃 옵션과 선택된 옵션을 표시합니다" />}
-                {hasItem && <AttrRow label="컴포넌트(요소)" toks={itemTokens} desc="현재 선택한 코너유형의 컴포넌트(요소)와 선택된 컴포넌트(요소)를 표시합니다" />}
-              </div>
-            </>
-          );
-        })()}
+        {/* 코너 속성 섹션 제거(2026-11-30 사용자 요청: 빌더 ① 코너 속성 전부 삭제). */}
       </Sec>
 
       {/* ② 개인화 구성은 아래 '코너 콘텐츠 설정' 섹션 안으로 이동(2026-11-25 사용자 요청: 구성 방식이 코너 콘텐츠 설정으로 들어가야 함). */}
