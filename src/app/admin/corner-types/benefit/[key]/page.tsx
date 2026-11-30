@@ -5,7 +5,7 @@ import path from 'path';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Database, Lock, Info } from 'lucide-react';
-import { benefitTypeByKey, cornerAttrSpec, benefitGuide, operModeOf } from '@/lib/benefit-corner-types';
+import { benefitTypeByKey, benefitGuide, operModeOf } from '@/lib/benefit-corner-types';
 import { BannerShellPreview } from '@/components/preview/banner-shell-preview';
 import { presetDesignName } from '@/components/preview/preset-design-card';
 import { BenefitCornerPreview } from '../../benefit-corner-preview';
@@ -128,7 +128,7 @@ function GenericTypeDetail({ sp }: { sp: (typeof SPECIAL_TYPES)[string] }) {
                 l1="코너 유형 ID" v1={<span className="font-mono text-[13px] text-[#454f59]">{sp.typeId}</span>}
                 l2="코너 유형" v2={<span className={`${CHIP} ${SPECIAL_CHIP[sp.top] ?? 'bg-[#EAF7F0] text-[#0B8A75]'}`}>{sp.top}</span>} />
               <Row2
-                l1="코너 구분" v1={<span className="text-[#454f59]">{sp.mid.replace(/형$/, '')}</span>}
+                l1="중분류" v1={<span className="text-[#454f59]">{sp.mid}</span>}
                 l2="배열·레이아웃" v2={<span className="text-[#454f59]">{sp.layout}</span>} />
               <Row2
                 l1="사용 여부" v1={<span className="text-[#1a1a1a]">Y</span>}
@@ -188,8 +188,8 @@ export default function BenefitCornerTypeDetailPage({ params }: { params: { key:
                 l1="코너 유형 ID" v1={<span className="font-mono text-[13px] text-[#454f59]">{t.typeId}</span>}
                 l2="코너 유형" v2={<span className={`${CHIP} bg-[#EAF7F0] text-[#0B8A75]`}>혜택형</span>} />
               <Row2
-                l1="코너 구분" v1={<span className="text-[#454f59]">{t.mid.replace(/형$/, '')}</span>}
-                l2="배열·레이아웃" v2={<span className="text-[#454f59]">{t.layout.replace(/형$/, '')}</span>} />
+                l1="중분류" v1={<span className="text-[#454f59]">{t.mid}</span>}
+                l2="배열·레이아웃" v2={<span className="text-[#454f59]">{t.layout}</span>} />
               <Row2
                 l1="사용 여부" v1={<span className="text-[#1a1a1a]">{t.unused ? 'N' : 'Y'}</span>}
                 l2="운영 규칙" v2={<span className="text-[#454f59]">{operModeOf(t.mid, t.layout)}</span>} />
@@ -200,55 +200,7 @@ export default function BenefitCornerTypeDetailPage({ params }: { params: { key:
             </div>
           </Collapse>
 
-          {/* 코너 속성 / 컴포넌트 요소 — 기획(SB DSP_03) 기준 On/Off 가능 항목 + 의존 규칙(2026-11-24). 실제 On/Off는 전시 빌더에서. */}
-          {(() => {
-            const spec = cornerAttrSpec(t.mid, t.layout);
-            type Attr = typeof spec.card[number];
-            // 코드 → SB Figma(29305-82718) 라벨. 값은 Y로 단순 표기(2026-11-26 사용자 요청: On/Off 배지·툴팁 제거).
-            const FIG: Record<string, string> = {
-              Image: '상단 이미지', ContextHeader: '추천 안내 문구', CornerTitle: '코너 타이틀', LandingLink: '코너 랜딩 링크 버튼',
-              Information: '추가 인포메이션', ActionButton: '하단 CTA', Barcode: '바코드',
-              Category: '카테고리 탭', Thumbnail: '컴포넌트 이미지', ItemTitle: '컴포넌트 타이틀', ItemDesc: '컴포넌트 내용', ItemLink: '상세 링크',
-              Price: '가격', DiscountRate: '할인율', ItemButton: '우측 버튼',
-              Attendance: '출석 진행', Reward: '보상 아이템', RewardButton: '받기 버튼', EntryMetric: '응모 기회',
-            };
-            // 값 = 필수(항상 노출) / ON·OFF(빌더에서 운영자가 끄고 켬). '필수값 마킹'이 곧 required(2026-11-26 사용자 요청).
-            const Cell = ({ a }: { a: Attr | null }) => a ? (<>
-              <div className="flex items-center whitespace-nowrap bg-[#f8f9fb] px-4 py-3 text-[14px] font-medium text-[#454f59]">{FIG[a.code] ?? a.label}</div>
-              <div className="flex min-w-0 items-center px-4 py-3 text-[14px]">
-                {a.state === 'required'
-                  ? <span className="inline-flex items-center rounded-md bg-[#fdecee] px-2 py-0.5 text-[12px] font-bold text-[#cf2a3c]">필수</span>
-                  : <span className="inline-flex items-center rounded-md bg-[#eef0f4] px-2 py-0.5 text-[12px] font-semibold text-[#697582]">ON · OFF</span>}
-              </div>
-            </>) : <><div /><div /></>;
-            // 2열 페어 행 — 라벨|값|라벨|값(세로 보더 없음). 홀수면 뒤칸 비움.
-            const PairRows = ({ list }: { list: Attr[] }) => (<>
-              {Array.from({ length: Math.ceil(list.length / 2) }, (_, i) => (
-                <div key={i} className="grid grid-cols-[140px_minmax(0,1fr)_140px_minmax(0,1fr)] items-stretch border-b border-[#dce0e5]">
-                  <Cell a={list[i * 2]} />
-                  <Cell a={list[i * 2 + 1] ?? null} />
-                </div>
-              ))}
-            </>);
-            // 그룹 구분 — 코너 카드 / 컴포넌트(Figma 워딩).
-            const GroupBar = ({ title }: { title: string }) => (
-              <div className="px-1 pb-2.5 pt-6 text-[13px] font-bold text-[#1a1a1a] first:pt-0">{title}</div>
-            );
-            return (
-              <Collapse title="코너 속성 정보">
-                <div className="px-5 pb-5 pt-4">
-                  <GroupBar title="코너 카드" />
-                  <div className="border-t border-[#dce0e5]"><PairRows list={spec.card} /></div>
-                  {spec.item.length > 0 && (
-                    <>
-                      <GroupBar title="컴포넌트" />
-                      <div className="border-t border-[#dce0e5]"><PairRows list={spec.item} /></div>
-                    </>
-                  )}
-                </div>
-              </Collapse>
-            );
-          })()}
+          {/* 코너 속성 정보 섹션 제거(2026-11-30 사용자 요청: 코너 속성 다 빼도 됨). */}
 
           {/* 등록된 프리셋 — 이 유형에 묶인 프리셋 목록. 기본 접힘(이후 삭제 가능성 높음, 2026-11-26 사용자 요청). */}
           <Collapse title="등록된 프리셋" hint={`${t.presetIds.length}개`} defaultOpen={false}>
