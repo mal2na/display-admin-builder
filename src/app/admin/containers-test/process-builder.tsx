@@ -638,7 +638,6 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     { key: 'CVM', label: 'CVM', desc: '추천 엔진 · Next Best Action · 중분류 Top-N' },
     { key: 'C360', label: 'C360', desc: '고객 360 · 성향·인사이트(대가족·선호 등)' },
     { key: 'DATALAB', label: '데이터실', desc: '세그먼트·분석 모델' },
-    { key: 'MLS', label: 'MLS', desc: '머신러닝 추천 스코어' },
   ] as const;
   const [recLedger, setRecLedger] = React.useState<string>('CVM');
   const [persoPickerOpen, setPersoPickerOpen] = React.useState(false);
@@ -671,17 +670,11 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const HOME_BTN_OPENS = ['내부 화면', '외부 URL', '딥링크'] as const;
   const [homeBtnOpen, setHomeBtnOpen] = React.useState<(typeof HOME_BTN_OPENS)[number]>((homePv?.btnOpen as (typeof HOME_BTN_OPENS)[number]) ?? '내부 화면');
   const [homeBtnLink, setHomeBtnLink] = React.useState(homePv?.btnLink ?? '');
-  const [homeImageOn, setHomeImageOn] = React.useState(homePv?.imageOn ?? true); // 원장 홈용 이미지 등록 여부(미등록 시 카드 이미지 미노출)
   // 홈형 운영 추천 질의 — 풀(최대 10개 등록), FO는 최대 2개 노출(2026-11-30 사용자 요청). 미리보기(HomeCardPreview)는 앞 2개(q1·q2).
   const HOME_Q_MAX = 10;    // 등록 상한
   const HOME_Q_SHOW = 2;    // FO 노출 개수
   const [homeQueries, setHomeQueries] = React.useState<string[]>(() => [homePv?.q1 ?? '', homePv?.q2 ?? '']);
-  // 홈 폼값 → 미리보기 동기화. 운영 모드에서만 실값 반영, 개인화면 CVM 플레이스홀더(HomeCardPreview에서 mode로 분기).
-  React.useEffect(() => {
-    if (!isHome) return;
-    onPreviewPatch({ home: { mode: homeMode, topTitle: homeTopTitle || null, cardTitle: homeCardTitle || null, btnLabel: homeBtnLabel || null, btnOpen: homeBtnOpen, btnLink: homeBtnLink || null, imageOn: homeImageOn, q1: homeQueries[0] || null, q2: homeQueries[1] || null } });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isHome, homeMode, homeTopTitle, homeCardTitle, homeBtnLabel, homeBtnOpen, homeBtnLink, homeImageOn, homeQueries]);
+  // (홈 폼값 → 미리보기 동기화 효과는 bannerImg 선언 이후로 이동 — 아래 참조)
   // 홈형은 '구좌 전체 추천' 고정 — 운영자는 본문을 편성하지 못하고 폴백만 세팅(2026-11-30 회의 A안: 홈형=구좌 전체 추천 고정). 수급을 CVM 콘텐츠 연동으로 못박는다.
   const homeFixRef = React.useRef(false);
   React.useEffect(() => {
@@ -838,6 +831,12 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 배너 — 업로드 파일명 캡션 + 대체텍스트(alt). 이미지/아이콘 대체텍스트 필수(PI-DSP-CMP-004). SB PG557(2026-11-17 사용자 요청).
   const [bannerFileName, setBannerFileName] = React.useState('');
   const [bannerAlt, setBannerAlt] = React.useState('');
+  // 홈 폼값 → 미리보기 동기화(bannerImg 선언 이후에 둬야 TDZ 안 남). 폴백 이미지는 공통 ImageDropzone(bannerImg)로 등록 — 있으면 실제 이미지, 없으면 원장 기본 이미지 자리(2026-11-30 사용자 요청).
+  React.useEffect(() => {
+    if (!isHome) return;
+    onPreviewPatch({ home: { mode: homeMode, topTitle: homeTopTitle || null, cardTitle: homeCardTitle || null, btnLabel: homeBtnLabel || null, btnOpen: homeBtnOpen, btnLink: homeBtnLink || null, imageOn: true, imageUrl: bannerImg || null, q1: homeQueries[0] || null, q2: homeQueries[1] || null } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHome, homeMode, homeTopTitle, homeCardTitle, homeBtnLabel, homeBtnOpen, homeBtnLink, bannerImg, homeQueries]);
   // 카테고리 설정(상품형·혜택 카테고리형) — 카테고리별 메뉴 메타(아이콘·링크·이동경로·열기방식). SB PG557 '카테고리 설정' 테이블(2026-11-17 사용자 요청).
   const [catOn, setCatOn] = React.useState(true); // 카테고리 설정 기본 ON(풀 패키지 로드, 2026-11-26 사용자 요청: 불러올 때 유형 미리보기와 일치)
   type CatMeta = { icon: string | null; link: string; linkType: 'internal' | 'external'; mode: 'direct' | 'load' };
@@ -877,7 +876,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const isBenefitType = corner.cornerType === '혜택·오퍼형' || corner.cornerType === '혜택형';
   // 채우는 방식(운영자 직접/운영자 고정+추천/전부 추천) 노출 대상 — 혜택형 + 퀵메뉴(업무 진입형 카테고리 탭) + 바코드형. 후보 코너 유형은 혜택형만(2026-11-25 사용자 요청).
   // 바코드형도 ② 채우는 방식 카드를 노출하되 '운영자 편성'만 활성(아래 blocked), 나머지 비활성(2026-11-30 사용자 요청: 바코드는 무조건 운영자 편성).
-  // 배너형도 ①②③ 동일 구조로 — 운영자 편성(비로그인 등록순)·운영자 편성+추천(로그인 CVM 순서) 활성, 구좌 전체 추천은 소재가 배너 캠페인(운영자)이라 비활성(2026-11-30 사용자 요청·회의 2).
+  // 배너형도 ①②③ 동일 구조로 — 운영자 편성(비로그인 등록순·순서 변경)·구좌 전체 추천(로그인 CVM이 자리째 1~10위 순서 추천) 활성, 운영자 편성+추천(앵커)은 배너에 안 맞아 비활성(2026-11-30 사용자 정정·회의 2).
   const showFillMode = (isBenefitType || isQuickMenu || isBarcode || corner.cornerType === '배너형') && !forcePersonal;
   // 섹션 번호(2026-11-26 사용자 요청: 채우는 방식 ② / 채우기 ③ 분리) — 채우는 방식(②)이 있으면 채우기=③·폴백=④, 없으면(프로필·CVM 등) 채우기=②·폴백=③.
   const nFillSec = showFillMode ? 3 : 2;
@@ -1854,12 +1853,18 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 <FormRow label="카드 내 타이틀" en="CardTitle">
                   <input value={homeCardTitle} onChange={(e) => setHomeCardTitle(e.target.value)} placeholder="예: 이번 달 데이터 혜택 받기" className="h-[32px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
                 </FormRow>
-                {/* 이미지 — 원장 홈용 이미지 or 기본, 미등록 시 노출 안 함(원장 소유·조회). */}
-                <FormRow label="이미지">
-                  <div className="flex items-center gap-2">
-                    <RadioRow options={['원장 홈용 이미지', '미등록(노출 안 함)'] as const} value={homeImageOn ? '원장 홈용 이미지' : '미등록(노출 안 함)'} onChange={(v) => setHomeImageOn(v === '원장 홈용 이미지')} />
+                {/* 이미지 — 폴백 카드 이미지. 공통 이미지 등록 UI(ImageDropzone, 점선 드롭존 + '+' 로컬 불러오기 + alt). 미등록이면 원장 홈 기본 이미지로 노출(2026-11-30 사용자 요청). */}
+                <FormRow label="이미지" en="ImageSrc">
+                  <div className="flex flex-col gap-2">
+                    <ImageDropzone img={bannerImg} onPick={() => bannerFileRef.current?.click()} onClear={bannerImg ? () => { setBannerImg(''); setBannerFileName(''); } : undefined} />
+                    <input ref={bannerFileRef} type="file" accept="image/*" onChange={onBannerFile} className="hidden" />
+                    <input value={bannerAlt} onChange={(e) => setBannerAlt(e.target.value)} placeholder="대체 텍스트를 입력하세요" className="h-[38px] w-full max-w-[340px] rounded-[6px] border border-[var(--line2)] bg-white px-3 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                    <div className="text-[12px] leading-[18px] text-[var(--ink4)]">
+                      <p>권장 규격 : 750 × 560 px</p>
+                      <p>권장 형식 : JPG, JPEG, PNG, GIF, BMP Format</p>
+                    </div>
+                    <p className="text-[11px] text-[var(--ink4)]">미등록 시 원장(EPC) 홈 기본 이미지로 노출됩니다.</p>
                   </div>
-                  <p className="mt-1 text-[11px] text-[var(--ink4)]">홈용 이미지는 상품(EPC) 원장이 소유해요. 원장에 등록된 홈용 이미지(없으면 기본 이미지)를 노출하고, 미등록이면 카드 이미지를 노출하지 않아요.</p>
                 </FormRow>
               </FormBlock>
               {/* 액션 버튼 — 버튼명 + 링크(내부 화면 / 외부 URL / 딥링크) */}
@@ -1916,7 +1921,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             ] as const).map(({ method, mode, label, sub }) => {
               const on = fillMode === mode;
               // 퀵메뉴(업무진입형 카테고리 탭)는 '구좌 전체 추천'(자리째 위임) 불가(2026-11-26 사용자 요청).
-              const blocked = (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (isBarcode && mode !== '운영자 직접') || (isMission && mode !== '운영자 직접') || (isBanner && mode === '전부 추천');
+              const blocked = (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (isBarcode && mode !== '운영자 직접') || (isMission && mode !== '운영자 직접') || (isBanner && mode === '운영자 고정 + 추천');
               return (
                 <button key={method} type="button" disabled={blocked} onClick={() => { if (!blocked) pickFillMode(mode); }}
                   className={cn('flex flex-col gap-1 rounded-[10px] border px-3 py-2.5 text-left transition', on ? 'border-[#6D28D9] bg-[#f6f3ff]' : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]', blocked && 'cursor-not-allowed opacity-40')}>
@@ -2005,7 +2010,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>{fillMode === '운영자 고정 + 추천' ? <>운영자가 고정한 자리 외 나머지를 <b>추천 엔진</b>이 고객별로 채워요.</> : <>후보 코너 유형을 여러 개 담아두면 <b>추천 엔진</b>이 고객마다 노출 개수만큼 골라요. 없으면 미노출.</>}</span>
             </p>
-            {/* 추천 정보 원장 — 어디서 고객 개인정보를 받아 추천하나(CVM/C360/데이터실/MLS). 퀵메뉴 제외(퀵메뉴는 자체 6+6 규칙). 2026-11-30 사용자 요청. */}
+            {/* 추천 정보 원장 — 어디서 고객 개인정보를 받아 추천하나(CVM/C360/데이터실). MLS 제외(2026-11-30 사용자 요청). 퀵메뉴 제외(자체 6+6 규칙). */}
             {!isQuickMenu && (
             <FormBlock title="추천 정보 원장">
               <div className="px-0.5 py-1">
@@ -2697,7 +2702,9 @@ function HomeCardPreview({ hasTitle, home }: { hasTitle: boolean; home?: Preview
           <p className={cn('line-clamp-3 text-[12px] font-medium leading-[17px] [word-break:keep-all]', card.muted ? 'text-[#9aa6c4]' : 'text-[#1a1a1a]')}>{card.t}</p>
           <span className={cn('mt-2 inline-block rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold', btn.muted ? 'text-[#9aa6c4]' : 'text-[#4b59ff]')}>{btn.t}</span>
         </div>
-        {showImage && <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-[#cdd9f4] to-[#b6c6ec] text-[9px] font-semibold text-[#7c8bbf]">IMG</div>}
+        {showImage && (home?.imageUrl
+          ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={home.imageUrl} alt="홈 카드 이미지" className="h-14 w-14 shrink-0 rounded-[12px] object-cover" />
+          : <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-[#cdd9f4] to-[#b6c6ec] text-[9px] font-semibold text-[#7c8bbf]">IMG</div>)}
       </div>
       <div className="mt-2 space-y-1.5">
         {[q1, q2].map((qq, i) => (

@@ -102,7 +102,8 @@ export type PreviewCorner = {
     btnLabel?: string | null;       // 액션 버튼명
     btnOpen?: string | null;        // 버튼 링크 방식(내부 화면 / 외부 URL / 딥링크)
     btnLink?: string | null;        // 버튼 링크
-    imageOn?: boolean;              // 원장 홈용 이미지 등록 여부(미등록 시 미노출)
+    imageOn?: boolean;              // 카드 이미지 노출 여부
+    imageUrl?: string | null;       // 폴백 카드 이미지(공통 ImageDropzone 등록). 없으면 원장 기본 이미지 자리(2026-11-30)
     q1?: string | null;             // 추천 질의 1(운영 수동)
     q2?: string | null;             // 추천 질의 2(운영 수동)
   } | null;
