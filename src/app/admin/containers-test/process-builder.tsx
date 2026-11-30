@@ -875,7 +875,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const isBenefitType = corner.cornerType === '혜택·오퍼형' || corner.cornerType === '혜택형';
   // 채우는 방식(운영자 직접/운영자 고정+추천/전부 추천) 노출 대상 — 혜택형 + 퀵메뉴(업무 진입형 카테고리 탭) + 바코드형. 후보 코너 유형은 혜택형만(2026-11-25 사용자 요청).
   // 바코드형도 ② 채우는 방식 카드를 노출하되 '운영자 편성'만 활성(아래 blocked), 나머지 비활성(2026-11-30 사용자 요청: 바코드는 무조건 운영자 편성).
-  const showFillMode = (isBenefitType || isQuickMenu || isBarcode) && !forcePersonal; // 출석·룰렛(미션)은 '채우는 방식' 축이 없음 — 운영자 편성(연결할 미션) 고정(2026-11-30 사용자 A안)
+  // 배너형도 ①②③ 동일 구조로 — 운영자 편성(비로그인 등록순)·운영자 편성+추천(로그인 CVM 순서) 활성, 구좌 전체 추천은 소재가 배너 캠페인(운영자)이라 비활성(2026-11-30 사용자 요청·회의 2).
+  const showFillMode = (isBenefitType || isQuickMenu || isBarcode || corner.cornerType === '배너형') && !forcePersonal;
   // 섹션 번호(2026-11-26 사용자 요청: 채우는 방식 ② / 채우기 ③ 분리) — 채우는 방식(②)이 있으면 채우기=③·폴백=④, 없으면(프로필·CVM 등) 채우기=②·폴백=③.
   const nFillSec = showFillMode ? 3 : 2;
   const nFallback = showFillMode ? 4 : 3;
@@ -1929,7 +1930,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             ] as const).map(({ method, mode, label, sub }) => {
               const on = fillMode === mode;
               // 퀵메뉴(업무진입형 카테고리 탭)는 '구좌 전체 추천'(자리째 위임) 불가(2026-11-26 사용자 요청).
-              const blocked = (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (isBarcode && mode !== '운영자 직접') || (isMission && mode !== '운영자 직접');
+              const blocked = (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (isBarcode && mode !== '운영자 직접') || (isMission && mode !== '운영자 직접') || (isBanner && mode === '전부 추천');
               return (
                 <button key={method} type="button" disabled={blocked} onClick={() => { if (!blocked) pickFillMode(mode); }}
                   className={cn('flex flex-col gap-1 rounded-[10px] border px-3 py-2.5 text-left transition', on ? 'border-[#6D28D9] bg-[#f6f3ff]' : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]', blocked && 'cursor-not-allowed opacity-40')}>
