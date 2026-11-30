@@ -152,19 +152,33 @@ function ChipsView({ component }: { component: PreviewComponent }) {
       </span>
     );
     if (twoRows) {
-      // 상단 퀵메뉴 6+6 모델(2026-11-25 사용자): 운영자가 전체(최대 12) 등록. 개인화 추천은 최대 6개를 윗줄로 올린다.
-      //  개인화가 6 미만이면 운영자 리스트로 윗줄을 채우고(순서), 아랫줄은 윗줄에 올라간 걸 제외한 운영자 6개.
-      //  → 운영자 12개 등록 시 빈칸 없이 6+6. (미리보기는 폴백이라 ✦ 마커로 개인화 픽을 시뮬레이션.)
-      //  실제 FO처럼 두 줄 모두 동일한 칩으로만 — '개인화 추천/운영자 지정' 라벨은 미리보기에 띄우지 않는다(2026-11-25 사용자 요청).
-      const picks = atoms.filter(isPers);
-      const top: PreviewAtom[] = [...picks];
-      for (const a of atoms) { if (top.length >= 6) break; if (!top.includes(a)) top.push(a); }
-      const topSet = new Set(top);
-      const bottom = atoms.filter((a) => !topSet.has(a)).slice(0, 6);
+      // 퀵메뉴 12칸 고정+교체 모델(2026-11-30 사용자 확정) — 순서 유지(6+6). 2번(index1)=항상 고정, 후순위 최대 5칸=개인화(✦) 시뮬.
+      //  ✦ 마커가 있으면 그 자리를 개인화로, 없으면 후순위(뒤에서부터·2번 제외) 최대 5칸을 개인화로 시뮬. 추천 0이면 전부 운영자.
+      const PERSO_MAX = 5;
+      const persoIdx = new Set<number>();
+      const marked = atoms.map((a, i) => (isPers(a) ? i : -1)).filter((i) => i >= 0 && i !== 1).slice(0, PERSO_MAX);
+      if (marked.length) marked.forEach((i) => persoIdx.add(i));
+      else for (let i = atoms.length - 1; i >= 0 && persoIdx.size < PERSO_MAX; i--) { if (i === 1) continue; persoIdx.add(i); }
+      const chipAt = (a: PreviewAtom, i: number) => {
+        const fixed = i === 1;
+        const pers = persoIdx.has(i) && !fixed;
+        return (
+          <span key={a.id} className={cn('flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full py-1 pl-1 pr-3 text-[12px] font-medium shadow-sm', pers ? 'bg-[#efeaff] text-[#4a2fb8] ring-1 ring-[#d7cbff]' : 'bg-white/50 text-slate-800')}>
+            <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-full', pers ? 'bg-[#6D28D9] text-white' : 'bg-[#eef0f6] text-[#3617ce]')}>
+              <PreviewChipIcon src={a.imageUrl} className="h-3.5 w-3.5" />
+            </span>
+            {label(a)}
+            {fixed && <span className="inline-flex items-center gap-0.5 rounded-full bg-[#ede9fe] px-1 py-0.5 text-[9px] font-bold text-[#6D28D9]"><Lock className="h-2 w-2" />고정</span>}
+            {pers && <Sparkles className="h-3 w-3 shrink-0 text-[#6D28D9]" />}
+          </span>
+        );
+      };
+      const top = atoms.slice(0, 6);
+      const bottom = atoms.slice(6, 12);
       return (
         <div className="flex flex-col gap-2 overflow-x-auto pb-1">
-          <div className="flex w-max items-start gap-2">{top.map(chip)}</div>
-          <div className="flex w-max items-start gap-2">{bottom.map(chip)}</div>
+          <div className="flex w-max items-start gap-2">{top.map((a, j) => chipAt(a, j))}</div>
+          <div className="flex w-max items-start gap-2">{bottom.map((a, j) => chipAt(a, j + 6))}</div>
         </div>
       );
     }

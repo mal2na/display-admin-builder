@@ -2004,14 +2004,16 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               </div>
             </FormBlock>
             )}
-            {/* 퀵메뉴(6+6) 개인화 규칙 — 2번 자리 고정 · 개인화 Max 5 · 후순위부터 교체(2026-11-26 회의). */}
+            {/* 퀵메뉴(12칸 고정 + 교체) 개인화 규칙 — 2번 고정 · 개인화 노출 최대 5(수신 6) · 후순위 교체 · 추천 0이면 전부 운영자(2026-11-30 사용자 확정). */}
             {isQuickMenu && (
             <div className="mb-3 rounded-[8px] border border-[#e8ddff] bg-white px-3 py-2.5 text-[12px] leading-relaxed text-[var(--ink2)]">
               <p className="mb-1.5 flex items-center gap-1.5 font-bold text-[#6D28D9]"><Lock className="h-3.5 w-3.5" /> 퀵메뉴 개인화 규칙</p>
               <ul className="space-y-1 text-[11.5px]">
-                <li className="flex gap-1.5"><span className="shrink-0 font-bold text-[#6D28D9]">·</span><span><b>2번 자리는 항상 고정</b>입니다 — 개인화가 들어와도 밀리지 않아요(프로모션 보장).</span></li>
-                <li className="flex gap-1.5"><span className="shrink-0 font-bold text-[#6D28D9]">·</span><span>개인화는 <b>최대 5개</b>까지 노출돼요(2번 고정 자리 제외).</span></li>
-                <li className="flex gap-1.5"><span className="shrink-0 font-bold text-[#6D28D9]">·</span><span>추천이 들어오면 운영 등록 메뉴 중 <b>맨 후순위부터</b> 교체됩니다.</span></li>
+                <li className="flex gap-1.5"><span className="shrink-0 font-bold text-[#6D28D9]">·</span><span>노출은 항상 <b>12칸 고정</b> — 운영자 편성이 기본값이고, 추천이 그 <b>값을 교체</b>해요(빈칸 보충 아님).</span></li>
+                <li className="flex gap-1.5"><span className="shrink-0 font-bold text-[#6D28D9]">·</span><span><b>2번 자리는 항상 고정</b>입니다 — 추천이 들어와도 교체되지 않아요(프로모션 보장).</span></li>
+                <li className="flex gap-1.5"><span className="shrink-0 font-bold text-[#6D28D9]">·</span><span>추천은 운영 등록 메뉴 중 <b>맨 후순위부터</b> 교체 — 개인화는 <b>최대 5칸</b> 노출(2번 제외).</span></li>
+                <li className="flex gap-1.5"><span className="shrink-0 font-bold text-[#6D28D9]">·</span><span>추천은 <b>최대 6개 수신</b>(2번 고정 메뉴와 겹칠 수 있어 여유 1) → 실 교체는 5칸 이하.</span></li>
+                <li className="flex gap-1.5"><span className="shrink-0 font-bold text-[#6D28D9]">·</span><span>추천이 <b>없으면</b> 교체 없이 <b>12칸 전부 운영자 편성</b>으로 노출돼요.</span></li>
               </ul>
             </div>
             )}
@@ -3046,7 +3048,9 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
             };
             return <BenefitPreviewCard corner={fullPreview} design={design} mid={mid} squareThumb={squareThumb} itemButton={itemButton} />;
           }
-          return <CornerBlock corner={c.recSource === 'CVM 데이터 연동'
+          // 퀵메뉴(업무 진입형 카테고리 탭)는 '보충 모델'이 아니라 12칸 고정+교체 모델 → 'CVM 추천 n~m칸' 보충 박스 미표시(2026-11-30 사용자 확정). 혜택형만 보충 박스.
+          const isQuickMenuPv = c.cornerType === '업무 진입형' && /카테고리|칩/.test(`${c.layoutDetail ?? ''} ${c.layout ?? ''}`);
+          return <CornerBlock corner={(c.recSource === 'CVM 데이터 연동' && !isQuickMenuPv)
             ? { ...c.preview, cvmFillCount: (c.preview?.cvmFillCount ?? 0) || 5, cvmFillMin: (c.preview?.cvmFillMin ?? 0) || 3 }
             : { ...c.preview, cvmFillCount: 0 }} />;
         })()}
