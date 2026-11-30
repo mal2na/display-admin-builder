@@ -167,7 +167,6 @@ function ChipsView({ component }: { component: PreviewComponent }) {
             </span>
             {label(a)}
             {fixed && <span className="inline-flex items-center gap-0.5 rounded-full bg-[#ede9fe] px-1 py-0.5 text-[9px] font-bold text-[#6D28D9]"><Lock className="h-2 w-2" />고정</span>}
-            {pers && <Sparkles className="h-3 w-3 shrink-0 text-[#6D28D9]" />}
           </span>
         );
       };

@@ -553,8 +553,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const isHome = corner.cornerType === '홈형';
   const homeHasTitle = isHome && /타이틀/.test(`${layoutDetailStr} ${corner.name}`);
   // 출석체크형·룰렛형 = '무조건 개인화'(2026-11-25 사용자 요청). 운영자 구성 선택 불가 · 자동으로 개인화로 고정.
-  // 미션(출석체크·룰렛)도 일반 코너처럼 ②채우는 방식 + ③코너 카드(미션/룰렛 타이틀·내용 입력)를 가진다 — A안(연결할 미션 전용) 번복(2026-11-30 사용자 요청). 'forcePersonal' 강제 처리 해제.
+  // 미션(출석체크·룰렛) — 코너 카드(미션/룰렛 타이틀·내용)는 일반 코너처럼 편집하되(forcePersonal=false로 ②/③·코너 카드 유지), '연결할 미션' 드롭다운(어떤 출석체크/룰렛을 들고올지)은 살려둔다(2026-11-30 사용자 요청).
   const forcePersonal = false;
+  const isMission = /(출석체크|룰렛)/.test(corner.name) && corner.canPersonal;
   // 미션형(출석체크·룰렛) = 고정 틀 → 콘텐츠를 조립하지 않고 '운영 중인 미션'에 연결(2026-11-26 사용자 확정 A안). 데모 로컬 상태.
   const isRoulette = /룰렛/.test(corner.name);
   const MISSION_OPTS = isRoulette
@@ -1920,11 +1921,11 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       {!isHome && (src === '운영자 편성' || (isData && !isProfile) || fillForFallback || fillMode === '전부 추천') ? (
         <Sec n={nFillSec} title={forcePersonal ? '연결할 미션' : (fillForFallback && fillMode !== '전부 추천') ? '대체 항목 (추천이 비면 노출)' : (FILL_MODE_SEC_TITLE[fillMode] ?? '채우기')} hint={forcePersonal ? '노출할 미션을 선택합니다' : '노출할 데이터를 설정합니다'}>
 
-          {/* ── 미션 연결(출석체크·룰렛) — 고정 틀이라 콘텐츠를 조립하지 않고 운영 중인 미션에 '연결'(2026-11-26 A안). 콘텐츠·보상은 연결된 미션에서 내려오고, 개인화는 CVM이 고객별로 채움. ── */}
-          {forcePersonal && (
+          {/* ── 미션 연결(출석체크·룰렛) — 어떤 운영 중인 미션을 들고올지 선택. 타이틀·노출 규격은 아래 코너 카드에서 운영자가 설정(2026-11-30 사용자 요청: 드롭다운 유지 + 코너 카드 편집). ── */}
+          {isMission && (
           <div className="mb-4 rounded-[10px] border border-[#e8ddff] bg-[#faf9ff] p-3">
             <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-bold text-[#6D28D9]"><Link2 className="h-3.5 w-3.5" /> 연결할 미션</p>
-            <p className="mb-2.5 text-[11px] leading-relaxed text-[var(--ink4)]">{isRoulette ? '룰렛' : '출석체크'}형은 고정 틀이라 콘텐츠를 직접 담지 않고 <b className="text-[#6D28D9]">운영 중인 미션에 연결</b>합니다. 보상·진행은 연결된 미션에서, 노출 대상은 개인화(CVM)가 고객별로 정합니다.</p>
+            <p className="mb-2.5 text-[11px] leading-relaxed text-[var(--ink4)]">어떤 <b className="text-[#6D28D9]">운영 중인 {isRoulette ? '룰렛' : '출석체크'} 미션</b>을 들고올지 선택하세요. 보상·진행은 연결된 미션에서 내려오고, 타이틀·노출 규격은 아래 코너 카드에서 설정합니다.</p>
             <div className="relative">
               <select value={linkedMission} onChange={(e) => setLinkedMission(e.target.value)}
                 className="h-[38px] w-full appearance-none rounded-[var(--r-field)] border border-[var(--line3)] bg-white px-3 pr-9 text-[13px] text-[var(--ink)] focus:border-[var(--ac)] focus:outline-none">
@@ -3005,8 +3006,18 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
     const hidden = fbMode && c.isCvm && c.fallback === '미노출';
     const replaced = fbMode && c.isCvm && c.fallback === '운영자 편성으로 대체';
     // 메인홈 코너는 CVM이어도 '구좌 placeholder' 대신 실제 콘텐츠로 그린다(SB [홈]유형 UI 맞춤, 2026-11-25 사용자 요청).
-    // B안(2026-11-30 사용자 요청) — 구좌 전체 추천(CVM 콘텐츠 연동)은 '빈 구좌' 대신 선택 카테고리 대표로 그린 샘플 카드 + 점선 프레임 + '✦ 추천 예시' 배지로 표시(아래 wrapper에서 처리). 실제 이미지·문구·랜딩은 고객마다 추천이 채움.
+    // 구좌 전체 추천(CVM 콘텐츠 연동) = 이미지·문구·랜딩까지 추천이 고객마다 채우므로 빌더 미리보기엔 내용을 그리지 않고 '빈 구좌'로만 표시(2026-11-30 사용자 요청: 미리보기 아예 안 보여줌. B안 샘플 카드 폐기).
     const cvmContent = c.recSource === 'CVM 콘텐츠 연동' && !hidden && !replaced && !/메인홈/.test(c.name);
+    if (cvmContent) {
+      return (
+        <div key={c.id} id={`pv-${c.id}`} onClick={() => setSelCorner((m) => ({ ...m, [activeTemplate.id]: c.id }))}
+          className={cn('group flex min-h-[132px] cursor-pointer flex-col items-center justify-center gap-1.5 scroll-mt-4 rounded-[20px] border-2 border-dashed border-[#c3b4f2] bg-[#f6f3ff] px-4 py-7 text-center transition hover:border-[var(--ac)]', c.id === activeSel && 'border-[var(--ac)] ring-2 ring-[var(--ac)] ring-offset-2')}>
+          <span className="inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-bold text-[#6D28D9]"><Sparkles className="h-3 w-3" />개인화</span>
+          <p className="text-[13px] font-bold text-[var(--ink)]">추천 구좌</p>
+          <p className="text-[11px] leading-relaxed text-[var(--ink4)]">이미지·문구·랜딩까지 <b className="text-[#6D28D9]">추천이 고객마다</b> 채웁니다 · 빌더엔 내용 미표시</p>
+        </div>
+      );
+    }
     if (hidden) {
       return (
         <div key={c.id} id={`pv-${c.id}`} onClick={() => setSelCorner((m) => ({ ...m, [activeTemplate.id]: c.id }))}
@@ -3019,10 +3030,8 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
     }
     return (
       <div key={c.id} id={`pv-${c.id}`} onClick={() => setSelCorner((m) => ({ ...m, [activeTemplate.id]: c.id }))}
-        className={cn('relative cursor-pointer scroll-mt-4 rounded-[28px] ring-offset-2 transition', c.id === activeSel && 'ring-2 ring-[var(--ac)]', cvmContent && 'rounded-[30px] border border-[#d3c6f0] bg-white/70 p-1.5 pt-7')}>
+        className={cn('relative cursor-pointer scroll-mt-4 rounded-[28px] ring-offset-2 transition', c.id === activeSel && 'ring-2 ring-[var(--ac)]')}>
         {replaced && <span className="absolute right-1 top-1 z-10 rounded-[4px] bg-[#e59a2a] px-1.5 py-0.5 text-[9px] font-bold text-white">운영자 편성 대체</span>}
-        {/* B안 — 구좌 전체 추천: '추천 예시' 배지 + 점선 프레임. 실제는 고객마다 추천이 채우는 '예시 화면'임을 명확히(2026-11-30 사용자 요청). */}
-        {cvmContent && <span className="absolute left-2.5 top-1.5 z-10 inline-flex items-center gap-1 rounded-full bg-[#6D28D9] px-2 py-0.5 text-[10px] font-bold text-white shadow-sm"><Sparkles className="h-2.5 w-2.5" />추천 예시</span>}
         {/* 전부 '코드'로 렌더 — 혜택형 코너는 SB 디자인을 코드로 재현한 BenefitPreviewCard. sbImage가 없어도 레이아웃에서 디자인 파생(옛 코너도 최신 카드로, 2026-11-25 사용자 요청). 그 외 유형은 CornerBlock. */}
         {(() => {
           // 홈형 추천카드(CN-DSP-0100) — 타이틀 + 추천 카드 / 추천 카드 전용 렌더(2026-11-30 사용자 요청).
@@ -3062,7 +3071,6 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
             ? { ...c.preview, cvmFillCount: (c.preview?.cvmFillCount ?? 0) || 5, cvmFillMin: (c.preview?.cvmFillMin ?? 0) || 3 }
             : { ...c.preview, cvmFillCount: 0 }} />;
         })()}
-        {cvmContent && <p className="px-2 pb-1 pt-1.5 text-center text-[10px] leading-[14px] text-[#6D28D9]">실제 이미지·문구·랜딩은 <b>추천이 고객마다</b> 채워요 · 예시 화면</p>}
       </div>
     );
   };
