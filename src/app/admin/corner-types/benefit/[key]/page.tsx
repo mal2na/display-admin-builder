@@ -4,8 +4,9 @@ import fs from 'fs';
 import path from 'path';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Database, Lock, ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import { Database, Lock, Info } from 'lucide-react';
 import { benefitTypeByKey, cornerAttrSpec, benefitGuide, operModeOf } from '@/lib/benefit-corner-types';
+import { BannerShellPreview } from '@/components/preview/banner-shell-preview';
 import { presetDesignName } from '@/components/preview/preset-design-card';
 import { BenefitCornerPreview } from '../../benefit-corner-preview';
 import { Collapse } from './collapse';
@@ -64,17 +65,7 @@ const SPECIAL_CHIP: Record<string, string> = {
 
 function GenericTypeDetail({ sp }: { sp: (typeof SPECIAL_TYPES)[string] }) {
   const Preview = sp.kind === 'banner' ? (
-    <div className="mx-auto w-full max-w-[320px] rounded-[18px] border border-[#e3e6ea] bg-white p-4">
-      <div className="flex items-start gap-3">
-        <p className="min-w-0 flex-1 text-[15px] font-bold leading-snug text-[#8b949e]">배너 타이틀</p>
-        <div className="h-14 w-14 shrink-0 rounded-[10px] bg-gradient-to-br from-[#e7eaf1] to-[#d7dce6]" />
-      </div>
-      {sp.pager && (
-        <div className="mt-3 flex items-center gap-1.5 text-[12px] font-semibold text-[#8b949e]">
-          <ChevronLeft className="h-3 w-3" /><span className="text-[#454f59]">1</span><span>/ 10</span><ChevronRight className="h-3 w-3" />
-        </div>
-      )}
-    </div>
+    <BannerShellPreview multi={!!sp.pager} size="md" />
   ) : sp.kind === 'home' ? (
     /* 홈형 추천카드(DSP_05 CN-DSP-0100) — ① 타이틀 + 추천 카드 ② 추천 카드(무타이틀). 둘 다 추천 카드(이미지·버튼) + 추천 질의 1·2(2026-11-29 Figma). */
     <div className="mx-auto w-full max-w-[320px] rounded-[18px] border border-[#e3e6ea] bg-[#eef2fb] p-4">

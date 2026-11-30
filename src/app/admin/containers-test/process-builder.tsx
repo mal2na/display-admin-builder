@@ -17,6 +17,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { DeviceFrame, CornerBlock, BannerCard, type PreviewComponent, type PreviewCorner } from '@/components/preview/blocks';
 import { BenefitPreviewCard, benefitDesignKey } from '@/components/preview/benefit-card';
 import { RecQueryCard } from '@/components/preview/rec-query-card';
+import { BannerShellPreview } from '@/components/preview/banner-shell-preview';
 import { MainHomeOfferCard } from '@/components/preview/main-home-card';
 import { benefitTypes, canPersonalize, sbPreviewSrc } from '@/lib/benefit-corner-types';
 import { BenefitCornerPreview } from '@/app/admin/corner-types/benefit-corner-preview';
@@ -821,8 +822,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const detailStr = corner.layoutDetail ?? corner.layout ?? '';
   const isBenefitList = (corner.cornerType === '혜택·오퍼형' || corner.cornerType === '혜택형') && /세로/.test(detailStr);
   const isBenefitType = corner.cornerType === '혜택·오퍼형' || corner.cornerType === '혜택형';
-  // 채우는 방식(운영자 직접/운영자 고정+추천/전부 추천) 노출 대상 — 혜택형 + 퀵메뉴(업무 진입형 카테고리 탭). 후보 코너 유형은 혜택형만(2026-11-25 사용자 요청).
-  const showFillMode = (isBenefitType || isQuickMenu) && !forcePersonal; // 출석·룰렛(미션)은 '채우는 방식' 축이 없음 — 운영자 편성(연결할 미션) 고정(2026-11-30 사용자 A안)
+  // 채우는 방식(운영자 직접/운영자 고정+추천/전부 추천) 노출 대상 — 혜택형 + 퀵메뉴(업무 진입형 카테고리 탭) + 바코드형. 후보 코너 유형은 혜택형만(2026-11-25 사용자 요청).
+  // 바코드형도 ② 채우는 방식 카드를 노출하되 '운영자 편성'만 활성(아래 blocked), 나머지 비활성(2026-11-30 사용자 요청: 바코드는 무조건 운영자 편성).
+  const showFillMode = (isBenefitType || isQuickMenu || isBarcode) && !forcePersonal; // 출석·룰렛(미션)은 '채우는 방식' 축이 없음 — 운영자 편성(연결할 미션) 고정(2026-11-30 사용자 A안)
   // 섹션 번호(2026-11-26 사용자 요청: 채우는 방식 ② / 채우기 ③ 분리) — 채우는 방식(②)이 있으면 채우기=③·폴백=④, 없으면(프로필·CVM 등) 채우기=②·폴백=③.
   const nFillSec = showFillMode ? 3 : 2;
   const nFallback = showFillMode ? 4 : 3;
@@ -1316,8 +1318,38 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               )}
             </div>
           )}
-          {/* ── 바코드형 = 라벨·갱신 주기 정책만. 번호는 회원별 런타임 발급(미리보기엔 sample). ── */}
-          {isBarcode && (
+          {/* ── 바코드형 = 상단 이미지 + 라벨·갱신 주기 정책. 번호는 회원별 런타임 발급(미리보기엔 sample). ── */}
+          {isBarcode && (<>
+            {/* 상단 이미지 — 바코드형도 상단 이미지(배너) 세팅 영역 제공(2026-11-30 사용자 요청). 미리보기에 직접 반영(옵션 싱크는 바코드 제외라 onPreviewPatch로). */}
+            <FormBlock title="상단 이미지">
+              <FormRow label="사용 여부" req>
+                <RadioRow options={['Y', 'N'] as const} value={optOn['배너'] ? 'Y' : 'N'}
+                  onChange={(v) => { const on = v === 'Y'; setOptOn({ ...optOn, ['배너']: on }); onPreviewPatch({ bigBanner: on, bannerImageUrl: on ? (bannerImg ?? null) : null, bannerName: on ? (bannerAlt || null) : null }); }} />
+              </FormRow>
+              {optOn['배너'] && (<>
+                <FormRow label="상단 이미지" en="ImageSrc" req>
+                  <div className="flex items-start gap-3">
+                    <button type="button" onClick={openBannerPicker} title="클릭해 이미지 선택" className="grid h-14 w-20 shrink-0 place-items-center overflow-hidden rounded-[6px] border border-[var(--line3)] bg-[var(--th)] text-[var(--ink4)] hover:border-[var(--ac)] hover:text-[var(--ac)]">
+                      {bannerImg ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={bannerImg} alt="상단 이미지" className="h-full w-full object-cover" /> : <ImageIcon className="h-4 w-4" />}
+                    </button>
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button type="button" onClick={() => bannerFileRef.current?.click()} className="inline-flex h-[32px] items-center gap-1 rounded-[6px] border border-[var(--line2)] bg-white px-2.5 text-[12px] font-medium text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)]"><ImageIcon className="h-3.5 w-3.5" /> 이미지 파일 업로드</button>
+                        <button type="button" onClick={() => { setBannerSource('배너 캠페인'); setBannerImgModal(true); }} className="inline-flex h-[32px] items-center gap-1 rounded-[6px] border border-[var(--line2)] bg-white px-2.5 text-[12px] font-medium text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)]"><Search className="h-3.5 w-3.5" /> 라이브러리에서 선택</button>
+                        <input ref={bannerFileRef} type="file" accept="image/*" onChange={onBannerFile} className="hidden" />
+                      </div>
+                      {bannerFileName && <span className="min-w-0 truncate text-[12px] text-[var(--ink4)]">업로드 된 파일명 : {bannerFileName}</span>}
+                    </div>
+                  </div>
+                </FormRow>
+                <FormRow label="대체 텍스트(alt)" req>
+                  <div className="flex items-center gap-1">
+                    <button type="button" onClick={() => { const v = `${barcodeLabel || corner.name || '바코드'} 이미지`; setBannerAlt(v); onToast('대체텍스트 초안을 생성했어요'); }} className="flex h-[32px] shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] border border-[#cfd2ff] bg-[var(--ac2)] px-2 text-[11px] font-semibold text-[var(--ac)] hover:bg-[#e6e8ff]"><Sparkles className="h-3 w-3" /> AI 추천</button>
+                    <input value={bannerAlt} onChange={(e) => setBannerAlt(e.target.value)} placeholder="이미지를 설명하는 대체텍스트 (필수)" className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                  </div>
+                </FormRow>
+              </>)}
+            </FormBlock>
             <FormBlock title="코너 레이아웃" desc="바코드 유형 · 코너 타이틀 · 갱신 주기">
               {/* 바코드 유형 — 3종 택1(2026-11-26 회의): 통합(상시, 모든 제휴사 공통) · 매직(제휴사·기간 지정) · 쿠폰(다운로드·일회용). */}
               <FormRow label="바코드 유형">
@@ -1341,7 +1373,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 <p className="flex items-start gap-1 rounded-[6px] bg-[var(--th)] px-2 py-1.5 text-[11px] leading-relaxed text-[var(--ink3)]"><Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-[var(--ac)]" /> 바코드 번호는 회원 인증 기반 <b className="mx-0.5">런타임 발급</b> — 미리보기엔 sample 번호로 표시됩니다.</p>
               </div>
             </FormBlock>
-          )}
+          </>)}
           {/* ── 아이템 탭(또는 코너 속성이 없는 유형)에서만 아이템 리스트 노출 ── */}
           {!cardOnly && !isBarcode && (!(hasCornerTitle || hasButtonText || availOptions.length > 0) || fillTab === '아이템') && (
           <>
@@ -1787,18 +1819,19 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
 
       {/* ══ 홈형 추천카드(DSP_05 CN-DSP-0100) — 개인화 / 운영(수동) 전용 ②·③ (2026-11-30 사용자 스펙) ══ */}
       {isHome && (<>
-        {/* ② 채우는 방식 — 일반 코너와 동일 워딩(운영자 편성 / 구좌 전체 추천). 홈형은 2택(혼합 없음). 2026-11-30 사용자 요청: 워딩 통일. */}
+        {/* ② 채우는 방식 — 일반 코너와 '동일한' 3단 카드·워딩(2026-11-30 사용자 요청). 홈형은 '운영자 편성 + 추천'(혼합)이 없어 그 카드만 비활성 처리. */}
         <Sec n={2} title="채우는 방식" hint="콘텐츠를 누가·어떻게 채우는지 고릅니다">
-          <div className="grid grid-cols-2 gap-2 pb-1">
+          <div className="grid grid-cols-3 gap-2 pb-1">
             {([
-              { mode: '운영', sub: '운영자가 타이틀·카드·버튼·질의를 직접 설정해요' },
-              { mode: '개인화', sub: '구좌 자체를 추천에 맡겨요 — 추천 엔진이 NBA 3개를 고객마다 채워요' },
-            ] as const).map(({ mode, sub }) => {
-              const on = homeMode === mode;
+              { key: '운영', label: '운영자 편성', sub: '운영자가 노출 항목과 순서를 직접 설정해요', blocked: false },
+              { key: '혼합', label: '운영자 편성 + 추천', sub: '운영자가 일부 자리를 고정하고 나머지 자리는 추천이 고객마다 채워요', blocked: true },
+              { key: '개인화', label: '구좌 전체 추천', sub: '구좌 자체를 추천에 맡겨요 이미지·문구·랜딩까지 추천이 고객마다 채워요', blocked: false },
+            ] as const).map(({ key, label, sub, blocked }) => {
+              const on = !blocked && homeMode === key;
               return (
-                <button key={mode} type="button" onClick={() => pickHomeMode(mode)}
-                  className={cn('flex flex-col gap-1 rounded-[10px] border px-3 py-2.5 text-left transition', on ? 'border-[#6D28D9] bg-[#f6f3ff]' : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]')}>
-                  <b className="text-[13px] font-bold leading-[17px] text-[var(--ink)] [word-break:keep-all]">{mode === '운영' ? '운영자 편성' : '구좌 전체 추천'}</b>
+                <button key={key} type="button" disabled={blocked} onClick={() => { if (!blocked) pickHomeMode(key as '개인화' | '운영'); }}
+                  className={cn('flex flex-col gap-1 rounded-[10px] border px-3 py-2.5 text-left transition', on ? 'border-[#6D28D9] bg-[#f6f3ff]' : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]', blocked && 'cursor-not-allowed opacity-40')}>
+                  <b className="text-[13px] font-bold leading-[17px] text-[var(--ink)] [word-break:keep-all]">{label}</b>
                   <span className="text-[11.5px] leading-[16px] text-[var(--ink3)] [word-break:keep-all]">{sub}</span>
                 </button>
               );
@@ -1903,7 +1936,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             ] as const).map(({ method, mode, label, sub }) => {
               const on = fillMode === mode;
               // 퀵메뉴(업무진입형 카테고리 탭)는 '구좌 전체 추천'(자리째 위임) 불가(2026-11-26 사용자 요청).
-              const blocked = (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천');
+              const blocked = (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (isBarcode && mode !== '운영자 직접');
               return (
                 <button key={method} type="button" disabled={blocked} onClick={() => { if (!blocked) pickFillMode(mode); }}
                   className={cn('flex flex-col gap-1 rounded-[10px] border px-3 py-2.5 text-left transition', on ? 'border-[#6D28D9] bg-[#f6f3ff]' : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]', blocked && 'cursor-not-allowed opacity-40')}>
@@ -2802,6 +2835,8 @@ function LoadCornerModal({ corners, targetZone, onClose, onAdd, onToast, initial
     {/* 혜택형(subType)은 코너 유형 관리·빌더와 '동일한' 렌더러(BenefitCornerPreview, 전 요소 ON)로 — 불러오기/미리보기 UI 일치(2026-11-26 사용자 요청). 그 외(배너형·업무진입형)는 껍데기 가이드. */}
                     {sel.subType
                       ? <BenefitCornerPreview mid={sel.subType} layout={sel.layout ?? sel.shell} variant="detail" />
+                      : sel.cornerType === '배너형'
+                      ? <BannerShellPreview multi={/스와이프|복수/.test(`${sel.shell ?? ''} ${sel.layout ?? ''} ${sel.layoutDetail ?? ''}`)} size="md" />
                       : sel.cornerType === '홈형'
                       ? <HomeCardPreview hasTitle={(sel.layout ?? '').includes('타이틀')} />
                       : <CornerBlock corner={sel.preview} />}
