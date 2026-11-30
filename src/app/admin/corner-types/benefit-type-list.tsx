@@ -239,7 +239,7 @@ export function BenefitTypeList({ rows }: { rows: BenefitTypeRow[] }) {
                   <td className="whitespace-nowrap px-3 py-3 align-middle font-mono text-[12px] text-[#697582]">{r.typeId}</td>
                   {/* 미리보기 — 고정 높이 박스, 세로 중앙, 넘치면 숨김(행 높이 통일은 원장 열 clamp로 해결, 2026-11-26). */}
                   <td className="w-52 px-3 py-3">
-                    <div className="mx-auto flex h-[150px] w-[188px] items-center justify-center overflow-hidden rounded-[14px] bg-[#eceef5]"><TypePreview r={r} /></div>
+                    <div className="mx-auto flex h-[164px] w-[188px] items-center justify-center overflow-hidden rounded-[14px] bg-[#eceef5] py-3"><TypePreview r={r} /></div>
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 align-middle"><span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[12px] font-bold ${TOP_BADGE[r.top] ?? 'bg-[#eef0f6] text-[#697582]'}`}>{r.top}</span></td>
                   <td className={`whitespace-nowrap px-3 py-3 align-middle font-semibold ${MID_TEXT[r.mid] ?? 'text-[#454f59]'}`}>{r.mid}</td>

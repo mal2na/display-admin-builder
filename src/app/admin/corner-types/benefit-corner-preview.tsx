@@ -57,10 +57,10 @@ export function BenefitCornerPreview({ mid, layout, variant }: { mid: string; la
 
   const itemBtn = !!benefitMap(mid, layout).itemButton; // 미션형 리스트 = 아이템 우측 {Label} pill
   const card = <BenefitPreviewCard corner={corner} design={design} squareThumb={square} itemButton={itemBtn} />;
-  // 리스트(유형 목록 썸네일)는 zoom으로 축소 — 레이아웃 높이까지 줄어 '안 잘림'(2026-11-25 사용자 요청).
+  // 리스트(유형 목록 썸네일)는 zoom으로 축소 — 카드 전체가 박스 안에 위아래 여백까지 두고 들어가게(2026-11-30 사용자 요청: 위아래 딱 잘리지 않게). zoom 0.5→0.42.
   if (variant === 'list') {
     return (
-      <div className="pointer-events-none w-[300px]" style={{ zoom: 0.5 }}>{card}</div>
+      <div className="pointer-events-none w-[300px]" style={{ zoom: 0.42 }}>{card}</div>
     );
   }
   return <div className="w-full">{card}</div>;
