@@ -178,6 +178,19 @@ function cornerLayoutText(cornerType: string | null, layout: string | null, layo
   return layoutLabel(folded) || folded;
 }
 
+/** 코너 구성 리스트의 '코너 유형 관리 15종' 매핑 라벨(중분류 · 배열).
+ *  우선 저장된 typeLabel(코너 추가·createBenefit/Home이 넣음), 없으면 유형별 결정적 파생.
+ *  혜택·오퍼형 시드처럼 중분류를 특정할 수 없으면 null(기존 대분류 표시로 폴백). 2026-11-30 사용자 요청. */
+function corner15Label(c: PCorner): string | null {
+  if (c.typeLabel) return c.typeLabel;
+  const ld = `${c.layoutDetail ?? ''} ${c.layout ?? ''}`.trim();
+  if (c.cornerType === '배너형') return `배너형 · ${/스와이프|복수/.test(ld) ? '복수형' : '단수형'}`;
+  if (c.cornerType === '바코드형') return '바코드형 · 리스트형';
+  if (c.cornerType === '업무 진입형' && /카테고리|퀵|탭/.test(ld)) return '퀵메뉴형 · 가로 스크롤형';
+  if (c.cornerType === '홈형') return `홈형 · ${(c.layoutDetail ?? c.layout ?? '').trim()}`;
+  return null;
+}
+
 /** ISO 문자열 → datetime-local 입력값(YYYY-MM-DDTHH:mm, 로컬). 값 없으면 빈 문자열 */
 function toLocalInput(iso: string | null): string {
   if (!iso) return '';
@@ -2234,7 +2247,7 @@ function CornerChip({ c, no, selected, fixed, on, isPersonal, onToggleOn, onSele
   const displayName = isRecSlot ? '추천 구좌' : (c.name.startsWith(typePrefix) ? c.name.slice(typePrefix.length) : c.name);
   return (
     <div ref={setNodeRef} style={style} id={`chip-${c.id}`} onClick={onSelect}
-      className={cn('cursor-pointer rounded-[10px] border bg-white px-3.5 py-3 transition',
+      className={cn('cursor-pointer rounded-[6px] border bg-white px-2 py-2.5 transition', // SB Figma(30060-56628) 코너 칩 규격: px8 py10 · radius6(2026-11-30 사용자 요청)
         isDragging && 'z-10 opacity-80 shadow-lg',
         selected ? 'border-[var(--ac)] bg-[var(--ac2)] ring-1 ring-[var(--ac)]' : 'border-[var(--line2)] hover:border-[var(--line3)]')}>
       {/* 그립을 좌측 레일로(위로 얼라인) + 우측 콘텐츠 2행(2026-11-12 사용자 요청: 순서변경 핸들 위로). */}
@@ -2243,10 +2256,10 @@ function CornerChip({ c, no, selected, fixed, on, isPersonal, onToggleOn, onSele
           className="mt-[3px] flex shrink-0 cursor-grab touch-none items-center rounded p-0.5 text-[var(--ink4)] hover:bg-[var(--th)] active:cursor-grabbing">
           <GripVertical className="h-3.5 w-3.5" />
         </button>
-        <div className="min-w-0 flex-1">
-          {/* 상단 행 — 번호·이름·고정 여부·삭제(원형 X) */}
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          {/* 상단 행 — 번호·이름·고정 여부·삭제(원형 X). 행 간 gap 8px(SB Figma) */}
           <div className="flex items-center gap-2">
-            <span className="w-4 shrink-0 text-center text-[13px] font-semibold text-[var(--ink3)]">{no}</span>
+            <span className="w-[18px] shrink-0 text-center text-[13px] font-semibold text-[var(--ink3)]">{no}</span>
             <span className={cn('min-w-0 flex-1 truncate text-[13px] font-bold', on ? 'text-[var(--ink)]' : 'text-[var(--ink4)]')}>{displayName}</span>
             {/* 개인화 배지 — 상세 '구성 방식'에서 개인화로 지정된 코너 표시(2026-11-25). */}
             {isPersonal && <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#F2ECFB] px-1.5 py-0.5 text-[10px] font-bold text-[#6D28D9]"><Sparkles className="h-2.5 w-2.5" />개인화</span>}
@@ -2260,12 +2273,15 @@ function CornerChip({ c, no, selected, fixed, on, isPersonal, onToggleOn, onSele
               <X className="h-3 w-3" />
             </button>
           </div>
-          {/* 하단 행 — 유형 칩·레이아웃 · (우) 노출 토글 */}
-          <div className="mt-1 flex items-center gap-1.5 pl-6">
+          {/* 하단 행 — 유형 칩·매핑 라벨 · (우) 노출 토글. 배지↔라벨 gap 10px(SB Figma) */}
+          <div className="flex items-center gap-2.5 pl-6">
             {isRecSlot
               ? <span className="whitespace-nowrap text-[11px] font-medium text-[#6D28D9]">자리째 추천 위임 · 내용 미표시</span>
               : <span className={cn(cornerTypeChipClass(cornerTypeLabel(c.cornerType)), 'shrink-0')}>{cornerTypeLabel(c.cornerType)}</span>}
-            {layoutText && <span className="whitespace-nowrap text-[11px] text-[var(--ink4)]">{layoutText}</span>}
+            {/* 코너 유형 관리 15종 매핑 이름(제휴사형 · 리스트형 등) — 있으면 표시, 없으면 기존 배열 텍스트(2026-11-30 사용자 요청: 코너 구성↔코너유형관리 매핑). */}
+            {(() => { const m15 = !isRecSlot ? corner15Label(c) : null; return m15
+              ? <span className="truncate text-[11px] font-medium text-[var(--ink3)]">{m15}</span>
+              : (layoutText && <span className="whitespace-nowrap text-[11px] text-[var(--ink4)]">{layoutText}</span>); })()}
             <span className="min-w-0 flex-1" />
             {/* 노출 on/off 토글 */}
             <button type="button" onClick={(e) => { e.stopPropagation(); onToggleOn(); }} title={on ? '노출 켜짐' : '노출 꺼짐'}
