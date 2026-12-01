@@ -365,11 +365,12 @@ function RadioRow<T extends string>({ options, value, onChange }: { options: rea
 }
 
 // 상단 이미지 드롭존 — 점선 테두리 + 가운데 '+'(클릭=로컬에서 불러오기). 이미지가 있으면 채워서 노출(SB Figma 30027-55149, 2026-11-30).
-function ImageDropzone({ img, onPick, onClear }: { img?: string; onPick: () => void; onClear?: () => void }) {
+// square=정사각 업로드 칸(SB 메인형 카드 560×560 등 1:1 이미지 — 148px 고정, BO-AX Image Upload Narrow). 미지정은 와이드(배너·상단 이미지형 750×560).
+function ImageDropzone({ img, onPick, onClear, square }: { img?: string; onPick: () => void; onClear?: () => void; square?: boolean }) {
   return (
-    <div className="relative h-[172px] w-full max-w-[340px]">
+    <div className={cn('relative', square ? 'h-[148px] w-[148px]' : 'h-[172px] w-full max-w-[340px]')}>
       <button type="button" onClick={onPick} title="클릭해 로컬에서 이미지 불러오기"
-        className="group grid h-full w-full place-items-center overflow-hidden rounded-[8px] border border-dashed border-[var(--line3)] bg-white text-[var(--ink4)] transition hover:border-[var(--ac)] hover:bg-[var(--th)]">
+        className="group grid h-full w-full place-items-center overflow-hidden rounded-[6px] border border-dashed border-[var(--line3)] bg-white text-[var(--ink4)] transition hover:border-[var(--ac)] hover:bg-[var(--th)]">
         {img
           ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={img} alt="상단 이미지 미리보기" className="h-full w-full object-cover" />
           : <Plus className="h-7 w-7 text-[var(--ink4)] transition group-hover:text-[var(--ac)]" />}
@@ -1884,12 +1885,12 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 {/* 이미지 — 폴백 카드 이미지. 공통 이미지 등록 UI(ImageDropzone, 점선 드롭존 + '+' 로컬 불러오기 + alt). 미등록이면 원장 홈 기본 이미지로 노출(2026-11-30 사용자 요청). */}
                 <FormRow label="이미지" en="ImageSrc">
                   <div className="flex flex-col gap-2">
-                    <ImageDropzone img={bannerImg} onPick={() => bannerFileRef.current?.click()} onClear={bannerImg ? () => { setBannerImg(''); setBannerFileName(''); } : undefined} />
+                    <ImageDropzone square img={bannerImg} onPick={() => bannerFileRef.current?.click()} onClear={bannerImg ? () => { setBannerImg(''); setBannerFileName(''); } : undefined} />
                     <input ref={bannerFileRef} type="file" accept="image/*" onChange={onBannerFile} className="hidden" />
-                    <input value={bannerAlt} onChange={(e) => setBannerAlt(e.target.value)} placeholder="대체 텍스트를 입력하세요" className="h-[38px] w-full max-w-[340px] rounded-[6px] border border-[var(--line2)] bg-white px-3 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
-                    <div className="text-[12px] leading-[18px] text-[var(--ink4)]">
-                      <p>권장 규격 : 750 × 560 px</p>
-                      <p>권장 형식 : JPG, JPEG, PNG, GIF, BMP Format</p>
+                    <input value={bannerAlt} onChange={(e) => setBannerAlt(e.target.value)} placeholder="대체 텍스트를 입력하세요" className="h-[28px] w-[200px] rounded-[6px] border border-[var(--line2)] bg-white px-3 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                    <div className="text-[12px] leading-[16px] text-[var(--ink4)]">
+                      <p>권장 규격 : 560 × 560 px</p>
+                      <p>권장 형식 : JPG, JPEG, PNG, GIF, BMP</p>
                     </div>
                     <p className="text-[11px] text-[var(--ink4)]">미등록 시 원장(EPC) 홈 기본 이미지로 노출됩니다.</p>
                   </div>
