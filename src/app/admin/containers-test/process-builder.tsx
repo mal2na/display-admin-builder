@@ -184,12 +184,12 @@ function cornerLayoutText(cornerType: string | null, layout: string | null, layo
 }
 
 /** 코너의 '코너 유형 관리 15종' 중분류·배열 분리.
- *  배너형·홈형은 중분류 없음('–'). 혜택형(혜택·오퍼형)은 저장된 typeLabel(제휴사형 · 리스트형)에서 분리.
+ *  배너형=중분류 '배너형', 홈형(메인형)=중분류 '추천형'(SB 29226). 혜택형(혜택·오퍼형)은 저장된 typeLabel(제휴사형 · 리스트형)에서 분리.
  *  매핑 불가(상품형 등)면 null. 2026-11-30 사용자 요청. */
 function corner15Parts(c: PCorner): { mid: string; layout: string } | null {
   const ld = `${c.layoutDetail ?? ''} ${c.layout ?? ''}`.trim();
   // 대분류=중분류 중복 유형 — 중분류 '–', 배열만(코너 유형 관리와 동일).
-  if (c.cornerType === '배너형') return { mid: '–', layout: /스와이프|복수/.test(ld) ? '복수형' : '단수형' };
+  if (c.cornerType === '배너형') return { mid: '배너형', layout: /스와이프|복수/.test(ld) ? '복수형' : '단수형' };
   if (c.cornerType === '홈형') { const l = (c.layoutDetail ?? c.layout ?? '').trim(); return { mid: '추천형', layout: l.includes('타이틀') ? '타이틀 + 추천 카드' : '추천 카드' }; }
   if (c.cornerType === '바코드형') return { mid: '바코드형', layout: '리스트형' };
   if (c.cornerType === '업무 진입형' && /카테고리|퀵|탭/.test(ld)) return { mid: '퀵메뉴형', layout: '가로 스크롤형' };
