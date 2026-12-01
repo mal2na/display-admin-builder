@@ -85,15 +85,15 @@ const SPECIAL_TYPES: Record<string, { typeId: string; top: string; mid: string; 
   'banner-multi': { typeId: 'CYB002', top: '배너형', mid: '–', layout: '복수형', oper: '개인화/수동', source: '배너 캠페인 관리', desc: '여러 배너(최대 10개)를 스와이프로 노출합니다(하단 1/N). 노출 순서 = 등록 순서대로 또는 개인화 순서(2026-11-26 회의: 동일 순번 추천은 폐기). 비로그인은 등록 순서.', pager: true, kind: 'banner', attrNote: '배너 소재(이미지·문구·랜딩)는 배너 캠페인 관리에서 등록하세요.\n코너 유형을 선택하고 노출 여부는 전시화면 관리(빌더)에서 선택합니다.' },
   'tab-swipe': { typeId: 'CYW001', top: '업무 진입형', mid: '퀵메뉴형', layout: '가로 스크롤형', oper: '개인화/수동', source: '메뉴 관리', desc: '상단 진입 퀵메뉴. 아이콘+라벨 칩을 가로 스크롤로 노출합니다. 운영자 최대 12개 등록, 2번째 고정 + 개인화(Max 5) + 후순위 교체(2026-11-26 회의).', kind: 'tab',
     cardAttr: [{ label: '아이콘', value: '필수', req: true }, { label: '라벨', value: '필수', req: true }] },
-  'home-title-card': { typeId: 'CYM001', top: '홈형', mid: '–', layout: '타이틀 + 추천 카드', oper: '개인화', source: '어드민 · CVM Next Best Action + 추천 질의어 풀', desc: '메인 홈 상단(DSP_05 추천카드). 타이틀 + 추천 카드(이미지·버튼) + 추천 질의 1·2. CVM Next Best Action 3개(타이틀+추천카드 / 추천질의1 / 추천질의2)를 세트로 받아 노출. 타이틀·버튼·질의어는 운영 수동 입력도 가능.', kind: 'home', big: true,
+  'home-title-card': { typeId: 'CYM001', top: '메인형', mid: '추천형', layout: '타이틀 + 추천카드형', oper: '개인화/수동', source: '어드민 · CVM Next Best Action + 추천 질의어 풀', desc: '메인 홈 상단(DSP_05 추천카드). 타이틀 + 추천 카드(이미지·버튼) + 추천 질의 1·2. CVM Next Best Action 3개(타이틀+추천카드 / 추천질의1 / 추천질의2)를 세트로 받아 노출. 타이틀·버튼·질의어는 운영 수동 입력도 가능.', kind: 'home', big: true,
     cardAttr: [{ label: '코너 타이틀', value: '옵션 (기본 ON)' }, { label: '카드내 타이틀', value: '필수', req: true }, { label: '이미지', value: '필수', req: true }, { label: '액션 버튼(CTA)', value: '필수', req: true }, { label: '추천어', value: '필수', req: true }] },
-  'home-card': { typeId: 'CYM002', top: '홈형', mid: '–', layout: '추천 카드', oper: '개인화', source: '어드민 · CVM Next Best Action + 추천 질의어 풀', desc: '메인 홈 상단(DSP_05 추천카드). 타이틀 없이 추천 카드(카드 내 타이틀·이미지·버튼) + 추천 질의 1·2. 타이틀 미입력 시 이 케이스로 노출.', kind: 'home',
+  'home-card': { typeId: 'CYM002', top: '메인형', mid: '추천형', layout: '추천카드형', oper: '개인화/수동', source: '어드민 · CVM Next Best Action + 추천 질의어 풀', desc: '메인 홈 상단(DSP_05 추천카드). 타이틀 없이 추천 카드(카드 내 타이틀·이미지·버튼) + 추천 질의 1·2. 타이틀 미입력 시 이 케이스로 노출.', kind: 'home',
     cardAttr: [{ label: '코너 타이틀', value: '옵션 (기본 OFF)' }, { label: '카드내 타이틀', value: '필수', req: true }, { label: '이미지', value: '필수', req: true }, { label: '액션 버튼(CTA)', value: '필수', req: true }, { label: '추천어', value: '필수', req: true }] },
 };
 
 // 코너 유형(top) → 칩 톤(코너 유형 리스트 TOP_TONE과 동일).
 const SPECIAL_CHIP: Record<string, string> = {
-  '배너형': 'bg-[#E6F0FF] text-[#2E6FF2]', '업무 진입형': 'bg-[#EAF7F0] text-[#0B8A75]', '홈형': 'bg-[#F2ECFB] text-[#6D28D9]',
+  '배너형': 'bg-[#E6F0FF] text-[#2E6FF2]', '업무 진입형': 'bg-[#EAF7F0] text-[#0B8A75]', '메인형': 'bg-[#F2ECFB] text-[#6D28D9]',
 };
 
 function GenericTypeDetail({ sp }: { sp: (typeof SPECIAL_TYPES)[string] }) {

@@ -27,12 +27,12 @@ export type BenefitTypeRow = {
 };
 
 // 코너 유형(필터1) 순서·배지 색.
-const TOP_ORDER = ['혜택형', '배너형', '업무 진입형', '홈형'];
+const TOP_ORDER = ['혜택형', '배너형', '업무 진입형', '메인형'];
 const TOP_BADGE: Record<string, string> = {
   '혜택형': 'bg-[#FFE4EC] text-[#D6336C]',
   '배너형': 'bg-[#E6F0FF] text-[#2E6FF2]',
   '업무 진입형': 'bg-[#EAF7F0] text-[#0B8A75]',
-  '홈형': 'bg-[#F2ECFB] text-[#6D28D9]',
+  '메인형': 'bg-[#F2ECFB] text-[#6D28D9]',
 };
 // 2026-11-24 SB DSP_03 최종 순서: 제휴사 → 이벤트 → 미션 → 혜택프로그램 → 이용지원. (+배너형·탭형)
 const MID_ORDER = ['제휴사형', '이벤트형', '미션형', '혜택프로그램형', '이용지원형', '바코드형', '배너형', '퀵메뉴형', '추천형'];
@@ -90,7 +90,7 @@ function TypePreview({ r }: { r: BenefitTypeRow }) {
   if (r.top === '혜택형') return <BenefitCornerPreview mid={r.mid} layout={r.layout} typeId={r.typeId} name={r.name} variant="list" image={r.repImg} />;
   if (r.top === '배너형') return <BannerTypePreview pager={r.layout === '복수형'} />;
   if (r.top === '업무 진입형') return <QuickMenuTypePreview />;
-  if (r.top === '홈형') return <HomeTypePreview hasTitle={r.layout.includes('타이틀')} />;
+  if (r.top === '메인형') return <HomeTypePreview hasTitle={r.layout.includes('타이틀')} />;
   return <div className="grid h-[120px] w-[150px] place-items-center rounded-[10px] border border-dashed border-[#c4c9cf] bg-white text-[11px] text-[#8b949e]">{r.layout}</div>;
 }
 
