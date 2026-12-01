@@ -2811,25 +2811,28 @@ function HomeCardPreview({ hasTitle, home }: { hasTitle: boolean; home?: Preview
   const q1 = v(home?.q1, manual ? '추천 질의 1' : '{추천 질의 1}');
   const q2 = v(home?.q2, manual ? '추천 질의 2' : '{추천 질의 2}');
   return (
-    <section className="rounded-[20px] bg-[#eef2fb] p-4">
-      {/* 미리보기 딜레마 해결(2026-11-30 회의 A안·1안): 홈 카드가 보이는 건 '추천 결과'가 아니라 '운영자 폴백/껍데기'임을 배너로 명시 — 로그인 고객은 추천 엔진이 채움. */}
-      <div className="mb-2.5 flex items-center gap-1 rounded-[10px] bg-[#efeaff] px-2.5 py-1.5 text-[10.5px] font-semibold leading-[14px] text-[#6D28D9]">
+    <section className="space-y-3">
+      {/* 미리보기 딜레마 해결(회의 A안·1안): 보이는 건 추천 결과가 아니라 운영자 폴백/껍데기임을 명시 — 로그인 고객은 추천 엔진이 채움. */}
+      <div className="flex items-center gap-1 rounded-[10px] bg-[#efeaff] px-2.5 py-1.5 text-[10.5px] font-semibold leading-[14px] text-[#6D28D9]">
         <Sparkles className="h-3 w-3 shrink-0" />
         <span>로그인 시 추천 엔진이 채웁니다{manual ? ' · 아래는 폴백(비로그인·공백 시) 미리보기' : ''}</span>
       </div>
-      {showTop && <p className="mb-2.5 text-[16px] font-bold leading-[22px] text-[#1a1a1a] [word-break:keep-all]">{top}</p>}
-      <div className="flex items-center gap-3 rounded-[16px] bg-gradient-to-br from-[#e7eefc] to-[#dbe6fb] p-3.5">
+      {/* 상단 타이틀(타이틀 유형만) — FO 그대로 큰 제목(SB node 30470). */}
+      {showTop && <p className="px-0.5 text-[20px] font-bold leading-[28px] text-[#1a1a1a] [word-break:keep-all]">{top}</p>}
+      {/* 추천 카드 — 라벤더 카드: 좌(제목 + 버튼 알약) / 우(이미지). 타이틀 없는 유형은 제목을 더 크게(SB node 30130). */}
+      <div className="flex items-center gap-3 rounded-[20px] bg-gradient-to-br from-[#eef1fc] to-[#ece7f8] p-5">
         <div className="min-w-0 flex-1">
-          <p className={cn('line-clamp-3 text-[12px] font-medium leading-[17px] [word-break:keep-all]', card.muted ? 'text-[#9aa6c4]' : 'text-[#1a1a1a]')}>{card.t}</p>
-          <span className={cn('mt-2 inline-block rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold', btn.muted ? 'text-[#9aa6c4]' : 'text-[#4b59ff]')}>{btn.t}</span>
+          <p className={cn('[word-break:keep-all] font-bold', showTop ? 'text-[15px] leading-[21px]' : 'text-[18px] leading-[26px]', card.muted ? 'text-[#9aa6c4]' : 'text-[#1a1a1a]')}>{card.t}</p>
+          <span className={cn('mt-3 inline-block rounded-full border bg-white px-4 py-2 text-[12px] font-bold', btn.muted ? 'border-[#e3e6ef] text-[#9aa6c4]' : 'border-[#d2c7f0] text-[#5b4bd6]')}>{btn.t}</span>
         </div>
         {showImage && (home?.imageUrl
-          ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={home.imageUrl} alt="홈 카드 이미지" className="h-14 w-14 shrink-0 rounded-[12px] object-cover" />
-          : <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-[#cdd9f4] to-[#b6c6ec] text-[9px] font-semibold text-[#7c8bbf]">IMG</div>)}
+          ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={home.imageUrl} alt="홈 카드 이미지" className="h-[76px] w-[76px] shrink-0 rounded-[16px] object-cover" />
+          : <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-[16px] bg-gradient-to-br from-[#cdd9f4] to-[#b6c6ec] text-[10px] font-semibold text-[#7c8bbf]">IMG</div>)}
       </div>
-      <div className="mt-2 space-y-1.5">
+      {/* 추천 질의 — 전체폭 흰 알약(좌측 정렬). */}
+      <div className="space-y-2">
         {[q1, q2].map((qq, i) => (
-          <div key={i} className={cn('rounded-full bg-white px-3 py-2 text-[12px] font-medium shadow-sm', qq.muted ? 'text-[#9aa6c4]' : 'text-[#454f59]')}>{qq.t}</div>
+          <div key={i} className={cn('rounded-full bg-white px-4 py-3 text-[13px] font-medium shadow-sm', qq.muted ? 'text-[#9aa6c4]' : 'text-[#454f59]')}>{qq.t}</div>
         ))}
       </div>
     </section>
