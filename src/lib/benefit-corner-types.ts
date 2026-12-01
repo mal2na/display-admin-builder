@@ -245,6 +245,21 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
     return listV2Spec(header, mid === '미션형');
   }
 
+  // ── 미션형 출석체크형 — SB PG538 v2(node 29527-70250). 추천 헤더·카테고리 탭·디바이더·추가 인포 없음.
+  //   카드: 상단 이미지(단독) / 코너 타이틀·랜딩 링크 버튼 / 하단 CTA(단독). 컴포넌트: 출석체크 콘텐츠·컴포넌트 내용.
+  if (isAttendance) {
+    return {
+      card: [
+        [{ label: '상단 이미지', value: OPT_OFF }],
+        [{ label: '코너 타이틀', value: REQ_V, req: true }, { label: '랜딩 링크 버튼', value: OPT_ON }],
+        [{ label: '하단 CTA', value: OPT_OFF }],
+      ],
+      component: [
+        [{ label: '출석체크 콘텐츠', value: REQ_V, req: true }, { label: '컴포넌트 내용', value: REQ_V, req: true }],
+      ],
+    };
+  }
+
   // ── 바코드형(독립 중분류) — 전용 shape(SB ✅Release CYH008):
   //   카드 = 상단 이미지 · 코너 타이틀(필수) · 코너 랜딩 링크 버튼(기본 OFF) · 액션 버튼(CTA). 추천 헤더 없음.
   //   컴포넌트 = 컴포넌트 내용(필수) + 바코드(필수). 카테고리 탭·추가 인포 없음.

@@ -31,7 +31,7 @@ const CELL_V = 'flex min-w-0 items-center px-4 py-2.5 text-[#1a1a1a]';
 // 4열(라벨|값|라벨|값) — 짧은 필드 2개를 한 행에. 세로 보더 없음.
 function Row2({ l1, v1, l2, v2 }: { l1: string; v1: React.ReactNode; l2: string; v2: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[140px_minmax(0,1fr)_140px_minmax(0,1fr)] items-stretch border-b border-[#dce0e5] text-[14px]">
+    <div className="grid min-h-[60px] grid-cols-[140px_minmax(0,1fr)_140px_minmax(0,1fr)] items-stretch border-b border-[#dce0e5] text-[14px]">
       <div className={CELL_L}>{l1}</div>
       <div className={CELL_V}>{v1}</div>
       <div className={CELL_L}>{l2}</div>
@@ -42,7 +42,7 @@ function Row2({ l1, v1, l2, v2 }: { l1: string; v1: React.ReactNode; l2: string;
 // 2열(라벨|값) — 긴 필드 전체 폭. 세로 보더 없음.
 function RowFull({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[140px_minmax(0,1fr)] items-stretch border-b border-[#dce0e5] text-[14px]">
+    <div className="grid min-h-[60px] grid-cols-[140px_minmax(0,1fr)] items-stretch border-b border-[#dce0e5] text-[14px]">
       <div className={`${CELL_L} items-start`}>{label}</div>
       <div className={`${CELL_V} items-start`}>{children}</div>
     </div>
@@ -71,7 +71,7 @@ function AttrTable({ title, rows }: { title: string; rows: SpecRow[][] }) {
                 <Label r={pair[1]} />
                 <div className="flex min-w-0 items-center px-4 py-3 text-[14px] text-[#1a1a1a]">{pair[1].value}</div>
               </>
-            ) : (<><div className="bg-[#f8f9fb]" /><div /></>)}
+            ) : (<><div /><div /></>)}
           </div>
         ))}
       </div>
