@@ -187,7 +187,7 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
 
   // ── 출석체크형: 요일 체크 7칸 + 보상 행
   if (design === 'attendance') {
-    const checks = [true, false, true, true, true, false, false];
+    const checks = [true, true, true, true, true, false, false]; // SB 29527-70301 — 앞 5칸 연속 체크
     const reward = itemsOf(corner.components, '{미션 내용}', '{미션 내용}', 1)[0];
     return (
       <section className={CARD}>
@@ -204,7 +204,7 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
           </div>
           <div className="border-t border-[#00268c14] pt-4">
             <div className="flex items-center gap-3.5">
-              <Thumb image={reward.image} big square />
+              <Thumb image={reward.image} big />
               <div className="min-w-0 flex-1"><p className="text-[15px] font-semibold leading-[22px] tracking-[-0.4px] text-[#060c1f]">{reward.title}</p><p className="mt-0.5 text-[12px] font-medium tracking-[-0.4px] text-[#6c7691]">{reward.sub}</p></div>
               <span className="shrink-0 rounded-full bg-[#273b9d0d] px-2.5 py-1.5 text-[11px] font-semibold tracking-[-0.4px] text-[#6c7691]">{'{Button}'}</span>
             </div>

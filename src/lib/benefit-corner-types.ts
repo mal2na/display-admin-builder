@@ -263,6 +263,20 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
     };
   }
 
+  // ── 미션형 룰렛형 — SB ✅Release 29527-70619. 랜딩 링크 버튼·추천 맥락 헤더·추가 인포메이션·카테고리 탭 없음. 하단 CTA = 필수(2026-12-01 사용자).
+  //   카드: 상단 이미지(단독) / 코너 타이틀·하단 CTA(둘 다 필수). 컴포넌트: 컴포넌트 내용(필수).
+  if (isRoulette) {
+    return {
+      card: [
+        [{ label: '상단 이미지', value: OPT_OFF }],
+        [{ label: '코너 타이틀', value: REQ_V, req: true }, { label: '하단 CTA', value: REQ_V, req: true }],
+      ],
+      component: [
+        [{ label: '컴포넌트 내용', value: REQ_V, req: true }],
+      ],
+    };
+  }
+
   // ── 바코드형(독립 중분류) — 전용 shape(SB ✅Release CYH008):
   //   카드 = 상단 이미지 · 코너 타이틀(필수) · 코너 랜딩 링크 버튼(기본 OFF) · 액션 버튼(CTA). 추천 헤더 없음.
   //   컴포넌트 = 컴포넌트 내용(필수) + 바코드(필수). 카테고리 탭·추가 인포 없음.

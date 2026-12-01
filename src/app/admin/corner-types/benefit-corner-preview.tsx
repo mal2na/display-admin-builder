@@ -35,8 +35,8 @@ export function BenefitCornerPreview({ mid, layout, variant }: { mid: string; la
   const square = mid === '이벤트형' || mid === '이용지원형';
   // 추천 맥락 헤더 — 제휴사·이벤트·혜택프로그램만. 미션형(리스트·출석체크·룰렛)은 전부 헤더 없음(SB 29527-71712 업데이트, 2026-12-01 사용자).
   const hasCtx = CONTEXT_MIDS.has(mid);
-  // 코너 랜딩 링크 버튼(타이틀 옆) — 바코드·출석체크 제외(출석체크형은 랜딩 링크 버튼 없음, SB 29527-70301).
-  const hasSubCta = hasLandingLink(mid) && design !== 'barcode' && design !== 'attendance';
+  // 코너 랜딩 링크 버튼(타이틀 옆) — 바코드·출석체크·룰렛 제외(SB 29527-70301·70619: 미션 출석체크/룰렛은 랜딩 링크 버튼 없음).
+  const hasSubCta = hasLandingLink(mid) && design !== 'barcode' && design !== 'attendance' && design !== 'roulette';
   // 타이틀 플레이스홀더를 중분류에 맞게(제휴사/이벤트/미션/혜택 프로그램/이용 지원).
   const tWord = ({ 제휴사형: '제휴사', 이벤트형: '이벤트', 미션형: '미션', 혜택프로그램형: '혜택 프로그램', 이용지원형: '이용 지원', 바코드형: '바코드' } as Record<string, string>)[mid] ?? mid.replace('형', '');
 
@@ -50,12 +50,12 @@ export function BenefitCornerPreview({ mid, layout, variant }: { mid: string; la
   const items = [0, 1].map((i) => comp(`it${i}`, '상품형', [atom(`t${i}`, itemPh), atom(`s${i}`, itemPh)]));
   const corner: PreviewCorner = {
     id: 'preview', name: '미리보기', cornerType: '혜택형', title: null, maxItems: null,
-    // 타이틀 플레이스홀더 — 한 줄({제휴사 타이틀})로 변경(SB 30510-275044, 2026-12-01 사용자). 서브CTA = {랜딩 링크 버튼}.
-    mainTitle: `{${tWord} 타이틀}`, subTitle: hasSubCta ? '{랜딩 링크 버튼}' : null,
+    // 타이틀 플레이스홀더 — 중분류명 그대로(형 포함) {제휴사형 타이틀}·{미션형 타이틀} 등(SB 30510-276408, 2026-12-01 사용자: 카드 타이틀 전부 형 붙임). 아이템 내용은 형 없음(iWord). 서브CTA = {랜딩 링크 버튼}.
+    mainTitle: `{${mid} 타이틀}`, subTitle: hasSubCta ? '{랜딩 링크 버튼}' : null,
     components: [...(showChips ? [chips] : []), ...items],
     bigBanner: false, // 상단 이미지 기본 OFF(N) — 상세·리스트 썸네일·코너 추가 모달 공통(2026-11-30 사용자 요청: 모든 코너 상단 이미지 디폴트 N). Y로 켜면 노출.
     contextHeader: hasCtx,
-    information: design !== 'attendance', // 출석체크형은 추가 인포메이션 없음(SB 29527-70301)
+    information: design !== 'attendance' && design !== 'roulette', // 출석체크·룰렛형은 추가 인포메이션 없음(SB 29527-70301·70619)
     moreButtonUse: design !== 'barcode',
   };
 
