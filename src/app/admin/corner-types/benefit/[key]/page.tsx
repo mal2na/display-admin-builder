@@ -238,7 +238,7 @@ export default function BenefitCornerTypeDetailPage({ params }: { params: { key:
               {/* SB Figma(node 29305-82718) 필드·워딩 — 코너 구분/배열·레이아웃/사용여부/운영규칙/노출규격/DB원장 정보/등록일. 값은 plain 텍스트(2026-11-26 사용자 요청). */}
               <Row2
                 l1="코너 유형 ID" v1={<span className="font-mono text-[13px] text-[#454f59]">{t.typeId}</span>}
-                l2="코너 유형" v2={<span className={`${CHIP} bg-[#EAF7F0] text-[#0B8A75]`}>혜택형</span>} />
+                l2="코너 유형" v2={<span className={`${CHIP} bg-[#C8F6E1] text-[#038E52]`}>혜택형</span>} />
               <Row2
                 l1="코너 구분" v1={<span className="text-[#454f59]">{t.mid}</span>}
                 l2="배열·레이아웃" v2={<span className="text-[#454f59]">{t.layout}</span>} />

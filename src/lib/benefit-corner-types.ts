@@ -218,7 +218,7 @@ function listV2Spec(headerLabel: string, listButton = false): CornerAttrSpec {
       [{ label: '하단 CTA', value: OPT_OFF }],
       [
         { label: headerLabel, value: `${OPT_OFF}, 개인화 운영일때만 노출` },
-        { label: '추가 인포메이션', value: `${OPT_OFF}, 운영에 필수적으로 추가 필요한 내용 있을시 사용` },
+        { label: '추가 인포메이션', value: `${OPT_OFF}, 운영 시 필요한 내용 있을경우 사용` },
       ],
     ],
     component,
@@ -242,7 +242,8 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
   //   헤더 라벨: 제휴사=추천 안내 문구 / 이벤트·미션=추천 맥락 헤더. 미션 리스트는 컴포넌트에 '리스트 버튼'(옵션 ON) 추가, 하단 CTA 택1 조건 제거(SB v2).
   //   값 문구는 제휴사 기준으로 통일(SB 이벤트/미션 프레임의 '옵션,' 약식은 드리프트로 판단).
   if (layout === '리스트형' && (mid === '제휴사형' || mid === '이벤트형' || mid === '미션형')) {
-    const header = mid === '제휴사형' ? '추천 안내 문구' : '추천 맥락 헤더';
+    // 제휴사형도 '추천 맥락 헤더'로 통일(SB ✅Release 29527-68008·67592, 2026-12-01 사용자 변경) — 제휴사·이벤트·미션 리스트 모두 추천 맥락 헤더.
+    const header = '추천 맥락 헤더';
     return listV2Spec(header, mid === '미션형');
   }
 

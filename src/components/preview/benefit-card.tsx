@@ -94,7 +94,7 @@ function InfoRow({ text }: { text: string }) {
   return (
     <div className="flex items-center gap-1.5 text-[12px] font-medium leading-[18px] tracking-[-0.4px] text-[#4b59ff]">
       <Info className="h-4 w-4 shrink-0 fill-[#4b59ff] text-white" />
-      <span className="truncate">{text || '{Information 성격 디스크립션}'}</span>
+      <span className="truncate">{text || '{추가 인포메이션}'}</span>
     </div>
   );
 }
@@ -103,7 +103,7 @@ function InfoRow({ text }: { text: string }) {
 function ActionButton({ label }: { label: string }) {
   return (
     <div className="flex h-[32px] w-full items-center justify-center rounded-[10px] border border-[#0b2c802e] px-4 text-center text-[13px] font-semibold tracking-[-0.4px] text-[#060c1f]">
-      {clean(label) || '{Label}'}
+      {clean(label) || '{하단 CTA}'}
     </div>
   );
 }

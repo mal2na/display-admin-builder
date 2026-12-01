@@ -29,7 +29,7 @@ export type BenefitTypeRow = {
 // 코너 유형(필터1) 순서·배지 색.
 const TOP_ORDER = ['혜택형', '배너형', '업무 진입형', '메인형'];
 const TOP_BADGE: Record<string, string> = {
-  '혜택형': 'bg-[#FFE4EC] text-[#D6336C]',
+  '혜택형': 'bg-[#C8F6E1] text-[#038E52]',
   '배너형': 'bg-[#E6F0FF] text-[#2E6FF2]',
   '업무 진입형': 'bg-[#EAF7F0] text-[#0B8A75]',
   '메인형': 'bg-[#F2ECFB] text-[#6D28D9]',
