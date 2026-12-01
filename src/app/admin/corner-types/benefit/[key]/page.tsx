@@ -65,13 +65,14 @@ function AttrTable({ title, rows }: { title: string; rows: SpecRow[][] }) {
         {pairs.map((pair, i) => (
           <div key={i} className="grid min-h-[60px] grid-cols-[160px_minmax(0,1fr)_160px_minmax(0,1fr)] items-stretch border-b border-[#dce0e5]">
             <Label r={pair[0]} />
-            <div className="flex min-w-0 items-center px-4 py-3 text-[14px] text-[#1a1a1a]">{pair[0].value}</div>
-            {pair[1] ? (
+            {/* 짝(둘째 셀)이 없으면 값이 나머지 칸을 꽉 채우고 빈 라벨 칸은 만들지 않는다(2026-12-01 사용자 요청: 라벨 없는 칸 색칠·여백 제거). */}
+            <div className={`flex min-w-0 items-center px-4 py-3 text-[14px] text-[#1a1a1a]${pair[1] ? '' : ' col-span-3'}`}>{pair[0].value}</div>
+            {pair[1] && (
               <>
                 <Label r={pair[1]} />
                 <div className="flex min-w-0 items-center px-4 py-3 text-[14px] text-[#1a1a1a]">{pair[1].value}</div>
               </>
-            ) : (<><div /><div /></>)}
+            )}
           </div>
         ))}
       </div>
