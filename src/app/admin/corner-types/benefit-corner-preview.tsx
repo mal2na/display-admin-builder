@@ -44,7 +44,7 @@ export function BenefitCornerPreview({ mid, layout, variant }: { mid: string; la
   const iWord = ({ 제휴사형: '제휴사', 이벤트형: '이벤트', 미션형: '미션', 혜택프로그램형: '혜택 프로그램', 이용지원형: '이용 지원', 바코드형: '제휴사' } as Record<string, string>)[mid] ?? tWord;
   const chips = comp('chip', '선택형', ['{Label}', '{Label}', '{Label}', '{Label}', '{Label}'].map((c, i) => atom(`c${i}`, c)));
   // 카테고리 탭 = 옵션(기본 OFF) → 미리보기 기본 노출 X. 제휴사·이벤트·미션·혜택프로그램형은 기본 OFF로(2026-12-01 사용자: Y로 켜야 노출). 그 외는 기존대로.
-  const showChips = !(mid === '제휴사형' || mid === '이벤트형' || mid === '미션형' || mid === '혜택프로그램형');
+  const showChips = !(mid === '제휴사형' || mid === '이벤트형' || mid === '미션형' || mid === '혜택프로그램형' || mid === '이용지원형');
   // 아이템 플레이스홀더 — 리스트: {혜택 내용}·{미션 내용} 등(SB 29527-69980). title·sub 두 아톰.
   const itemPh = mid === '혜택프로그램형' ? '{혜택 내용}' : `{${iWord} 내용}`;
   // 혜택프로그램 캐러셀은 카드 디자인이 {카테고리}/{혜택명}/99%/{Label}이라 generic 아이템을 주입하지 않고 캐러셀 렌더 폴백을 쓴다(SB 29527-70899).

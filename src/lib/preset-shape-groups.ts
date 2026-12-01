@@ -66,14 +66,14 @@ export const PRESET_SHAPE_GROUPS: PresetShapeGroup[] = [
     key: 'support-list',
     label: '혜택형 > 이용지원형 > 리스트형',
     note: '이용지원형 · 리스트형 (6개)',
-    source: '직접 입력(운영) · 앱 내 링크 (API 아님)',
+    source: '[TBD] 운영상 홈/전시에 노출 필요한 지원 콘텐츠',
     presetIds: ['CN-DSP-0063', 'CN-DSP-0064', 'CN-DSP-0065', 'CN-DSP-0066', 'CN-DSP-0067', 'CN-DSP-0068'],
   },
   {
     key: 'support-carousel',
     label: '혜택형 > 이용지원형 > 캐러셀형',
     note: '이용지원형 · 캐러셀형 (SB 프리셋 대기)',
-    source: '직접 입력(운영) · 앱 내 링크 (API 아님)',
+    source: '[TBD] 운영상 홈/전시에 노출 필요한 지원 콘텐츠',
     presetIds: [],
   },
   {
