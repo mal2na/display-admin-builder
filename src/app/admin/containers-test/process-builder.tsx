@@ -1860,7 +1860,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               ))}
             </div>
             {homeTab === '코너 카드' ? (
-            <div className="space-y-3">
+            <div>
               {/* 상단 타이틀(§8-2) — 선택. 미입력 시 타이틀 없는 카드로 노출. */}
               <FormBlock title="상단 타이틀">
                 <FormRow label="상단 타이틀" en="Title">
@@ -1948,7 +1948,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
         {/* ③ 구좌 전체 추천(§12) — 추천 정보 원장 · 개인화 기반 · 후보 코너 유형 · 추천 질의어 안내 */}
         {fillMode === '전부 추천' && (
         <Sec n={3} title="구좌 전체 추천" hint="카드·문구·질의어까지 추천 엔진이 고객마다 채웁니다">
-          <div className="space-y-4">
+          <div>
             <FormBlock title="추천 정보 원장">
               <div className="px-0.5 py-1">
                 <p className="mb-2 text-[11px] leading-relaxed text-[var(--ink4)]">추천 엔진이 후보를 조회할 때 기준으로 삼을 <b className="text-[#6D28D9]">원장</b>을 선택하세요. (개인화 기반보다 먼저 선택)</p>
