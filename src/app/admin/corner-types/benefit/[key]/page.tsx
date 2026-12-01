@@ -102,21 +102,21 @@ function GenericTypeDetail({ sp }: { sp: (typeof SPECIAL_TYPES)[string] }) {
     <BannerShellPreview multi={!!sp.pager} size="md" />
   ) : sp.kind === 'home' ? (
     /* 홈형 추천카드(DSP_05 CN-DSP-0100) — ① 타이틀 + 추천 카드 ② 추천 카드(무타이틀). 둘 다 추천 카드(이미지·버튼) + 추천 질의 1·2(2026-11-29 Figma). */
-    <div className="mx-auto w-full max-w-[320px] rounded-[18px] border border-[#e3e6ea] bg-[#eef2fb] p-4">
-      {/* 타이틀형만 큰 타이틀 */}
-      {sp.layout.includes('타이틀') && <p className="mb-2.5 text-[16px] font-bold leading-[22px] text-[#1a1a1a] [word-break:keep-all]">{'{타이틀}'}</p>}
-      {/* 추천 카드 — 연보라 그라데이션 + 좌(내용/버튼)·우(이미지) */}
-      <div className="flex items-center gap-3 rounded-[16px] bg-gradient-to-br from-[#e7eefc] to-[#dbe6fb] p-3.5">
+    <div className="mx-auto w-full max-w-[320px] space-y-3">
+      {/* 타이틀형만 큰 타이틀 (SB FO node 30470) */}
+      {sp.layout.includes('타이틀') && <p className="px-0.5 text-[20px] font-bold leading-[28px] text-[#1a1a1a] [word-break:keep-all]">{'{타이틀}'}</p>}
+      {/* 추천 카드 — 라벤더 카드: 좌(제목/버튼)·우(이미지). 타이틀 없으면 제목 더 크게(SB FO node 30130). */}
+      <div className="flex items-center gap-3 rounded-[20px] bg-gradient-to-br from-[#eef1fc] to-[#ece7f8] p-5">
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-3 text-[12px] font-medium leading-[17px] text-[#1a1a1a] [word-break:keep-all]">{'{추천 카드 내용}'}</p>
-          <span className="mt-2 inline-block rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#4b59ff]">{'{버튼}'}</span>
+          <p className={`font-bold text-[#1a1a1a] [word-break:keep-all] ${sp.layout.includes('타이틀') ? 'text-[15px] leading-[21px]' : 'text-[18px] leading-[26px]'}`}>{'{추천 카드 내용}'}</p>
+          <span className="mt-3 inline-block rounded-full border border-[#d2c7f0] bg-white px-4 py-2 text-[12px] font-bold text-[#5b4bd6]">{'{버튼}'}</span>
         </div>
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-[#cdd9f4] to-[#b6c6ec] text-[9px] font-semibold text-[#7c8bbf]">IMG</div>
+        <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-[16px] bg-gradient-to-br from-[#cdd9f4] to-[#b6c6ec] text-[10px] font-semibold text-[#7c8bbf]">IMG</div>
       </div>
       {/* 추천 질의 1·2 — 전체폭 흰 알약 */}
-      <div className="mt-2 space-y-1.5">
+      <div className="space-y-2">
         {['{추천 질의 1}', '{추천 질의 2}'].map((q, i) => (
-          <div key={i} className="rounded-full bg-white px-3 py-2 text-[12px] font-medium text-[#454f59] shadow-sm">{q}</div>
+          <div key={i} className="rounded-full bg-white px-4 py-3 text-[13px] font-medium text-[#454f59] shadow-sm">{q}</div>
         ))}
       </div>
     </div>
