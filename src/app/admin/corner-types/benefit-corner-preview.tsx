@@ -33,7 +33,8 @@ export function BenefitCornerPreview({ mid, layout, variant }: { mid: string; la
     : layout === '출석체크형' ? 'attendance'
     : layout === '룰렛형' ? 'roulette' : 'list';
   const square = mid === '이벤트형' || mid === '이용지원형';
-  const hasCtx = CONTEXT_MIDS.has(mid);
+  // 추천 맥락 헤더 — 제휴사·이벤트·혜택프로그램 + 미션형 리스트형(SB 29527-71712). 미션 출석체크/룰렛은 헤더 없음.
+  const hasCtx = CONTEXT_MIDS.has(mid) || (mid === '미션형' && layout === '리스트형');
   // 코너 랜딩 링크 버튼(타이틀 옆) — 개념 스왑(2026-11-26): 혜택프로그램형=있음 / 제휴사형=없음. 바코드형 제외.
   const hasSubCta = hasLandingLink(mid) && design !== 'barcode';
   // 타이틀 플레이스홀더를 중분류에 맞게(제휴사/이벤트/미션/혜택 프로그램/이용 지원).

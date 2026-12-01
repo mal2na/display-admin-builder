@@ -261,7 +261,7 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
                 <p className="text-[15px] font-semibold leading-[22px] tracking-[-0.4px] text-[#060c1f]">{r.title}</p>
                 <p className="mt-0.5 text-[12px] font-medium leading-[18px] tracking-[-0.4px] text-[#6c7691]">{r.sub}</p>
               </div>
-              {itemButton && <span className="shrink-0 rounded-[8px] bg-[#273b9d0d] px-2.5 py-1.5 text-[11px] font-semibold tracking-[-0.4px] text-[#6c7691]">{'{Label}'}</span>}
+              {itemButton && <span className="shrink-0 rounded-[8px] bg-[#273b9d0d] px-2.5 py-1.5 text-[11px] font-semibold tracking-[-0.4px] text-[#6c7691]">{'{Button}'}</span>}
             </div>
           ))}
         </div>
