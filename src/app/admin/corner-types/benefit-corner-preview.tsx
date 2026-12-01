@@ -47,8 +47,8 @@ export function BenefitCornerPreview({ mid, layout, variant }: { mid: string; la
   const showChips = !(mid === '제휴사형' || mid === '이벤트형' || mid === '미션형' || mid === '혜택프로그램형' || mid === '이용지원형');
   // 아이템 플레이스홀더 — 리스트: {혜택 내용}·{미션 내용} 등(SB 29527-69980). title·sub 두 아톰.
   const itemPh = mid === '혜택프로그램형' ? '{혜택 내용}' : `{${iWord} 내용}`;
-  // 혜택프로그램 캐러셀은 카드 디자인이 {카테고리}/{혜택명}/99%/{Label}이라 generic 아이템을 주입하지 않고 캐러셀 렌더 폴백을 쓴다(SB 29527-70899).
-  const skipGenericItems = design === 'carousel' && mid === '혜택프로그램형';
+  // 캐러셀은 카드 디자인({카테고리}/{혜택명 or 콘텐츠명}/[99%]/{Badge or Label})이라 generic 아이템을 주입하지 않고 캐러셀 렌더의 중분류별 폴백을 쓴다(SB 29527-70899·69648).
+  const skipGenericItems = design === 'carousel';
   const items = skipGenericItems ? [] : [0, 1].map((i) => comp(`it${i}`, '상품형', [atom(`t${i}`, itemPh), atom(`s${i}`, itemPh)]));
   const corner: PreviewCorner = {
     id: 'preview', name: '미리보기', cornerType: '혜택형', title: null, maxItems: null,
@@ -64,7 +64,7 @@ export function BenefitCornerPreview({ mid, layout, variant }: { mid: string; la
   };
 
   const itemBtn = !!benefitMap(mid, layout).itemButton; // 미션형 리스트 = 아이템 우측 {Label} pill
-  const card = <BenefitPreviewCard corner={corner} design={design} squareThumb={square} itemButton={itemBtn} />;
+  const card = <BenefitPreviewCard corner={corner} design={design} squareThumb={square} itemButton={itemBtn} mid={mid} />;
   // 리스트(유형 목록 썸네일)는 zoom으로 축소 — 카드 전체가 박스 안에 위아래 여백까지 두고 들어가게(2026-11-30 사용자 요청: 위아래 딱 잘리지 않게). zoom 0.5→0.42.
   if (variant === 'list') {
     return (

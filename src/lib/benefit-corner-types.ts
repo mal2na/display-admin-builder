@@ -67,7 +67,7 @@ export function benefitGuide(mid: string, layout: string): string {
     case '리스트형':
       return '세로 리스트. 아이템 기본 3개-최대 4개 이하 권장. 상단 이미지, 카테고리, CTA는 옵션.';
     case '캐러셀형':
-      return mid === '혜택프로그램형' ? '가로 스크롤 카드. 아이템 3~5개.' : '가로 스크롤 카드. 아이템 3~10개. 카테고리는 옵션.'; // 혜택프로그램 SB 29527-70899
+      return '가로 스크롤 카드. 아이템 3~5개.'; // 혜택프로그램·이용지원 캐러셀 공통(SB 29527-70899·69648)
     case '바코드형':
       return '아이템 1개 + 멤버십 바코드(값은 런타임 발급). 상단 이미지·추천 맥락 헤더는 옵션.';
     case '출석체크형':
@@ -254,6 +254,10 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
   // ── 혜택프로그램형 캐러셀형 — SB ✅Release 29527-70899. 리스트와 동일 구조 + 컴포넌트 '뱃지' 행.
   if (layout === '캐러셀형' && mid === '혜택프로그램형') {
     return listV2Spec('추천 맥락 헤더', false, true, true);
+  }
+  // ── 이용지원형 캐러셀형 — SB ✅Release 29527-69648. 리스트와 동일(추천 맥락 헤더·뱃지 없음).
+  if (layout === '캐러셀형' && mid === '이용지원형') {
+    return listV2Spec('추천 맥락 헤더', false, false);
   }
 
   // ── 미션형 출석체크형 — SB PG538 v2(node 29527-70250). 추천 헤더·카테고리 탭·디바이더·추가 인포 없음.
