@@ -214,7 +214,7 @@ function listV2Spec(headerLabel: string, listButton = false, hasHeader = true): 
   if (listButton) component.push([{ label: '리스트 버튼', value: OPT_ON }]); // 미션형 리스트 = 아이템 우측 버튼
   const info: SpecRow = { label: '추가 인포메이션', value: `${OPT_OFF}, 운영 시 필요한 내용 있을경우 사용` };
   const tail: SpecRow[] = hasHeader
-    ? [{ label: headerLabel, value: `${OPT_OFF}, 개인화 운영일때만 노출` }, info]
+    ? [{ label: headerLabel, value: `${OPT_OFF}, 개인화인 경우에만 노출` }, info]
     : [info];
   return {
     card: [
