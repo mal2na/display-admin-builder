@@ -390,7 +390,7 @@ function CornerDetail({ template, corner, index, libCorners, onPreviewFallback, 
   if (!corner) {
     return (
       <div className="flex min-h-[220px] items-center justify-center rounded-[12px] border border-dashed border-[var(--line2)] bg-[var(--th)] px-6 text-center text-[13px] leading-relaxed text-[var(--ink4)]">
-        왼쪽에서 코너를 선택하면<br />상세 설정이 여기에 표시됩니다
+        왼쪽의 코너를 선택하면<br />상세 설정이 여기에 표시됩니다
       </div>
     );
   }
@@ -3278,13 +3278,11 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
               {basicOpen && activeTemplate && (
                 <div className="border-t border-[var(--line2)] px-6 py-5">
                   <div className="border-t border-[var(--line2)]">
+                  {/* SB(node 29729-49462) 순서: 템플릿명 → 로그인 조건 → 기본 템플릿 여부 → 전시 기간 → 전시 여부 → 설명(2026-12-01). */}
                   <FieldRow label="템플릿명" required>
                     <input defaultValue={activeTemplate.name} placeholder="예: 혜택 VIP" className={inputCls} />
                   </FieldRow>
-                  <FieldRow label="메모">
-                    <input defaultValue={activeTemplate.memo ?? ''} maxLength={30} placeholder="한글/영문/숫자/특수문자 30자 이내" className={inputCls} />
-                  </FieldRow>
-                  <FieldRow label="로그인 구분" required>
+                  <FieldRow label="로그인 조건" required>
                     <div className="flex h-[38px] items-center gap-5 text-[14px] text-[var(--ink)]">
                       <label className="flex items-center gap-1.5"><input type="radio" name="tplLogin" defaultChecked={activeTemplate.conditionGroup !== '비로그인'} className="accent-[var(--ac)]" /> 로그인</label>
                       <label className="flex items-center gap-1.5"><input type="radio" name="tplLogin" defaultChecked={activeTemplate.conditionGroup === '비로그인'} className="accent-[var(--ac)]" /> 비로그인</label>
@@ -3300,13 +3298,7 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
                       </div>
                     </div>
                   </FieldRow>
-                  <FieldRow label="전시 여부" required>
-                    <div className="flex h-[38px] items-center gap-5 text-[14px] text-[var(--ink)]">
-                      <label className="flex items-center gap-1.5"><input type="radio" name="tplDisplay" defaultChecked={activeTemplate.displayOn} className="accent-[var(--ac)]" /> 전시</label>
-                      <label className="flex items-center gap-1.5"><input type="radio" name="tplDisplay" defaultChecked={!activeTemplate.displayOn} className="accent-[var(--ac)]" /> 미전시</label>
-                    </div>
-                  </FieldRow>
-                  <FieldRow label="전시 기간">
+                  <FieldRow label="전시 기간" required>
                     <div className="py-1">
                       {/* 날짜 범위 + '승인일시로 설정'을 한 줄에(밑이 아니라 옆). 좁으면 자연스럽게 줄바꿈(2026-12-01 사용자 요청). */}
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -3320,6 +3312,15 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
                         </label>
                       </div>
                     </div>
+                  </FieldRow>
+                  <FieldRow label="전시 여부" required>
+                    <div className="flex h-[38px] items-center gap-5 text-[14px] text-[var(--ink)]">
+                      <label className="flex items-center gap-1.5"><input type="radio" name="tplDisplay" defaultChecked={activeTemplate.displayOn} className="accent-[var(--ac)]" /> Y</label>
+                      <label className="flex items-center gap-1.5"><input type="radio" name="tplDisplay" defaultChecked={!activeTemplate.displayOn} className="accent-[var(--ac)]" /> N</label>
+                    </div>
+                  </FieldRow>
+                  <FieldRow label="설명">
+                    <input defaultValue={activeTemplate.memo ?? ''} maxLength={30} placeholder="예: 혜택 홈 로그인 기준 템플릿" className={inputCls} />
                   </FieldRow>
                   </div>
                 </div>
