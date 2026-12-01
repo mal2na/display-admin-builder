@@ -50,6 +50,7 @@ export function operModeOf(mid: string, layout: string): OperMode {
   if (mid === '이용지원형') return '수동';
   // 바코드형 = 멤버십 바코드(시스템 카드, 값 런타임 발급) → 추천 대상 아님, 운영자 편성 고정(2026-11-26 회의).
   if (mid === '바코드형') return '수동';
+  if (mid === '추천형') return '개인화';  // 메인형 추천형 — SB 코너 유형 관리(29226) CYM 운영 규칙 = 개인화
   if (layout === '출석체크형' || layout === '룰렛형') return '개인화';
   return '개인화/수동';
 }

@@ -170,10 +170,10 @@ function applyOptsToPreview(preview: PCorner['preview'], opts: Record<string, bo
 
 /** 코너 레이아웃 표시 텍스트 — cornerLayout이 있으면 그 라벨, 없으면 layoutDetail(배너형: 빅배너·스몰배너·띠배너 등, 치수 괄호 제거) */
 function cornerLayoutText(cornerType: string | null, layout: string | null, layoutDetail: string | null): string {
-  // 메인형(구 홈형) 추천형 — 배열·레이아웃 = 추천카드형(타이틀 변형은 '타이틀 + 추천카드형'). SB node 30294(2026-12-01).
+  // 메인형(구 홈형) 추천형 — 배열·레이아웃 = '추천 카드'(타이틀 변형은 '타이틀 + 추천 카드'). SB 코너 유형 관리(29226, 2026-12-01).
   if (cornerType === '홈형') {
     const l = (layoutDetail ?? layout ?? '').trim();
-    return l.includes('타이틀') ? '타이틀 + 추천카드형' : '추천카드형';
+    return l.includes('타이틀') ? '타이틀 + 추천 카드' : '추천 카드';
   }
   // 코너 유형 관리 목록과 '동일한' 배열명으로 — displayLayout(옵션 유형은 +배너/+칩/탭 접기) + layoutLabel(레거시 정규화).
   //  '· 빅배너' 배치 마커는 배열명이 아니므로 떼고 유형의 배열(typeDetail) 기준으로 접는다(2026-11-05 사용자 요청).
@@ -190,7 +190,7 @@ function corner15Parts(c: PCorner): { mid: string; layout: string } | null {
   const ld = `${c.layoutDetail ?? ''} ${c.layout ?? ''}`.trim();
   // 대분류=중분류 중복 유형 — 중분류 '–', 배열만(코너 유형 관리와 동일).
   if (c.cornerType === '배너형') return { mid: '–', layout: /스와이프|복수/.test(ld) ? '복수형' : '단수형' };
-  if (c.cornerType === '홈형') { const l = (c.layoutDetail ?? c.layout ?? '').trim(); return { mid: '추천형', layout: l.includes('타이틀') ? '타이틀 + 추천카드형' : '추천카드형' }; }
+  if (c.cornerType === '홈형') { const l = (c.layoutDetail ?? c.layout ?? '').trim(); return { mid: '추천형', layout: l.includes('타이틀') ? '타이틀 + 추천 카드' : '추천 카드' }; }
   if (c.cornerType === '바코드형') return { mid: '바코드형', layout: '리스트형' };
   if (c.cornerType === '업무 진입형' && /카테고리|퀵|탭/.test(ld)) return { mid: '퀵메뉴형', layout: '가로 스크롤형' };
   if (c.typeLabel) { const [m, ...rest] = c.typeLabel.split(' · '); return { mid: m, layout: rest.join(' · ') }; }
