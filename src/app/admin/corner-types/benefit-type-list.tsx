@@ -75,8 +75,8 @@ function HomeTypePreview({ hasTitle }: { hasTitle?: boolean }) {
   return (
     <div className="w-[190px] space-y-1.5">
       {hasTitle && <p className="text-[11px] font-bold leading-[14px] text-[#1a1a1a] [word-break:keep-all]">{'{타이틀}'}</p>}
-      <div className="flex items-center gap-2 rounded-[12px] bg-gradient-to-br from-[#e7eefc] to-[#dbe6fb] p-2.5">
-        <div className="min-w-0 flex-1"><p className="line-clamp-2 text-[9.5px] font-medium leading-tight text-[#1a1a1a]">{'{추천 카드 내용}'}</p><span className="mt-1 inline-block rounded-full bg-white px-1.5 py-0.5 text-[8px] font-semibold text-[#4b59ff]">{'{버튼}'}</span></div>
+      <div className="flex items-center gap-2 rounded-[12px] bg-gradient-to-br from-[#eef1fc] to-[#ece7f8] p-2.5">
+        <div className="min-w-0 flex-1"><p className={`line-clamp-2 font-bold leading-tight text-[#1a1a1a] ${hasTitle ? 'text-[9.5px]' : 'text-[11px]'}`}>{'{추천 카드 내용}'}</p><span className="mt-1 inline-block rounded-full border border-[#d2c7f0] bg-white px-1.5 py-0.5 text-[8px] font-bold text-[#5b4bd6]">{'{버튼}'}</span></div>
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-gradient-to-br from-[#cdd9f4] to-[#b6c6ec] text-[7px] font-semibold text-[#7c8bbf]">IMG</div>
       </div>
       {['{추천 질의 1}', '{추천 질의 2}'].map((q, i) => (
