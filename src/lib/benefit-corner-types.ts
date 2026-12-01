@@ -179,6 +179,8 @@ export type CornerAttrSpec = { card: SpecRow[][]; component: SpecRow[][] };
 const OPT_OFF = '옵션 (기본 OFF)';
 const OPT_ON = '옵션 (기본 ON)';
 const REQ_V = '필수';
+// 추가 인포메이션 공통 값 — 수동 운영 전용(개인화 시 미노출). 전 코너 동일(2026-12-01 사용자).
+const INFO_V = `${OPT_OFF}, 수동 운영일때만 노출 (개인화시 노출 안함)`;
 
 // 평평한 셀 목록 → 2개씩 묶은 행(기본 자동 배치). 명시적 단독 행이 필요한 유형은 직접 행을 구성한다.
 export function pack2(cells: SpecRow[]): SpecRow[][] {
@@ -212,7 +214,7 @@ function listV2Spec(headerLabel: string, listButton = false, hasHeader = true): 
     [{ label: '카테고리 탭', value: OPT_OFF }, { label: '컴포넌트 내용', value: REQ_V, req: true }],
   ];
   if (listButton) component.push([{ label: '리스트 버튼', value: OPT_ON }]); // 미션형 리스트 = 아이템 우측 버튼
-  const info: SpecRow = { label: '추가 인포메이션', value: `${OPT_OFF}, 운영 시 필요한 내용 있을경우 사용` };
+  const info: SpecRow = { label: '추가 인포메이션', value: INFO_V };
   const tail: SpecRow[] = hasHeader
     ? [{ label: headerLabel, value: `${OPT_OFF}, 개인화인 경우에만 노출` }, info]
     : [info];
@@ -312,7 +314,7 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
   //   룰렛형: 돌림판이 콘텐츠 전체라 카테고리 탭·컴포넌트 내용 없음 → 추가 인포메이션(옵션)만.
   const component: SpecRow[] = [];
   if (isRoulette) {
-    component.push({ label: '추가 인포메이션', value: OPT_OFF });
+    component.push({ label: '추가 인포메이션', value: INFO_V });
     return { card: pack2(card), component: pack2(component) };
   }
   // 카테고리 탭 → (출석체크 콘텐츠·디바이더) → 컴포넌트 내용(필수) → (우측 버튼) → 추가 인포메이션.
@@ -325,7 +327,7 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
   }
   component.push({ label: '컴포넌트 내용', value: REQ_V, req: true });
   if (isMissionList || m.itemButton) component.push({ label: '우측 버튼(Label)', value: OPT_ON });
-  component.push({ label: '추가 인포메이션', value: isSupportCarousel ? `${OPT_OFF} · 운영 정보성 영역` : OPT_OFF });
+  component.push({ label: '추가 인포메이션', value: INFO_V });
 
   return { card: pack2(card), component: pack2(component) };
 }
