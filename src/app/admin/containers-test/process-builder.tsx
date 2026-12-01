@@ -655,7 +655,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 표시명(2026-11-26 회의) — 저장값은 유지, 라벨만 명확화: '운영자 고정 + 추천' → '코너 고정 · 콘텐츠 추천'(코너 하나 고정 후 콘텐츠 일부 입력+나머지 추천).
   const FILL_MODE_LABEL: Record<string, string> = { '운영자 직접': '운영자 직접', '운영자 고정 + 추천': '코너 고정 · 콘텐츠 추천', '전부 추천': '전부 추천' };
   // ③ 섹션 타이틀 = ② 채우는 방식에서 고른 라벨과 동일하게(2026-11-26 사용자 요청). ② 라디오 라벨과 일치.
-  const FILL_MODE_SEC_TITLE: Record<string, string> = { '운영자 직접': '운영자 편성', '운영자 고정 + 추천': '운영자 편성 + 추천', '전부 추천': '구좌 전체 추천' };
+  // ③ 코너 콘텐츠 설정 — SB(30294-78183) 섹션명. 운영자 편성·운영자 편성+추천 모두 '코너 콘텐츠 설정', 전부 추천은 '구좌 전체 추천'.
+  const FILL_MODE_SEC_TITLE: Record<string, string> = { '운영자 직접': '코너 콘텐츠 설정', '운영자 고정 + 추천': '코너 콘텐츠 설정', '전부 추천': '구좌 전체 추천' };
   // fillMode 기본값 = 코너 recSource에서 파생(③ 섹션·미리보기 일치). null/운영자 편성 → 운영자 직접(내용 표시), CVM 콘텐츠 연동 → 전부 추천(빈 구좌). 새로고침해도 DB 그대로라 안 바뀜(2026-11-26 사용자 요청).
   const [fillMode, setFillMode] = React.useState<string>(() => {
     if (isQuickMenu) return '운영자 고정 + 추천';  // 퀵메뉴(카테고리 탭)는 6+6 — 구좌 전체 추천 불가
@@ -676,9 +677,18 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const [homeTopTitle, setHomeTopTitle] = React.useState(homePv?.topTitle ?? '');
   const [homeCardTitle, setHomeCardTitle] = React.useState(homePv?.cardTitle ?? '');
   const [homeBtnLabel, setHomeBtnLabel] = React.useState(homePv?.btnLabel ?? '');
-  const HOME_BTN_OPENS = ['내부 화면', '외부 URL', '딥링크'] as const;
-  const [homeBtnOpen, setHomeBtnOpen] = React.useState<(typeof HOME_BTN_OPENS)[number]>((homePv?.btnOpen as (typeof HOME_BTN_OPENS)[number]) ?? '내부 화면');
-  const [homeBtnLink, setHomeBtnLink] = React.useState(homePv?.btnLink ?? '');
+  // 액션 버튼 설정(SB 30510-213721) — 이동 경로(무엇으로) · 경로 상세(불러오기/직접 입력) · 이동 방식(어떻게 열까).
+  const HOME_ROUTES = ['페이지', '상품', '프로모션', '직접 입력'] as const;        // 이동 경로
+  const HOME_OPENS = ['화면 이동', '앱 내 브라우저', '외부 브라우저'] as const;      // 이동 방식
+  const ROUTE_SAMPLES: Record<string, string[]> = {
+    '페이지': ['홈', '혜택 홈', '요금제 안내', 'T 멤버십'],
+    '상품': ['5G 프리미엄 요금제', '다이렉트 요금제', '갤럭시 S24'],
+    '프로모션': ['12월 데이터 플러스', '첫 가입 혜택', '친구 추천 이벤트'],
+  };
+  const [homeRoute, setHomeRoute] = React.useState<(typeof HOME_ROUTES)[number]>((homePv?.btnRoute as (typeof HOME_ROUTES)[number]) ?? '페이지');
+  const [homeBtnLink, setHomeBtnLink] = React.useState(homePv?.btnLink ?? '');      // 경로 상세(불러온 대상명 또는 직접 입력값)
+  const [homeOpenMode, setHomeOpenMode] = React.useState<(typeof HOME_OPENS)[number]>((homePv?.btnOpenMode as (typeof HOME_OPENS)[number]) ?? '화면 이동');
+  const [routePickerOpen, setRoutePickerOpen] = React.useState(false);              // 경로 상세 '불러오기' 드롭다운
   // 홈형 운영 추천 질의 — 풀(최대 10개 등록), FO는 최대 2개 노출(2026-11-30 사용자 요청). 미리보기(HomeCardPreview)는 앞 2개(q1·q2).
   const HOME_Q_MAX = 10;    // 등록 상한
   const HOME_Q_SHOW = 2;    // FO 노출 개수
@@ -853,9 +863,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 홈 폼값 → 미리보기 동기화(bannerImg 선언 이후에 둬야 TDZ 안 남). 폴백 이미지는 공통 ImageDropzone(bannerImg)로 등록 — 있으면 실제 이미지, 없으면 원장 기본 이미지 자리(2026-11-30 사용자 요청).
   React.useEffect(() => {
     if (!isHome) return;
-    onPreviewPatch({ home: { mode: homeMode, topTitle: homeTopTitle || null, cardTitle: homeCardTitle || null, btnLabel: homeBtnLabel || null, btnOpen: homeBtnOpen, btnLink: homeBtnLink || null, imageOn: true, imageUrl: bannerImg || null, q1: homeQueries[0] || null, q2: homeQueries[1] || null } });
+    onPreviewPatch({ home: { mode: homeMode, topTitle: homeTopTitle || null, cardTitle: homeCardTitle || null, btnLabel: homeBtnLabel || null, btnRoute: homeRoute, btnOpenMode: homeOpenMode, btnLink: homeBtnLink || null, imageOn: true, imageUrl: bannerImg || null, q1: homeQueries[0] || null, q2: homeQueries[1] || null } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isHome, homeMode, homeTopTitle, homeCardTitle, homeBtnLabel, homeBtnOpen, homeBtnLink, bannerImg, homeQueries]);
+  }, [isHome, homeMode, homeTopTitle, homeCardTitle, homeBtnLabel, homeRoute, homeOpenMode, homeBtnLink, bannerImg, homeQueries]);
   // 카테고리 설정(상품형·혜택 카테고리형) — 카테고리별 메뉴 메타(아이콘·링크·이동경로·열기방식). SB PG557 '카테고리 설정' 테이블(2026-11-17 사용자 요청).
   const [catOn, setCatOn] = React.useState(true); // 카테고리 설정 기본 ON(풀 패키지 로드, 2026-11-26 사용자 요청: 불러올 때 유형 미리보기와 일치)
   type CatMeta = { icon: string | null; link: string; linkType: 'internal' | 'external'; mode: 'direct' | 'load' };
@@ -1853,10 +1863,10 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
         </Sec>
 
         {/* ③ 폴백(필수) — 비로그인·최초·공백 시 노출 + 빌더 미리보기도 이 카드(안 비게). '미노출' 없음. */}
-        <Sec n={3} title="폴백 (비로그인·최초 진입·추천 공백 시 노출)" hint="추천이 비면 노출할 추천 카드를 운영자가 반드시 등록합니다">
+        <Sec n={3} title="대체 노출 설정 (폴백)" hint="비로그인·최초 진입·추천 공백 시 노출할 카드를 운영자가 반드시 등록합니다">
             <div className="mb-3 flex items-start gap-1.5 rounded-[8px] bg-[#fff8ef] px-3 py-2 text-[12px] leading-relaxed text-[#b67a12]">
               <UserCog className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span>홈 최상단은 비울 수 없어 <b>폴백이 필수</b>예요. 로그인 고객은 추천 엔진(CVM)이 채우고, <b>비로그인·최초 진입·추천 공백</b>이면 아래 운영자 편성 카드를 노출합니다(빌더 미리보기도 이 카드).</span>
+              <span>홈 최상단은 비울 수 없어 <b>폴백이 필수</b>예요. 로그인 고객은 추천 엔진(CVM)이 채우고, <b>비로그인·최초 진입·추천 공백</b>이면 아래 코너 콘텐츠 설정 카드를 노출합니다(빌더 미리보기도 이 카드).</span>
             </div>
             <div>
               {/* 상단 타이틀(§8-2) — 선택. 미입력 시 타이틀 없는 카드로 노출. */}
@@ -1896,23 +1906,58 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   </div>
                 </FormRow>
               </FormBlock>
-              {/* 액션 버튼 — 버튼명 + 링크(내부 화면 / 외부 URL / 딥링크) */}
-              <FormBlock title="액션 버튼">
+              {/* 액션 버튼 설정(SB 30510-213721) — 버튼명 · 이동 경로 · 경로 상세 · 이동 방식 4행. */}
+              <FormBlock title="액션 버튼 설정">
                 <FormRow label="버튼명" req>
                   <div className="flex items-center gap-1">
-                    <input value={homeBtnLabel} maxLength={10} onChange={(e) => setHomeBtnLabel(e.target.value)} placeholder="예: 자세히 보기" className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                    <input value={homeBtnLabel} maxLength={10} onChange={(e) => setHomeBtnLabel(e.target.value)} placeholder="버튼명을 입력하세요" className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
                     <span className="w-11 shrink-0 text-right text-[11px] tabular-nums text-[var(--ink4)]">{homeBtnLabel.length}/10</span>
                   </div>
                 </FormRow>
-                <FormRow label="버튼 링크">
-                  <div className="flex items-center gap-1.5">
-                    <div className="relative shrink-0">
-                      <select value={homeBtnOpen} onChange={(e) => setHomeBtnOpen(e.target.value as (typeof HOME_BTN_OPENS)[number])} className="h-[32px] appearance-none rounded-[6px] border border-[var(--line2)] bg-white pl-2.5 pr-7 text-[12px] text-[var(--ink)] focus:border-[var(--ac)] focus:outline-none">
-                        {HOME_BTN_OPENS.map((o) => <option key={o} value={o}>{o}</option>)}
-                      </select>
-                      <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink4)]" />
+                {/* 이동 경로 — 페이지 / 상품 / 프로모션 / 직접 입력 (라디오) */}
+                <FormRow label="이동 경로" req>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-0.5">
+                    {HOME_ROUTES.map((r) => { const on = homeRoute === r; return (
+                      <button key={r} type="button" onClick={() => { setHomeRoute(r); setRoutePickerOpen(false); setHomeBtnLink(''); }} className="flex items-center gap-1.5">
+                        <span className={cn('grid h-[18px] w-[18px] place-items-center rounded-full border transition', on ? 'border-[var(--ac)]' : 'border-[var(--line3)]')}>{on && <span className="h-2.5 w-2.5 rounded-full bg-[var(--ac)]" />}</span>
+                        <span className={cn('text-[13px] font-bold', on ? 'text-[var(--ink)]' : 'text-[var(--ink4)]')}>{r}</span>
+                      </button>
+                    ); })}
+                  </div>
+                </FormRow>
+                {/* 경로 상세 — 페이지·상품·프로모션=불러오기(샘플 선택) / 직접 입력=텍스트 */}
+                <FormRow label="경로 상세" req>
+                  {homeRoute === '직접 입력' ? (
+                    <input value={homeBtnLink} onChange={(e) => setHomeBtnLink(e.target.value)} placeholder="이동할 경로를 직접 입력하세요 (예: /benefit/data, https://…)" className="h-[32px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                  ) : (
+                    <div className="relative flex items-center gap-2">
+                      {homeBtnLink && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#d2c7f0] bg-[var(--ac2)] py-1 pl-2.5 pr-1.5 text-[12px] font-semibold text-[var(--ac)]">
+                          {homeBtnLink}
+                          <button type="button" aria-label="선택 해제" onClick={() => setHomeBtnLink('')} className="grid h-4 w-4 place-items-center rounded-full text-[var(--ac)] hover:bg-white/60"><X className="h-3 w-3" /></button>
+                        </span>
+                      )}
+                      <button type="button" onClick={() => setRoutePickerOpen((o) => !o)} className="shrink-0 rounded-full border border-[var(--line2)] bg-white px-3 py-1.5 text-[13px] font-medium text-[var(--ink3)] transition hover:border-[var(--ac)] hover:text-[var(--ac)]">불러오기</button>
+                      {routePickerOpen && (
+                        <div className="absolute left-0 top-[calc(100%+4px)] z-20 w-[220px] overflow-hidden rounded-[8px] border border-[var(--line2)] bg-white py-1 shadow-[0_8px_20px_rgba(0,0,0,0.1)]">
+                          <p className="px-3 py-1.5 text-[11px] font-semibold text-[var(--ink4)]">{homeRoute} 불러오기</p>
+                          {(ROUTE_SAMPLES[homeRoute] ?? []).map((name) => (
+                            <button key={name} type="button" onClick={() => { setHomeBtnLink(name); setRoutePickerOpen(false); }} className={cn('flex w-full items-center px-3 py-2 text-left text-[13px] hover:bg-[var(--th)]', homeBtnLink === name ? 'font-semibold text-[var(--ac)]' : 'text-[var(--ink2)]')}>{name}</button>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                    <input value={homeBtnLink} onChange={(e) => setHomeBtnLink(e.target.value)} placeholder={homeBtnOpen === '외부 URL' ? '예: https://…' : homeBtnOpen === '딥링크' ? '예: tworld://…' : '예: /benefit/data'} className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[12px] focus:border-[var(--ac)] focus:outline-none" />
+                  )}
+                </FormRow>
+                {/* 이동 방식 — 화면 이동 / 앱 내 브라우저 / 외부 브라우저 (라디오) */}
+                <FormRow label="이동 방식" req>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-0.5">
+                    {HOME_OPENS.map((o) => { const on = homeOpenMode === o; return (
+                      <button key={o} type="button" onClick={() => setHomeOpenMode(o)} className="flex items-center gap-1.5">
+                        <span className={cn('grid h-[18px] w-[18px] place-items-center rounded-full border transition', on ? 'border-[var(--ac)]' : 'border-[var(--line3)]')}>{on && <span className="h-2.5 w-2.5 rounded-full bg-[var(--ac)]" />}</span>
+                        <span className={cn('text-[13px] font-bold', on ? 'text-[var(--ink)]' : 'text-[var(--ink4)]')}>{o}</span>
+                      </button>
+                    ); })}
                   </div>
                 </FormRow>
                 <p className="mt-1.5 text-[11px] text-[var(--ink4)]">버튼명 최대 10자 · <b>카드 영역을 선택해도 버튼과 동일한 랜딩</b>으로 이동합니다.</p>
@@ -1942,7 +1987,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
 
       {/* ② 채우는 방식 — 콘텐츠를 누가·어떻게 채우는지. 채우기(③)·폴백(④)과 분리(2026-11-26 사용자 요청: AS-IS 구조). */}
       {!isHome && showFillMode && (
-        <Sec n={2} title="채우는 방식" hint="콘텐츠를 누가·어떻게 채우는지 고릅니다">
+        <Sec n={2} title="코너 콘텐츠 구성 방식" hint="콘텐츠를 누가·어떻게 채우는지 고릅니다">
           {/* 코너 콘텐츠 구성 방식 — 가로 3단 카드(타이틀 + 설명). SB Figma(29898-101143, 2026-11-29). 박스는 텍스트에 딱 붙게 타이트하게. 내부 fillMode 매핑은 유지. */}
           <div className="grid grid-cols-3 gap-2 pb-1">
             {([
@@ -2720,8 +2765,9 @@ function shellLayout(c: Pick<LibCorner, 'cornerType' | 'layout' | 'layoutDetail'
 }
 // 홈형 추천카드 미리보기(DSP_05 CN-DSP-0100) — 코너 유형 관리 상세와 '동일한' 렌더. ① 타이틀 + 추천 카드 ② 추천 카드(무타이틀). 둘 다 추천 카드(내용·버튼·이미지) + 추천 질의 1·2(2026-11-30 사용자 요청).
 function HomeCardPreview({ hasTitle, home }: { hasTitle: boolean; home?: PreviewCorner['home'] }) {
-  // 운영(수동)=입력값 반영(빈 값은 옅은 플레이스홀더), 개인화=추천 엔진 {…} 플레이스홀더(2026-11-30 사용자 스펙).
-  const manual = home?.mode === '운영';
+  // A안(추천 전용 고정, 2026-12-01) — 빌더 미리보기는 '폴백(운영자 편성 카드)'을 보여준다. mode 미지정(미편집 코너)도 운영으로 봐
+  //  코너를 클릭(선택)해도 {타이틀}↔입력값으로 바뀌지 않게 항상 수동 렌더로 고정(2026-12-01 사용자 요청: 클릭했다고 타이틀이 변하면 안 됨).
+  const manual = (home?.mode ?? '운영') === '운영';
   const v = (val: string | null | undefined, ph: string) => (manual ? (val && val.trim() ? { t: val, muted: false } : { t: ph, muted: true }) : { t: ph, muted: false });
   // 추천 카드 위 타이틀 — 타이틀 유형만. 운영 미입력 시 '타이틀 없는 Case'로 아예 노출 안 함.
   const showTop = hasTitle && (!manual || !!(home?.topTitle && home.topTitle.trim()));

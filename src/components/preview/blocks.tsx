@@ -100,8 +100,9 @@ export type PreviewCorner = {
     topTitle?: string | null;       // 추천 카드 위 타이틀(운영 수동, 미입력 시 타이틀 없는 Case)
     cardTitle?: string | null;      // 카드 내 타이틀(운영 수동)
     btnLabel?: string | null;       // 액션 버튼명
-    btnOpen?: string | null;        // 버튼 링크 방식(내부 화면 / 외부 URL / 딥링크)
-    btnLink?: string | null;        // 버튼 링크
+    btnRoute?: string | null;       // 이동 경로(페이지 / 상품 / 프로모션 / 직접 입력)
+    btnOpenMode?: string | null;    // 이동 방식(화면 이동 / 앱 내 브라우저 / 외부 브라우저)
+    btnLink?: string | null;        // 경로 상세(불러온 대상명 또는 직접 입력값)
     imageOn?: boolean;              // 카드 이미지 노출 여부
     imageUrl?: string | null;       // 폴백 카드 이미지(공통 ImageDropzone 등록). 없으면 원장 기본 이미지 자리(2026-11-30)
     q1?: string | null;             // 추천 질의 1(운영 수동)
