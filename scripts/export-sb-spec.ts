@@ -108,9 +108,8 @@ const spec: Record<string, unknown> = {
       unused: t.unused ?? false,
       guide: benefitGuide(t.mid, t.layout),
       fields: {
-        card: attr.card,   // 코너(카드) 공통 속성
-        item: attr.item,   // 컴포넌트(아이템) 요소
-        rules: attr.rules, // 의존 규칙
+        card: attr.card,        // 코너(카드) 공통 속성 {label, value, req}
+        component: attr.component, // 컴포넌트 요소
       },
     };
   }),
