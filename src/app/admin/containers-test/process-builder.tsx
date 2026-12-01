@@ -282,7 +282,7 @@ function Sec({ n, title, help, hint, badge, aside, children, defaultOpen = true 
 // 코너 카드 폼블록 — '템플릿 기본 정보'(FieldRow) 테이블과 동일 스타일(2026-11-12 사용자 요청: 전 테이블 통일). 좌우 보더 없음.
 // 코너 카드 버튼 — 이동 경로 / 열기 방식 선택지(SB PG557 상품형 가로형, 2026-11-17 사용자 요청).
 type BtnRoute = '페이지' | '상품' | '프로모션' | '직접 입력';
-type BtnOpen = '화면 이동' | '앱내 브라우저' | '외부 브라우저';  // 이동 방식(SB BO-AIM-DSP-PG558, 2026-11-29 Figma)
+type BtnOpen = '화면 이동' | '앱 내 브라우저' | '외부 브라우저';  // 이동 방식(SB BO-AIM-DSP-PG558, 2026-11-29 Figma)
 // 코너 타이틀 최대 글자수 — CN-DSP-0001 정의(최대 36자 · 줄바꿈 포함 25자 권장 · 2줄 이하). 초과 시 경고 토스트.
 const TITLE_MAX = 36;
 // 코너 유형 표시 라벨 — 코너 유형 관리와 워딩 통일(혜택·오퍼형 → 혜택형, 2026-11-25 사용자 요청).
@@ -314,8 +314,17 @@ function Locked({ on, children }: { on?: boolean; children: React.ReactNode }) {
   if (!on) return <>{children}</>;
   return <div aria-disabled className="pointer-events-none select-none opacity-60">{children}</div>;
 }
-function FormBlock({ title, desc, locked, children }: { title: string; desc?: string; locked?: boolean; children: React.ReactNode }) {
-  // 블록 간 간격·제목 여백을 넉넉히 — 상단 이미지(N)처럼 짧은 블록이 다음 블록(코너 타이틀)에 붙어 보이던 문제(2026-11-25 사용자 요청).
+// 폼블록. table=SB(30294-78183) 코너 콘텐츠 설정 연속 테이블 — 제목은 th-row-bg 서브헤더 행(풀폭·bold·14), 아래 FormRow(라벨|컨트롤) 데이터 행.
+//  블록 사이 간격 없이 붙여 하나의 표로(상단 테두리는 그룹 래퍼 border-t, 행 구분은 각 행 border-b). table 미지정은 기존 스타일(칩 섹션 등 — 제목 + border-t + 하단 간격).
+function FormBlock({ title, desc, locked, table, children }: { title: string; desc?: string; locked?: boolean; table?: boolean; children: React.ReactNode }) {
+  if (table) {
+    return (
+      <div>
+        <div className="flex items-center gap-1.5 border-b border-[#dce0e5] bg-[var(--th)] px-4 py-2.5 text-[14px] font-bold text-[var(--ink)]"><span>{title}{desc && <span className="ml-1 text-[12px] font-normal text-[var(--ink4)]">· {desc}</span>}</span>{locked && <LockChip />}</div>
+        <Locked on={locked}>{children}</Locked>
+      </div>
+    );
+  }
   return (
     <div className="mb-5 last:mb-0">
       <p className="mb-2 flex items-center gap-1.5 text-[13px] font-bold text-[var(--ink2)]"><span>{title}{desc && <span className="ml-1 font-normal text-[var(--ink4)]">· {desc}</span>}</span>{locked && <LockChip />}</p>
@@ -1228,12 +1237,12 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           )}
           {/* ── 코너 카드 — SB(BO-AIM-DSP-PG557) 폼블록: 배너 설정 · 코너 타이틀 · 버튼 설정 · 카테고리. 2026-11-12 사용자 요청(작업자 SB 정렬). 카드 1장 유형(상태 안내형)은 타이틀 없이 '카드 가져오기'만(2026-11-12 사용자 요청). ── */}
           {(hasCornerTitle || hasButtonText || availOptions.length > 0) && fillTab === '코너' && !cardOnly && (
-            <div className="mb-1">
+            <div className="mb-1 border-t border-[#dce0e5]">
               {/* 상단 이미지 → 추천 맥락 헤더 → 코너 타이틀 순(CN-DSP-0001 정의: 이미지가 맨 위, 2026-11-25 사용자 요청). */}
               {/* 배너 설정 — 배너 옵션이 있는 유형만 */}
               {availOptions.includes('배너') && (
                 // 상단 이미지 On/Off — 2026-11-25 사용자 요청으로 잠금 해제(빌더에서 켜고 끄기) + '배너' 워딩 제거.
-                <FormBlock title="상단 이미지">
+                <FormBlock table title="상단 이미지">
                   <FormRow label="사용 여부" req>
                     <RadioRow options={['Y', 'N'] as const} value={optOn['배너'] ? 'Y' : 'N'} onChange={(v) => { const no = { ...optOn, ['배너']: v === 'Y' }; setOptOn(no); onOptionsChange(no, ctaLabelVal); }} />
                   </FormRow>
@@ -1255,7 +1264,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               )}
               {/* 추천 맥락 헤더 — '운영자 편성 + 추천'일 때만 Y/N로 노출. 운영자 편성·구좌 전체 추천·업무진입형(퀵메뉴)은 숨김(2026-11-30 사용자 요청). 기본 N. */}
               {fillMode === '운영자 고정 + 추천' && !isQuickMenu && (
-                <FormBlock title="추천 맥락 헤더" desc="개인화 추천 근거 밴드 · API 활동 기록일">
+                <FormBlock table title="추천 맥락 헤더" desc="개인화 추천 근거 밴드 · API 활동 기록일">
                   <FormRow label="사용 여부" req>
                     <RadioRow options={['Y', 'N'] as const} value={ctxHeaderOn ? 'Y' : 'N'} onChange={(v) => { const on = v === 'Y'; setCtxHeaderOn(on); onPreviewPatch({ contextHeader: on, contextHeaderText: ctxHeaderText || null }); }} />
                   </FormRow>
@@ -1271,7 +1280,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               )}
               {/* 코너 타이틀 */}
               {hasCornerTitle && (
-                <FormBlock title="코너 타이틀">
+                <FormBlock table title="코너 타이틀">
                   <FormRow label="코너 타이틀" en="CornerTitle">
                     {/* 코너 유형에 맞는 영역 제목 초안 생성(눌러서 다른 후보). 운영자 초안 — CVM 값 아님. */}
                     <div className="flex items-center gap-1">
@@ -1290,7 +1299,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               )}
               {/* 코너 랜딩 링크 버튼 설정 — 코너 타이틀 옆 '더 보기 ›' 랜딩 버튼(SB BO-AIM-DSP-PG558, 제휴사형 리스트형 8-5). 코너 타이틀이 있는 코너에 노출. 버튼명=미리보기 서브 CTA(2026-11-29 Figma). */}
               {hasCornerTitle && (
-                <FormBlock title="코너 랜딩 링크 버튼">
+                <FormBlock table title="코너 랜딩 링크 버튼 설정">
                   <FormRow label="사용 여부" req>
                     <RadioRow options={['Y', 'N'] as const} value={subCtaOn ? 'Y' : 'N'} onChange={(v) => { const on = v === 'Y'; setSubCtaOn(on); onPreviewPatch({ subTitle: on ? (buttonTextVal || 'ButtonText') : null }); }} />
                   </FormRow>
@@ -1311,14 +1320,14 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                     </div>
                   </FormRow>
                   <FormRow label="이동 방식" req>
-                    <RadioRow options={['화면 이동', '앱내 브라우저', '외부 브라우저'] as const} value={txtOpen} onChange={setTxtOpen} />
+                    <RadioRow options={['화면 이동', '앱 내 브라우저', '외부 브라우저'] as const} value={txtOpen} onChange={setTxtOpen} />
                   </FormRow>
                   </>)}
                 </FormBlock>
               )}
               {/* 추가 인포메이션 — CN-DSP-0001. 운영 정보성 영역(ⓘ {Information 성격 디스크립션}). 하단 CTA '위'. 구좌 전체 추천(자리째 위임)만 제외하고 노출(2026-11-30 사용자 요청: 개인화 코너에서 사라진 것 복원 · SB 29904-261959). */}
               {fillMode !== '전부 추천' && (
-                <FormBlock title="추가 인포메이션" desc="운영 정보성 영역 · 코너 하단 ⓘ 안내">
+                <FormBlock table title="추가 인포메이션" desc="운영 정보성 영역 · 코너 하단 ⓘ 안내">
                   <FormRow label="사용 여부" req>
                     <RadioRow options={['Y', 'N'] as const} value={infoOn ? 'Y' : 'N'} onChange={(v) => { const on = v === 'Y'; setInfoOn(on); onPreviewPatch({ information: on, informationText: infoText || null }); }} />
                   </FormRow>
@@ -1334,7 +1343,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               )}
               {/* 하단 CTA 버튼 설정 — 코너 하단 더보기/CTA 버튼. 사용 여부(Y/N) + 문구·이동 경로·경로 상세·열기 방식(SB PG557, 2026-11-17 사용자 요청). 추가 인포 '아래'. */}
               {availOptions.includes('CTA') && (
-                <FormBlock title="하단 CTA 설정">
+                <FormBlock table title="하단 CTA 버튼 설정">
                   <FormRow label="사용 여부" req>
                     <RadioRow options={['Y', 'N'] as const} value={optOn['CTA'] ? 'Y' : 'N'} onChange={(v) => { const no = { ...optOn, ['CTA']: v === 'Y' }; setOptOn(no); onOptionsChange(no, ctaLabelVal); }} />
                   </FormRow>
@@ -1355,7 +1364,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                       </div>
                     </FormRow>
                     <FormRow label="이동 방식" req>
-                      <RadioRow options={['화면 이동', '앱내 브라우저', '외부 브라우저'] as const} value={btnOpen} onChange={setBtnOpen} />
+                      <RadioRow options={['화면 이동', '앱 내 브라우저', '외부 브라우저'] as const} value={btnOpen} onChange={setBtnOpen} />
                     </FormRow>
                   </>)}
                 </FormBlock>
@@ -1390,9 +1399,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             </div>
           )}
           {/* ── 바코드형 = 상단 이미지 + 라벨·갱신 주기 정책. 번호는 회원별 런타임 발급(미리보기엔 sample). ── */}
-          {isBarcode && (<>
+          {isBarcode && (<div className="border-t border-[#dce0e5]">
             {/* 상단 이미지 — 바코드형도 상단 이미지(배너) 세팅 영역 제공(2026-11-30 사용자 요청). 미리보기에 직접 반영(옵션 싱크는 바코드 제외라 onPreviewPatch로). */}
-            <FormBlock title="상단 이미지">
+            <FormBlock table title="상단 이미지">
               <FormRow label="사용 여부" req>
                 <RadioRow options={['Y', 'N'] as const} value={optOn['배너'] ? 'Y' : 'N'}
                   onChange={(v) => { const on = v === 'Y'; setOptOn({ ...optOn, ['배너']: on }); onPreviewPatch({ bigBanner: on, bannerImageUrl: on ? (bannerImg ?? null) : null, bannerName: on ? (bannerAlt || null) : null }); }} />
@@ -1412,7 +1421,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 </FormRow>
               )}
             </FormBlock>
-            <FormBlock title="코너 레이아웃" desc="바코드 유형 · 코너 타이틀 · 갱신 주기">
+            <FormBlock table title="코너 레이아웃" desc="바코드 유형 · 코너 타이틀 · 갱신 주기">
               {/* 바코드 유형 — 3종 택1(2026-11-26 회의): 통합(상시, 모든 제휴사 공통) · 매직(제휴사·기간 지정) · 쿠폰(다운로드·일회용). */}
               <FormRow label="바코드 유형">
                 <RadioRow options={['통합 바코드', '매직 바코드', '쿠폰 바코드'] as const} value={barcodeKind} onChange={setBarcodeKind} />
@@ -1435,13 +1444,13 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 <p className="flex items-start gap-1 rounded-[6px] bg-[var(--th)] px-2 py-1.5 text-[11px] leading-relaxed text-[var(--ink3)]"><Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-[var(--ac)]" /> 바코드 번호는 회원 인증 기반 <b className="mx-0.5">런타임 발급</b> — 미리보기엔 sample 번호로 표시됩니다.</p>
               </div>
             </FormBlock>
-          </>)}
+          </div>)}
           {/* ── 아이템 탭(또는 코너 속성이 없는 유형)에서만 아이템 리스트 노출 ── */}
           {!cardOnly && !isBarcode && (!(hasCornerTitle || hasButtonText || availOptions.length > 0) || fillTab === '아이템') && (
           <>
           {/* 탭(카테고리) 설정 — 컴포넌트 탭으로 이동(2026-11-25 사용자 요청: 코너 카드 아님). 사용 여부 + 카테고리 선택(불러오기) + 메뉴 테이블. */}
           {(isCategory || availOptions.includes('칩')) && (
-            <FormBlock title="카테고리 설정" desc="카테고리 구분(탭)">
+            <FormBlock table title="카테고리 설정" desc="카테고리 구분(탭)">
               <FormRow label="사용 여부" req>
                 <RadioRow options={['Y', 'N'] as const} value={catOn ? 'Y' : 'N'} onChange={(v) => { const on = v === 'Y'; setCatOn(on); onOptionsChange({ ...optOn, ['칩']: on }, ctaLabelVal); }} />
               </FormRow>
@@ -1868,9 +1877,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               <UserCog className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>홈 최상단은 비울 수 없어 <b>폴백이 필수</b>예요. 로그인 고객은 추천 엔진(CVM)이 채우고, <b>비로그인·최초 진입·추천 공백</b>이면 아래 코너 콘텐츠 설정 카드를 노출합니다(빌더 미리보기도 이 카드).</span>
             </div>
-            <div>
+            <div className="border-t border-[#dce0e5]">
               {/* 상단 타이틀(§8-2) — 선택. 미입력 시 타이틀 없는 카드로 노출. */}
-              <FormBlock title="상단 타이틀">
+              <FormBlock table title="상단 타이틀">
                 <FormRow label="상단 타이틀" en="Title">
                   <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-1">
@@ -1882,7 +1891,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 </FormRow>
               </FormBlock>
               {/* 카드 내 타이틀 */}
-              <FormBlock title="추천 카드">
+              <FormBlock table title="추천 카드">
                 <FormRow label="카드 내 타이틀" en="CardTitle">
                   <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-1">
@@ -1907,7 +1916,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 </FormRow>
               </FormBlock>
               {/* 액션 버튼 설정(SB 30510-213721) — 버튼명 · 이동 경로 · 경로 상세 · 이동 방식 4행. */}
-              <FormBlock title="액션 버튼 설정">
+              <FormBlock table title="액션 버튼 설정">
                 <FormRow label="버튼명" req>
                   <div className="flex items-center gap-1">
                     <input value={homeBtnLabel} maxLength={10} onChange={(e) => setHomeBtnLabel(e.target.value)} placeholder="버튼명을 입력하세요" className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
@@ -1963,7 +1972,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 <p className="mt-1.5 text-[11px] text-[var(--ink4)]">버튼명 최대 10자 · <b>카드 영역을 선택해도 버튼과 동일한 랜딩</b>으로 이동합니다.</p>
               </FormBlock>
               {/* 추천 질의 — 풀(최대 10개 등록), FO 최대 2개 노출. AI 초안·추가/삭제. */}
-              <FormBlock title="추천 질의">
+              <FormBlock table title="추천 질의">
                 <p className="mb-2 flex items-start gap-1.5 rounded-[8px] bg-[#f5f1ff] px-3 py-2 text-[11.5px] leading-relaxed text-[#6D28D9]">
                   <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   <span>질의어를 <b>최대 {HOME_Q_MAX}개</b>까지 등록해 두면, FO에는 <b>최대 {HOME_Q_SHOW}개</b>가 고객 맞춤으로 노출돼요. 질문당 20자·1줄, 선택 시 AI 대화로 이동.</span>
