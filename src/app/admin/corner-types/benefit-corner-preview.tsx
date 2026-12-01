@@ -43,18 +43,20 @@ export function BenefitCornerPreview({ mid, layout, variant }: { mid: string; la
   // 바코드형 아이템 = 제휴사 리스트(멤버십 바코드는 별도 요소)(2026-11-26).
   const iWord = ({ 제휴사형: '제휴사', 이벤트형: '이벤트', 미션형: '미션', 혜택프로그램형: '혜택 프로그램', 이용지원형: '이용 지원', 바코드형: '제휴사' } as Record<string, string>)[mid] ?? tWord;
   const chips = comp('chip', '선택형', ['{Label}', '{Label}', '{Label}', '{Label}', '{Label}'].map((c, i) => atom(`c${i}`, c)));
-  // 카테고리 탭 = 옵션(기본 OFF) → 미리보기 기본 노출 X. 제휴사형·이벤트형·미션형은 기본 상태(OFF)로 보여준다(2026-12-01 사용자 요청: Y로 켜야 노출). 그 외는 기존대로 노출.
-  const showChips = !(mid === '제휴사형' || mid === '이벤트형' || mid === '미션형');
-  // 아이템 플레이스홀더도 중분류에 맞게({미션 내용} 등). title·sub 두 아톰. 혜택프로그램형은 개별 혜택이라 '{혜택명}'(2026-11-26 사용자 요청).
-  const itemPh = mid === '혜택프로그램형' ? '{혜택명}' : `{${iWord} 내용}`;
+  // 카테고리 탭 = 옵션(기본 OFF) → 미리보기 기본 노출 X. 제휴사·이벤트·미션·혜택프로그램형은 기본 OFF로(2026-12-01 사용자: Y로 켜야 노출). 그 외는 기존대로.
+  const showChips = !(mid === '제휴사형' || mid === '이벤트형' || mid === '미션형' || mid === '혜택프로그램형');
+  // 아이템 플레이스홀더 — {혜택 내용}·{미션 내용} 등(SB 29527-69980: 혜택프로그램도 '{혜택 내용}'). title·sub 두 아톰.
+  const itemPh = mid === '혜택프로그램형' ? '{혜택 내용}' : `{${iWord} 내용}`;
   const items = [0, 1].map((i) => comp(`it${i}`, '상품형', [atom(`t${i}`, itemPh), atom(`s${i}`, itemPh)]));
   const corner: PreviewCorner = {
     id: 'preview', name: '미리보기', cornerType: '혜택형', title: null, maxItems: null,
-    // 타이틀 플레이스홀더 — 중분류명 그대로(형 포함) {제휴사형 타이틀}·{미션형 타이틀} 등(SB 30510-276408, 2026-12-01 사용자: 카드 타이틀 전부 형 붙임). 아이템 내용은 형 없음(iWord). 서브CTA = {랜딩 링크 버튼}.
-    mainTitle: `{${mid} 타이틀}`, subTitle: hasSubCta ? '{랜딩 링크 버튼}' : null,
+    // 타이틀 플레이스홀더 — 중분류명(형 포함)·띄어쓰기 유지 {제휴사형/미션형/혜택 프로그램형 타이틀}(SB 30510-276408·29527-69980). 아이템 내용은 형 없음(iWord). 서브CTA = {랜딩 링크 버튼}.
+    mainTitle: `{${tWord}형 타이틀}`, subTitle: hasSubCta ? '{랜딩 링크 버튼}' : null,
     components: [...(showChips ? [chips] : []), ...items],
     bigBanner: false, // 상단 이미지 기본 OFF(N) — 상세·리스트 썸네일·코너 추가 모달 공통(2026-11-30 사용자 요청: 모든 코너 상단 이미지 디폴트 N). Y로 켜면 노출.
     contextHeader: hasCtx,
+    // 혜택프로그램형 추천 맥락 헤더 = (검색, 거리)(SB 29527-69980), 그 외는 기본(검색).
+    contextHeaderText: mid === '혜택프로그램형' ? '{추천 맥락 헤더(검색, 거리)}' : null,
     information: design !== 'attendance' && design !== 'roulette', // 출석체크·룰렛형은 추가 인포메이션 없음(SB 29527-70301·70619)
     moreButtonUse: design !== 'barcode',
   };
