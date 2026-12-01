@@ -206,7 +206,7 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
             <div className="flex items-center gap-3.5">
               <Thumb image={reward.image} big />
               <div className="min-w-0 flex-1"><p className="text-[15px] font-semibold leading-[22px] tracking-[-0.4px] text-[#060c1f]">{reward.title}</p><p className="mt-0.5 text-[12px] font-medium tracking-[-0.4px] text-[#6c7691]">{reward.sub}</p></div>
-              <span className="shrink-0 rounded-full bg-[#273b9d0d] px-2.5 py-1.5 text-[11px] font-semibold tracking-[-0.4px] text-[#6c7691]">{'{Button}'}</span>
+              <span className="shrink-0 rounded-full bg-[#273b9d0d] px-2.5 py-1 text-[10.5px] font-medium tracking-[-0.4px] text-[#6c7691]">{'{Button}'}</span>
             </div>
           </div>
           {showInfo && <InfoRow text={infoText} />}
@@ -232,7 +232,7 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
                 <p className="mt-2 text-[12px] font-medium tracking-[-0.4px] text-[#6c7691]">{c.sub}</p>
                 <p className="text-[15px] font-semibold tracking-[-0.4px] text-[#060c1f]">{c.title}</p>
                 <p className="mt-1 text-[15px] font-bold tracking-[-0.4px] text-[#3a38ec]">99%</p>
-                <span className="mt-1.5 inline-block rounded-[8px] bg-[#273b9d0d] px-2.5 py-1 text-[11px] font-semibold tracking-[-0.4px] text-[#6c7691]">{'{Label}'}</span>
+                <span className="mt-1.5 inline-block rounded-[6px] bg-[#273b9d0d] px-2 py-0.5 text-[10.5px] font-medium tracking-[-0.4px] text-[#6c7691]">{'{Badge}'}</span>
               </div>
             ))}
           </div>
@@ -261,7 +261,7 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
                 <p className="text-[15px] font-semibold leading-[22px] tracking-[-0.4px] text-[#060c1f]">{r.title}</p>
                 <p className="mt-0.5 text-[12px] font-medium leading-[18px] tracking-[-0.4px] text-[#6c7691]">{r.sub}</p>
               </div>
-              {itemButton && <span className="shrink-0 rounded-full bg-[#273b9d0d] px-2.5 py-1.5 text-[11px] font-semibold tracking-[-0.4px] text-[#6c7691]">{'{Button}'}</span>}
+              {itemButton && <span className="shrink-0 rounded-full bg-[#273b9d0d] px-2.5 py-1 text-[10.5px] font-medium tracking-[-0.4px] text-[#6c7691]">{'{Button}'}</span>}
             </div>
           ))}
         </div>
