@@ -19,7 +19,7 @@ import { BenefitPreviewCard, benefitDesignKey } from '@/components/preview/benef
 import { RecQueryCard } from '@/components/preview/rec-query-card';
 import { BannerShellPreview } from '@/components/preview/banner-shell-preview';
 import { MainHomeOfferCard } from '@/components/preview/main-home-card';
-import { benefitTypes, canPersonalize, sbPreviewSrc } from '@/lib/benefit-corner-types';
+import { benefitTypes, canPersonalize, sbPreviewSrc, cornerAttrSpec } from '@/lib/benefit-corner-types';
 import { BenefitCornerPreview } from '@/app/admin/corner-types/benefit-corner-preview';
 import { PreviewImage } from '@/components/preview/preview-image';
 import { compositionToPreviewCorner } from '@/components/preview/composition-preview';
@@ -318,9 +318,10 @@ function Locked({ on, children }: { on?: boolean; children: React.ReactNode }) {
 //  블록 사이 간격 없이 붙여 하나의 표로(상단 테두리는 그룹 래퍼 border-t, 행 구분은 각 행 border-b). table 미지정은 기존 스타일(칩 섹션 등 — 제목 + border-t + 하단 간격).
 function FormBlock({ title, desc, locked, table, children }: { title: string; desc?: string; locked?: boolean; table?: boolean; children: React.ReactNode }) {
   if (table) {
+    // SB(30510-277116·30294-78183) — 서브헤더는 흰 배경·보더 없는 볼드 텍스트. 회색 배경은 좌측 라벨 셀(FormRow)만. (2026-12-01 사용자: 백그라운드·보더 색 없음)
     return (
       <div>
-        <div className="flex items-center gap-1.5 border-b border-[#dce0e5] bg-[var(--th)] px-4 py-2.5 text-[14px] font-bold text-[var(--ink)]"><span>{title}{desc && <span className="ml-1 text-[12px] font-normal text-[var(--ink4)]">· {desc}</span>}</span>{locked && <LockChip />}</div>
+        <div className="flex items-center gap-1.5 bg-white px-4 pb-1.5 pt-3.5 text-[14px] font-bold text-[var(--ink)]"><span>{title}{desc && <span className="ml-1 text-[12px] font-normal text-[var(--ink4)]">· {desc}</span>}</span>{locked && <LockChip />}</div>
         <Locked on={locked}>{children}</Locked>
       </div>
     );
@@ -618,6 +619,18 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const isMission = /(출석체크|룰렛)/.test(corner.name) && corner.canPersonal;
   // 미션형(출석체크·룰렛) = 고정 틀 → 콘텐츠를 조립하지 않고 '운영 중인 미션'에 연결(2026-11-26 사용자 확정 A안). 데모 로컬 상태.
   const isRoulette = /룰렛/.test(corner.name);
+  // 빌더 ③ 필드 게이팅 — 혜택형 코너는 코너 유형 SB 정의(cornerAttrSpec)의 카드에 있는 필드만 노출(2026-12-01 사용자: 유형에 없는 컬럼은 빌더에서도 제거).
+  //  예) 출석체크형 = 랜딩 링크 버튼·추가 인포메이션 없음. typeLabel '중분류 · 레이아웃'에서 파생, 비혜택형은 게이팅 안 함(모두 true).
+  const benefitCornerType = corner.cornerType === '혜택·오퍼형';
+  const specCardLabels = React.useMemo(() => {
+    if (!benefitCornerType) return null;
+    const parts = (corner.typeLabel ?? corner.name ?? '').split('·').map((s) => s.trim());
+    const mid = parts[0] || '';
+    const layout = parts[1] || corner.layout || corner.layoutDetail || '';
+    try { return new Set(cornerAttrSpec(mid, layout).card.flat().map((r) => r.label)); } catch { return null; }
+  }, [benefitCornerType, corner.typeLabel, corner.name, corner.layout, corner.layoutDetail]);
+  const specHasLanding = !specCardLabels || specCardLabels.has('랜딩 링크 버튼');
+  const specHasInfo = !specCardLabels || specCardLabels.has('추가 인포메이션');
   const MISSION_OPTS = isRoulette
     ? ['행운 룰렛 이벤트 (상시)', '매일 룰렛 챌린지', '신규 가입 룰렛']
     : ['출석체크 7일 챌린지', '매일 출석 이벤트', '주말 출석 보너스'];
@@ -1297,8 +1310,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   </FormRow>
                 </FormBlock>
               )}
-              {/* 코너 랜딩 링크 버튼 설정 — 코너 타이틀 옆 '더 보기 ›' 랜딩 버튼(SB BO-AIM-DSP-PG558, 제휴사형 리스트형 8-5). 코너 타이틀이 있는 코너에 노출. 버튼명=미리보기 서브 CTA(2026-11-29 Figma). */}
-              {hasCornerTitle && (
+              {/* 코너 랜딩 링크 버튼 설정 — 코너 타이틀 옆 '더 보기 ›' 랜딩 버튼(SB BO-AIM-DSP-PG558, 제휴사형 리스트형 8-5). 유형에 랜딩 링크 버튼이 있는 코너만(출석체크형 등 없는 유형은 숨김, 2026-12-01). */}
+              {hasCornerTitle && specHasLanding && (
                 <FormBlock table title="코너 랜딩 링크 버튼 설정">
                   <FormRow label="사용 여부" req>
                     <RadioRow options={['Y', 'N'] as const} value={subCtaOn ? 'Y' : 'N'} onChange={(v) => { const on = v === 'Y'; setSubCtaOn(on); onPreviewPatch({ subTitle: on ? (buttonTextVal || 'ButtonText') : null }); }} />
@@ -1325,8 +1338,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   </>)}
                 </FormBlock>
               )}
-              {/* 추가 인포메이션 — CN-DSP-0001. 운영 정보성 영역(ⓘ {Information 성격 디스크립션}). 하단 CTA '위'. 구좌 전체 추천(자리째 위임)만 제외하고 노출(2026-11-30 사용자 요청: 개인화 코너에서 사라진 것 복원 · SB 29904-261959). */}
-              {fillMode !== '전부 추천' && (
+              {/* 추가 인포메이션 — CN-DSP-0001. 운영 정보성 영역(ⓘ). 구좌 전체 추천 제외 + 유형에 추가 인포메이션이 있는 코너만(출석체크형 등 없는 유형은 숨김, 2026-12-01). */}
+              {fillMode !== '전부 추천' && specHasInfo && (
                 <FormBlock table title="추가 인포메이션" desc="운영 정보성 영역 · 코너 하단 ⓘ 안내">
                   <FormRow label="사용 여부" req>
                     <RadioRow options={['Y', 'N'] as const} value={infoOn ? 'Y' : 'N'} onChange={(v) => { const on = v === 'Y'; setInfoOn(on); onPreviewPatch({ information: on, informationText: infoText || null }); }} />
