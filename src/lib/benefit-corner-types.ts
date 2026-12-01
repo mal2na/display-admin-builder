@@ -206,20 +206,22 @@ export function contextHeaderLabel(mid: string, layout: string): string | null {
 }
 
 // 제휴사·이벤트·미션 리스트형 v2 공통 레이아웃(헤더 라벨 + 미션 전용 '리스트 버튼' 옵션).
-function listV2Spec(headerLabel: string, listButton = false): CornerAttrSpec {
+//  hasHeader=false(미션 리스트, SB 29527-71712 업데이트)면 추천 맥락 헤더 없이 추가 인포메이션만.
+function listV2Spec(headerLabel: string, listButton = false, hasHeader = true): CornerAttrSpec {
   const component: SpecRow[][] = [
     [{ label: '카테고리 탭', value: OPT_OFF }, { label: '컴포넌트 내용', value: REQ_V, req: true }],
   ];
   if (listButton) component.push([{ label: '리스트 버튼', value: OPT_ON }]); // 미션형 리스트 = 아이템 우측 버튼
+  const info: SpecRow = { label: '추가 인포메이션', value: `${OPT_OFF}, 운영 시 필요한 내용 있을경우 사용` };
+  const tail: SpecRow[] = hasHeader
+    ? [{ label: headerLabel, value: `${OPT_OFF}, 개인화 운영일때만 노출` }, info]
+    : [info];
   return {
     card: [
       [{ label: '상단 이미지', value: OPT_OFF }],
       [{ label: '코너 타이틀', value: REQ_V, req: true }, { label: '랜딩 링크 버튼', value: OPT_ON }],
       [{ label: '하단 CTA', value: OPT_OFF }],
-      [
-        { label: headerLabel, value: `${OPT_OFF}, 개인화 운영일때만 노출` },
-        { label: '추가 인포메이션', value: `${OPT_OFF}, 운영 시 필요한 내용 있을경우 사용` },
-      ],
+      tail,
     ],
     component,
   };
@@ -242,19 +244,18 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
   //   헤더 라벨: 제휴사=추천 안내 문구 / 이벤트·미션=추천 맥락 헤더. 미션 리스트는 컴포넌트에 '리스트 버튼'(옵션 ON) 추가, 하단 CTA 택1 조건 제거(SB v2).
   //   값 문구는 제휴사 기준으로 통일(SB 이벤트/미션 프레임의 '옵션,' 약식은 드리프트로 판단).
   if (layout === '리스트형' && (mid === '제휴사형' || mid === '이벤트형' || mid === '미션형')) {
-    // 제휴사형도 '추천 맥락 헤더'로 통일(SB ✅Release 29527-68008·67592, 2026-12-01 사용자 변경) — 제휴사·이벤트·미션 리스트 모두 추천 맥락 헤더.
-    const header = '추천 맥락 헤더';
-    return listV2Spec(header, mid === '미션형');
+    // 제휴사·이벤트 = 추천 맥락 헤더 / 미션 리스트 = 헤더 없음(SB 29527-71712 업데이트, 2026-12-01 사용자). 미션 = 리스트 버튼 옵션.
+    return listV2Spec('추천 맥락 헤더', mid === '미션형', mid !== '미션형');
   }
 
   // ── 미션형 출석체크형 — SB PG538 v2(node 29527-70250). 추천 헤더·카테고리 탭·디바이더·추가 인포 없음.
   //   카드: 상단 이미지(단독) / 코너 타이틀·랜딩 링크 버튼 / 하단 CTA(단독). 컴포넌트: 출석체크 콘텐츠·컴포넌트 내용.
   if (isAttendance) {
     return {
+      // SB ✅Release 29527-70301 — 출석체크형은 랜딩 링크 버튼·추천 맥락 헤더·추가 인포메이션 없음(2026-12-01 사용자).
       card: [
         [{ label: '상단 이미지', value: OPT_OFF }],
-        [{ label: '코너 타이틀', value: REQ_V, req: true }, { label: '랜딩 링크 버튼', value: OPT_ON }],
-        [{ label: '하단 CTA', value: OPT_OFF }],
+        [{ label: '코너 타이틀', value: REQ_V, req: true }, { label: '하단 CTA', value: OPT_OFF }],
       ],
       component: [
         [{ label: '출석체크 콘텐츠', value: REQ_V, req: true }, { label: '컴포넌트 내용', value: REQ_V, req: true }],

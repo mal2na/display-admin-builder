@@ -206,7 +206,7 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
             <div className="flex items-center gap-3.5">
               <Thumb image={reward.image} big square />
               <div className="min-w-0 flex-1"><p className="text-[15px] font-semibold leading-[22px] tracking-[-0.4px] text-[#060c1f]">{reward.title}</p><p className="mt-0.5 text-[12px] font-medium tracking-[-0.4px] text-[#6c7691]">{reward.sub}</p></div>
-              <span className="shrink-0 rounded-[8px] bg-[#273b9d0d] px-2.5 py-1.5 text-[11px] font-semibold tracking-[-0.4px] text-[#6c7691]">{'{Label}'}</span>
+              <span className="shrink-0 rounded-full bg-[#273b9d0d] px-2.5 py-1.5 text-[11px] font-semibold tracking-[-0.4px] text-[#6c7691]">{'{Button}'}</span>
             </div>
           </div>
           {showInfo && <InfoRow text={infoText} />}

@@ -33,10 +33,10 @@ export function BenefitCornerPreview({ mid, layout, variant }: { mid: string; la
     : layout === '출석체크형' ? 'attendance'
     : layout === '룰렛형' ? 'roulette' : 'list';
   const square = mid === '이벤트형' || mid === '이용지원형';
-  // 추천 맥락 헤더 — 제휴사·이벤트·혜택프로그램 + 미션형 리스트형(SB 29527-71712). 미션 출석체크/룰렛은 헤더 없음.
-  const hasCtx = CONTEXT_MIDS.has(mid) || (mid === '미션형' && layout === '리스트형');
-  // 코너 랜딩 링크 버튼(타이틀 옆) — 개념 스왑(2026-11-26): 혜택프로그램형=있음 / 제휴사형=없음. 바코드형 제외.
-  const hasSubCta = hasLandingLink(mid) && design !== 'barcode';
+  // 추천 맥락 헤더 — 제휴사·이벤트·혜택프로그램만. 미션형(리스트·출석체크·룰렛)은 전부 헤더 없음(SB 29527-71712 업데이트, 2026-12-01 사용자).
+  const hasCtx = CONTEXT_MIDS.has(mid);
+  // 코너 랜딩 링크 버튼(타이틀 옆) — 바코드·출석체크 제외(출석체크형은 랜딩 링크 버튼 없음, SB 29527-70301).
+  const hasSubCta = hasLandingLink(mid) && design !== 'barcode' && design !== 'attendance';
   // 타이틀 플레이스홀더를 중분류에 맞게(제휴사/이벤트/미션/혜택 프로그램/이용 지원).
   const tWord = ({ 제휴사형: '제휴사', 이벤트형: '이벤트', 미션형: '미션', 혜택프로그램형: '혜택 프로그램', 이용지원형: '이용 지원', 바코드형: '바코드' } as Record<string, string>)[mid] ?? mid.replace('형', '');
 
@@ -55,7 +55,7 @@ export function BenefitCornerPreview({ mid, layout, variant }: { mid: string; la
     components: [...(showChips ? [chips] : []), ...items],
     bigBanner: false, // 상단 이미지 기본 OFF(N) — 상세·리스트 썸네일·코너 추가 모달 공통(2026-11-30 사용자 요청: 모든 코너 상단 이미지 디폴트 N). Y로 켜면 노출.
     contextHeader: hasCtx,
-    information: true,
+    information: design !== 'attendance', // 출석체크형은 추가 인포메이션 없음(SB 29527-70301)
     moreButtonUse: design !== 'barcode',
   };
 
