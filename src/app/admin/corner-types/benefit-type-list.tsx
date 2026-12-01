@@ -43,7 +43,7 @@ const MID_TEXT: Record<string, string> = {
   '이벤트형': 'text-[#6D28D9]',
   '혜택프로그램형': 'text-[#BE2063]',
   '이용지원형': 'text-[#0B8A75]',
-  '바코드형': 'text-[#038E52]',
+  '바코드형': 'text-[#B45309]',
   '퀵메뉴형': 'text-[#454f59]',
   '배너형': 'text-[#2E6FF2]',
   '추천형': 'text-[#6D28D9]',
