@@ -25,7 +25,7 @@ import { PreviewImage } from '@/components/preview/preview-image';
 import { compositionToPreviewCorner } from '@/components/preview/composition-preview';
 import { FieldRow } from '@/components/ops-ui';
 import { cornerTypeChipClass, layoutLabel, displayLayout, cornerFieldSpec, ZONE_META, ZONE_RANK, type Zone } from '@/lib/display-taxonomy';
-import { persoOptionsFor } from '@/lib/personalization-options';
+import { persoOptionsFor, ledgersForCategory, LEDGER_LABEL } from '@/lib/personalization-options';
 import { PRESET_SHAPE_GROUPS } from '@/lib/preset-shape-groups';
 import { presetDesignName } from '@/components/preview/preset-design-card';
 import { ChevronLeft, ChevronRight, ChevronDown, GripVertical, X, Plus, Minus, Maximize2, Copy, Pencil, ShieldCheck, EyeOff, Lock, LockOpen, Trash2, Sparkles, UserCog, Search, Link2, Check, ImageIcon, Info, AlertTriangle, Barcode, ArrowRight, LayoutGrid } from 'lucide-react';
@@ -740,8 +740,19 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     const seg = (corner.name.split('·')[0] ?? '').trim();
     return /형$/.test(seg) ? seg : null;
   })();
-  // 개인화 옵션(대분류) — 코너 중분류에 맞는 시트 분류(SKT NC_정보 분류, 2026-11-26). 대분류만 복수 선택.
+  // 개인화 기준(대분류) — 코너 중분류에 맞는 시트 분류(SKT NC_정보 분류, 2026-11-26). 대분류만 복수 선택.
   const persoOpts = persoOptionsFor(benefitMidKey);
+  // 기본 제안값 — 코너 유형이 바뀌면 그 유형의 기준 중 현재 원장에서 받을 수 있는 것 2개를 미리 선택('운영자 제안값', 2026-12-01).
+  React.useEffect(() => {
+    const def = persoOptionsFor(benefitMidKey).map((o) => o.category).filter((c) => ledgersForCategory(c).includes(recLedger)).slice(0, 2);
+    setPersoCats(def);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [benefitMidKey]);
+  // 원장을 바꾸면 그 원장이 못 주는 기준은 자동 해제(모순 조합 방지, 2026-12-01).
+  React.useEffect(() => {
+    setPersoCats((cats) => cats.filter((c) => ledgersForCategory(c).includes(recLedger)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recLedger]);
   // 상태 안내형(업무 진입형)은 '상태 카드' 전용 카탈로그에서 가져온다 — 메뉴 카탈로그와 구분(2026-11-05 사용자 요청).
   const catalog = (isStatus ? catalogByType['상태 안내형'] : isProfile ? catalogByType['프로필형']
     : (benefitMidKey ? catalogByType['혜택형·' + benefitMidKey] : undefined) ?? catalogByType[corner.cornerType]) ?? [];
@@ -1845,14 +1856,26 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               {homeHasTitle && (
                 <FormBlock title="추천 카드 위 타이틀">
                   <FormRow label="타이틀" en="Title">
-                    <input value={homeTopTitle} onChange={(e) => setHomeTopTitle(e.target.value)} placeholder="미입력 시 타이틀 없이 노출" className="h-[32px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                    <div className="flex flex-col gap-1">
+                      <div className="flex items-center gap-1">
+                        <input value={homeTopTitle} maxLength={26} onChange={(e) => setHomeTopTitle(e.target.value)} placeholder="미입력 시 타이틀 없이 노출" className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                        <span className="w-11 shrink-0 text-right text-[11px] tabular-nums text-[var(--ink4)]">{homeTopTitle.length}/26</span>
+                      </div>
+                      <p className="text-[11px] text-[var(--ink4)]">로그인 시 <b>{'{고객명}'}님</b> 자동 노출 · 최대 2줄(줄바꿈 가능) · 미입력 시 타이틀 없는 Case로 노출</p>
+                    </div>
                   </FormRow>
                 </FormBlock>
               )}
               {/* 카드 내 타이틀 */}
               <FormBlock title="추천 카드">
                 <FormRow label="카드 내 타이틀" en="CardTitle">
-                  <input value={homeCardTitle} onChange={(e) => setHomeCardTitle(e.target.value)} placeholder="예: 이번 달 데이터 혜택 받기" className="h-[32px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center gap-1">
+                      <input value={homeCardTitle} maxLength={39} onChange={(e) => setHomeCardTitle(e.target.value)} placeholder="예: 이번 달 데이터 혜택 받기" className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                      <span className="w-11 shrink-0 text-right text-[11px] tabular-nums text-[var(--ink4)]">{homeCardTitle.length}/39</span>
+                    </div>
+                    <p className="text-[11px] text-[var(--ink4)]">최대 39자 · <b>권장 26자</b> · 줄바꿈 가능</p>
+                  </div>
                 </FormRow>
                 {/* 이미지 — 폴백 카드 이미지. 공통 이미지 등록 UI(ImageDropzone, 점선 드롭존 + '+' 로컬 불러오기 + alt). 미등록이면 원장 홈 기본 이미지로 노출(2026-11-30 사용자 요청). */}
                 <FormRow label="이미지" en="ImageSrc">
@@ -1871,7 +1894,10 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               {/* 액션 버튼 — 버튼명 + 링크(내부 화면 / 외부 URL / 딥링크) */}
               <FormBlock title="액션 버튼">
                 <FormRow label="버튼명" req>
-                  <input value={homeBtnLabel} onChange={(e) => setHomeBtnLabel(e.target.value)} placeholder="예: 자세히 보기" className="h-[32px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                  <div className="flex items-center gap-1">
+                    <input value={homeBtnLabel} maxLength={10} onChange={(e) => setHomeBtnLabel(e.target.value)} placeholder="예: 자세히 보기" className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                    <span className="w-11 shrink-0 text-right text-[11px] tabular-nums text-[var(--ink4)]">{homeBtnLabel.length}/10</span>
+                  </div>
                 </FormRow>
                 <FormRow label="버튼 링크">
                   <div className="flex items-center gap-1.5">
@@ -1884,6 +1910,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                     <input value={homeBtnLink} onChange={(e) => setHomeBtnLink(e.target.value)} placeholder={homeBtnOpen === '외부 URL' ? '예: https://…' : homeBtnOpen === '딥링크' ? '예: tworld://…' : '예: /benefit/data'} className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[12px] focus:border-[var(--ac)] focus:outline-none" />
                   </div>
                 </FormRow>
+                <p className="mt-1.5 text-[11px] text-[var(--ink4)]">버튼명 최대 10자 · <b>카드 영역을 선택해도 버튼과 동일한 랜딩</b>으로 이동합니다.</p>
               </FormBlock>
               {/* 추천 질의 — 풀(최대 10개 등록), FO 최대 2개 노출. AI 추천 초안·추가/삭제(2026-11-30 사용자 요청). */}
               <FormBlock title="추천 질의">
@@ -2045,25 +2072,35 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               </ul>
             </div>
             )}
-            {/* 개인화 옵션(대분류) — 복수 선택. 코너 유형(중분류)마다 옵션이 다름(SKT NC_정보 분류 시트). 운영자가 복수로 제안 → CVM이 조정(2026-11-26 사용자 요청). */}
-            <FormBlock title={`개인화 옵션 · ${persoCats.length}`}>
+            {/* 개인화 기준(대분류) — 복수 선택. 코너 유형(중분류)마다 다름(SKT NC_정보 분류 시트). 운영자가 복수로 제안 → CVM이 조정(2026-11-26). '옵션'→'기준' 워딩 통일(2026-12-01). */}
+            <FormBlock title={`개인화 기준 · ${persoCats.length}`}>
               <div className="px-0.5 py-1">
                 <p className="mb-2 text-[11px] leading-relaxed text-[var(--ink4)]">이 코너 유형에 맞는 <b className="text-[#6D28D9]">개인화 기준(대분류)</b>을 <b>복수 선택</b>하세요. 운영자 제안값이며 CVM 협의로 조정됩니다.</p>
-                {/* 선택형 칩(래핑) — 풀폭 카드 대신 밀도 높은 칩. 세부 항목(items)은 툴팁(title)으로, 선택 상태는 보라 채움으로(2026-11-26 사용자 요청: 개인화 옵션이 너무 큼). */}
+                {/* 선택형 칩(래핑) — 세부 항목(items)은 툴팁. 선택한 원장(recLedger)이 못 주는 기준은 비활성(모순 조합 방지, 2026-12-01). */}
                 <div className="flex flex-wrap gap-1.5">
                   {persoOpts.map(({ category, items }) => {
+                    const owners = ledgersForCategory(category);
+                    // 원장 선택 UI가 없는 퀵메뉴는 게이팅 미적용(잠글 원장 토글이 없으므로 전부 선택 가능).
+                    const allowed = isQuickMenu || owners.includes(recLedger);
                     const on = persoCats.includes(category);
+                    const ownerNames = owners.map((o) => LEDGER_LABEL[o] ?? o).join('·');
                     return (
-                      <button key={category} type="button" onClick={() => togglePersoCat(category)} title={items.join(' · ')}
-                        className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold transition', on ? 'border-[#6D28D9] bg-[#6D28D9] text-white' : 'border-[var(--line2)] bg-white text-[var(--ink2)] hover:border-[#c9b8ec] hover:text-[#6D28D9]')}>
-                        {on ? <Check className="h-3 w-3 shrink-0" /> : <Plus className="h-3 w-3 shrink-0 opacity-50" />}
+                      <button key={category} type="button" disabled={!allowed}
+                        onClick={() => allowed && togglePersoCat(category)}
+                        title={allowed ? items.join(' · ') : `${ownerNames} 원장에서 제공 — 위에서 원장을 바꾸면 선택할 수 있어요`}
+                        className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold transition',
+                          !allowed ? 'cursor-not-allowed border-dashed border-[var(--line2)] bg-[var(--th)] text-[var(--ink5)] opacity-70'
+                          : on ? 'border-[#6D28D9] bg-[#6D28D9] text-white'
+                          : 'border-[var(--line2)] bg-white text-[var(--ink2)] hover:border-[#c9b8ec] hover:text-[#6D28D9]')}>
+                        {!allowed ? <Lock className="h-3 w-3 shrink-0 opacity-60" /> : on ? <Check className="h-3 w-3 shrink-0" /> : <Plus className="h-3 w-3 shrink-0 opacity-50" />}
                         {category}
+                        {!allowed && <span className="text-[10px] font-medium opacity-70">· {ownerNames}</span>}
                       </button>
                     );
                   })}
                 </div>
                 {persoCats.length > 0 && (
-                  <p className="mt-2 text-[11px] leading-relaxed text-[var(--ink4)]">선택한 기준의 세부 항목은 CVM에 <b className="text-[#6D28D9]">제안값</b>으로 전달됩니다. 칩에 마우스를 올리면 세부 항목이 보입니다.</p>
+                  <p className="mt-2 text-[11px] leading-relaxed text-[var(--ink4)]">선택한 기준의 세부 항목은 <b className="text-[#6D28D9]">{LEDGER_LABEL[recLedger] ?? recLedger}</b>에 <b className="text-[#6D28D9]">제안값</b>으로 전달됩니다. 칩에 마우스를 올리면 세부 항목이 보입니다.</p>
                 )}
               </div>
             </FormBlock>
@@ -2108,13 +2145,14 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   <span className="ml-1 text-[12px] text-[var(--ink4)]">{fillMode === '전부 추천' ? '개 노출' : '자리 추천'}</span>
                 </div>
               </FormRow>
+              <p className="mt-1.5 px-0.5 text-[11px] leading-relaxed text-[var(--ink4)]">추천 결과가 <b>최소 {persoMin}개 미만</b>이면 코너를 노출하지 않고 <b className="text-[#6D28D9]">④ 대체 노출(폴백)</b> 규칙을 따릅니다.</p>
             </FormBlock>
             {/* '추천이 없을 때(폴백)'는 ③ 대체 노출 설정으로 분리 — 추천을 쓸 때만 뜨면 되므로(2026-11-26 사용자 요청). */}
             {isBenefitType && fillMode === '전부 추천' && (
             <div className="mt-1 flex flex-wrap items-center gap-2 rounded-[10px] border border-[#e8ddff] bg-[#faf7ff] px-3 py-2.5 text-[12px]">
               <span className="flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 font-semibold text-[#6D28D9] shadow-sm">후보 {persoTypes.length}개 유형</span>
               <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#b79ae8]" />
-              <span className="flex items-center gap-1 rounded-full bg-[#6D28D9] px-2.5 py-1 font-semibold text-white"><Sparkles className="h-3 w-3" />개인화 옵션 {persoCats.length}개</span>
+              <span className="flex items-center gap-1 rounded-full bg-[#6D28D9] px-2.5 py-1 font-semibold text-white"><Sparkles className="h-3 w-3" />개인화 기준 {persoCats.length}개</span>
               <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#b79ae8]" />
               <span className="flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 font-semibold text-[#6D28D9] shadow-sm">최소 {persoMin}~최대 {persoMax}개 노출</span>
               <span className="ml-auto shrink-0 text-[11px] text-[var(--ink4)]">{fb === '운영자 편성으로 대체' ? '없으면 운영자 대체' : '없으면 미노출'}</span>
@@ -2959,8 +2997,10 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
   const inputCls = 'h-[38px] w-full rounded-[var(--r-field)] border border-[var(--line3)] bg-white px-[14px] text-[14px] text-[var(--ink)] placeholder:text-[var(--ink5)] focus:border-[var(--focus-border)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]';
 
   // 미리보기 컨트롤 — 디바이스 선택·줌·전체화면(SB 디바이스 프레임, 2026-11-17 사용자 요청).
-  const [deviceIdx, setDeviceIdx] = React.useState(1); // 기본 iPhone 15 Pro (0=최소 폭)
+  const [deviceIdx, setDeviceIdx] = React.useState(3); // 기본 Galaxy S24(360×800) — 폭 360 기준(2026-12-01 사용자 요청: 393이 너무 커서 360 정도로). 다른 기기는 드롭다운에서 선택.
   const device = DEVICE_PRESETS[deviceIdx];
+  // 미리보기(인라인) 가로 상한 360 — 393/412 등이 너무 커서 360으로 고정(2026-12-01 사용자 요청). 더 좁은 기기(320 등)는 그대로 테스트.
+  const devW = Math.min(device.w, 360);
   // 미리보기는 좌측 열(좁힘)에 맞춰 리플로우 — 사이즈 조절(줌) 제거(2026-11-19 사용자 요청).
   const [fullscreen, setFullscreen] = React.useState(false);
   // 디바이스 높이 — CSS 변수로 관리(하드코딩 금지, 2026-11-19 정식 스펙).
@@ -3187,13 +3227,13 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
               //  높이는 가용 공간으로 clamp하고 바디만 세로 스크롤(기기 비율에 묶어 폭을 줄이던 방식 폐지 — 가로 여백 낭비·우측 클리핑 해소).
               '--dev-h': 'clamp(414px, calc(var(--sc-h, 100dvh) - var(--seg-h, 40px) - var(--gap) - var(--dev-bottom) - var(--dev-safe)), 900px)',
               height: 'var(--dev-h)',
-              width: `${device.w}px`,
+              width: `${devW}px`,
               maxWidth: '100%',
               marginTop: 'var(--gap)',
               marginBottom: 'var(--dev-bottom)',
             } as React.CSSProperties}
           >
-          <DeviceFrame width={device.w} bodyHeight={0} fillBox headerLabel={data.containerName} slim bodyClassName={isMainHome ? mainHomeBg : undefined}>
+          <DeviceFrame width={devW} bodyHeight={0} fillBox headerLabel={data.containerName} slim bodyClassName={isMainHome ? mainHomeBg : undefined}>
                   {previewBody}
           </DeviceFrame>
           </div>
@@ -3253,10 +3293,11 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
                   <FieldRow label="기본 템플릿 여부" required>
                     <div className="py-1">
                       <div className="flex items-center gap-5 text-[14px] text-[var(--ink)]">
-                        <label className="flex items-center gap-1.5"><input type="radio" name="tplDefault" defaultChecked={!activeTemplate.isDefault} className="accent-[var(--ac)]" /> N</label>
                         <label className="flex items-center gap-1.5"><input type="radio" name="tplDefault" defaultChecked={activeTemplate.isDefault} className="accent-[var(--ac)]" /> Y</label>
+                        <label className="flex items-center gap-1.5"><input type="radio" name="tplDefault" defaultChecked={!activeTemplate.isDefault} className="accent-[var(--ac)]" /> N</label>
+                        {/* 안내문 → ⓘ 툴팁(2026-12-01 사용자 요청) */}
+                        <Tip text="Y로 지정하면 기존 기본 템플릿은 해제됩니다." />
                       </div>
-                      <p className="mt-1.5 text-[12px] text-[var(--ink4)]">Y로 지정하면 기존 기본 템플릿은 해제됩니다.</p>
                     </div>
                   </FieldRow>
                   <FieldRow label="전시 여부" required>
@@ -3267,14 +3308,17 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
                   </FieldRow>
                   <FieldRow label="전시 기간">
                     <div className="py-1">
-                      <div className="flex items-center gap-2">
-                        <input type="datetime-local" defaultValue={toLocalInput(activeTemplate.startAt)} disabled={activeTemplate.startAtOnApproval} className={cn(inputCls, 'flex-1', activeTemplate.startAtOnApproval && 'bg-[var(--th)] text-[var(--ink4)]')} />
-                        <span className="text-[13px] text-[var(--ink4)]">~</span>
-                        <input type="datetime-local" defaultValue={toLocalInput(activeTemplate.endAt)} className={cn(inputCls, 'flex-1')} />
+                      {/* 날짜 범위 + '승인일시로 설정'을 한 줄에(밑이 아니라 옆). 좁으면 자연스럽게 줄바꿈(2026-12-01 사용자 요청). */}
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                        <div className="flex min-w-[220px] flex-1 items-center gap-2">
+                          <input type="datetime-local" defaultValue={toLocalInput(activeTemplate.startAt)} disabled={activeTemplate.startAtOnApproval} className={cn(inputCls, 'min-w-0 flex-1', activeTemplate.startAtOnApproval && 'bg-[var(--th)] text-[var(--ink4)]')} />
+                          <span className="text-[13px] text-[var(--ink4)]">~</span>
+                          <input type="datetime-local" defaultValue={toLocalInput(activeTemplate.endAt)} className={cn(inputCls, 'min-w-0 flex-1')} />
+                        </div>
+                        <label className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[12px] text-[var(--ink2)]">
+                          <input type="checkbox" defaultChecked={activeTemplate.startAtOnApproval} className="accent-[var(--ac)]" /> 시작일을 승인일시로 설정
+                        </label>
                       </div>
-                      <label className="mt-2 flex items-center gap-1.5 text-[12px] text-[var(--ink2)]">
-                        <input type="checkbox" defaultChecked={activeTemplate.startAtOnApproval} className="accent-[var(--ac)]" /> 시작일을 승인일시로 설정
-                      </label>
                     </div>
                   </FieldRow>
                   </div>

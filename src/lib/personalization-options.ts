@@ -58,3 +58,22 @@ export const PERSO_OPTIONS_DEFAULT: PersoCategory[] = [
 export function persoOptionsFor(mid?: string | null): PersoCategory[] {
   return (mid && PERSO_OPTIONS_BY_MID[mid]) || PERSO_OPTIONS_DEFAULT;
 }
+
+// 개인화 기준(대분류) → 제공 가능한 '추천 정보 원장'. CVM 계약(CLAUDE.md) 기준:
+//  CVM = 행동·거래·NBA(실시간·구매·이용·가입/보유), C360 = 성향·인사이트(관심사·프로필), 데이터실 = 세그먼트·분석(프로필 세그).
+//  → 원장을 바꾸면 그 원장이 못 주는 기준은 비활성(모순 조합 방지). 2026-12-01.
+export const CATEGORY_LEDGERS: Record<string, string[]> = {
+  '실시간 상황 기반': ['CVM'],
+  '구매 이력 기반': ['CVM'],
+  '이용 이력 기반': ['CVM'],
+  '이용 패턴 기반': ['CVM'],
+  '가입·보유 정보 기반': ['CVM'],
+  '관심사 기반': ['C360'],
+  '고객 프로필 기반': ['C360', 'DATALAB'],
+};
+// 원장 라벨(툴팁용).
+export const LEDGER_LABEL: Record<string, string> = { CVM: 'CVM', C360: 'C360', DATALAB: '데이터실' };
+// 해당 기준을 제공할 수 있는 원장 목록(미정의 기준은 전 원장 허용).
+export function ledgersForCategory(category: string): string[] {
+  return CATEGORY_LEDGERS[category] ?? ['CVM', 'C360', 'DATALAB'];
+}
