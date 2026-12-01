@@ -64,7 +64,7 @@ export function benefitGuide(mid: string, layout: string): string {
   if (mid === '바코드형') return '제휴사 리스트 + 멤버십 바코드(값은 런타임 발급 · 원타임). 상단 이미지·추천 맥락 헤더는 옵션.';
   switch (layout) {
     case '리스트형':
-      return '세로 리스트. 아이템 기본 3개·최대 4개 이하 권장. 상단 이미지·카테고리·CTA는 옵션.';
+      return '세로 리스트. 아이템 기본 3개-최대 4개 이하 권장. 상단 이미지, 카테고리, CTA는 옵션.';
     case '캐러셀형':
       return '가로 스크롤 카드. 아이템 3~10개. 카테고리는 옵션.';
     case '바코드형':
@@ -169,85 +169,131 @@ export function fullsetSlots(mid: string, layout: string): Slot[] {
   }
 }
 
-// ── 코너 속성/컴포넌트 요소 — 기획(SB DSP_03) 기준 On/Off 가능 항목 + 의존 규칙(2026-11-24 전수 반영).
-//  state: 'required'(항상 노출) | 'toggle'(운영자가 On/Off). default=토글 기본값. rules=의존 규칙(빌더 enforce).
-//  핵심 규칙: ①카테고리 칩 노출 시 인디케이터 사용 불가(배타) ②액션버튼↔코너 랜딩 링크 택1 필수 ③인디케이터는 리스트 3개 이상.
-export type AttrState = 'required' | 'toggle';
-export type AttrRow = { label: string; code: string; state: AttrState; default?: boolean; note?: string };
-export type CornerAttrSpec = { card: AttrRow[]; item: AttrRow[]; rules: string[] };
+// ── 코너 속성/컴포넌트 요소 — SB 코너 유형 상세(✅Release node 29527: 제휴사·이벤트·미션·출석체크) 전수 반영(2026-12-01).
+//  value = 상세 표시 문구('필수' / '옵션 (기본 ON)' / '옵션 (기본 OFF)'). req = 필수 라벨(빨간 별표).
+export type SpecRow = { label: string; value: string; req?: boolean };
+// card/component = 표시 '행' 배열. 각 행은 셀 1~2개(SB가 상단 이미지·하단 CTA처럼 단독 행을 두기 때문).
+export type CornerAttrSpec = { card: SpecRow[][]; component: SpecRow[][] };
 
-// 중분류별 '추천 맥락 헤더' 보유(이벤트/제휴사/혜택프로그램만 · 미션·이용지원 없음 — SB 프리뷰 기준).
-const CONTEXT_MIDS = new Set(['제휴사형', '이벤트형', '혜택프로그램형']);
-// 코너 랜딩 링크 버튼 노출 중분류 — 개념 스왑(2026-11-26 회의): 혜택프로그램형(VIP픽·T데이)=프로그램 상세로 랜딩 '있음',
-//  제휴사형(혜택 브랜드 자유 풀)=한 페이지로 못 묶음 '없음'. 그 외(이벤트·미션·이용지원)는 있음. 바코드형=시스템 카드라 제외(design==='barcode'로 별도 차단).
+const OPT_OFF = '옵션 (기본 OFF)';
+const OPT_ON = '옵션 (기본 ON)';
+const REQ_V = '필수';
+
+// 평평한 셀 목록 → 2개씩 묶은 행(기본 자동 배치). 명시적 단독 행이 필요한 유형은 직접 행을 구성한다.
+export function pack2(cells: SpecRow[]): SpecRow[][] {
+  const out: SpecRow[][] = [];
+  for (let i = 0; i < cells.length; i += 2) out.push(cells.slice(i, i + 2));
+  return out;
+}
+
+// 코너 랜딩 링크 버튼 노출 중분류 — SB 상세는 제휴사·이벤트·미션·출석체크 모두 '옵션(기본 ON)'(2026-12-01 ✅Release).
+//  2026-11-26 회의 스왑(제휴사형=없음)은 SB Release 기준으로 원복. 바코드형만 제외(시스템 카드 · design==='barcode'로 별도 차단).
 export function hasLandingLink(mid: string): boolean {
-  return mid !== '제휴사형' && mid !== '바코드형';
+  return mid !== '바코드형';
+}
+
+// 카드 상단 '추천 헤더' — 유형·레이아웃마다 워딩이 다름(SB ✅Release 상세, 7종 대조).
+//  추천 맥락 헤더: 이벤트형 · 혜택프로그램형(리스트형).
+//  추천 안내 문구: 제휴사형 · 출석체크형 · 혜택프로그램형(캐러셀형).
+//  없음(null): 미션형(리스트형) · 룰렛형 · 이용지원.
+export function contextHeaderLabel(mid: string, layout: string): string | null {
+  if (mid === '이벤트형') return '추천 맥락 헤더';
+  if (mid === '혜택프로그램형') return layout === '리스트형' ? '추천 맥락 헤더' : '추천 안내 문구';
+  if (mid === '제휴사형') return '추천 안내 문구';
+  if (layout === '출석체크형') return '추천 안내 문구';
+  return null;
+}
+
+// 제휴사·이벤트·미션 리스트형 v2 공통 레이아웃(헤더 라벨 + 미션 전용 '리스트 버튼' 옵션).
+function listV2Spec(headerLabel: string, listButton = false): CornerAttrSpec {
+  const component: SpecRow[][] = [
+    [{ label: '카테고리 탭', value: OPT_OFF }, { label: '컴포넌트 내용', value: REQ_V, req: true }],
+  ];
+  if (listButton) component.push([{ label: '리스트 버튼', value: OPT_ON }]); // 미션형 리스트 = 아이템 우측 버튼
+  return {
+    card: [
+      [{ label: '상단 이미지', value: OPT_OFF }],
+      [{ label: '코너 타이틀', value: REQ_V, req: true }, { label: '랜딩 링크 버튼', value: OPT_ON }],
+      [{ label: '하단 CTA', value: OPT_OFF }],
+      [
+        { label: headerLabel, value: `${OPT_OFF}, 개인화 운영일때만 노출` },
+        { label: '추가 인포메이션', value: `${OPT_OFF}, 운영에 필수적으로 추가 필요한 내용 있을시 사용` },
+      ],
+    ],
+    component,
+  };
 }
 
 export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
   const m = benefitMap(mid, layout);
-  const isList = layout === '리스트형';
-  const isCarousel = layout === '캐러셀형';
   const isAttendance = layout === '출석체크형';
   const isRoulette = layout === '룰렛형';
+  const isCarousel = layout === '캐러셀형';
   const isBarcode = m.barcode === true;
-  const listLike = isList || isCarousel;            // 반복 아이템 리스트/캐러셀
-  const hasChip = listLike;                         // 카테고리 칩(탭)
-  // 인디케이터(스와이프)는 제외 — 리스트 코너에서 사용 안 함(2026-11-25 Slack 확정).
-  const hasContext = (listLike || isBarcode) && CONTEXT_MIDS.has(mid);
+  const isSupport = mid === '이용지원형';
+  const isMissionList = mid === '미션형' && layout === '리스트형';
+  const isProgramList = mid === '혜택프로그램형' && layout === '리스트형';
+  const isSupportCarousel = isSupport && isCarousel;
 
-  // ── 코너(카드) 공통 속성 — 카드 상단→하단 시각 순서(2026-11-25 사용자 요청): 상단 이미지 → 추천 맥락 헤더 → 코너 타이틀 → 코너 랜딩 링크 버튼 → (바코드) → 추가 인포메이션 → 하단 CTA.
-  const card: AttrRow[] = [];
-  card.push({ label: '상단 이미지', code: 'Image', state: 'toggle', default: false, note: '원장 이미지 또는 운영 등록 · 기본 OFF' });
-  if (hasContext) card.push({ label: '추천 맥락 헤더', code: 'ContextHeader', state: 'toggle', default: false, note: '추천 근거(거리·검색·매장방문) 노출 · API 활동기록' });
-  card.push({ label: '코너 타이틀', code: 'CornerTitle', state: 'required' });
-  // 코너 랜딩 링크 버튼 — 코너 타이틀 바로 다음(2026-11-25 사용자 요청). 제휴사형=있음 / 혜택프로그램형=없음(hasLandingLink). 코너 유형에서 On/Off.
-  if (hasLandingLink(mid)) card.push({ label: '코너 랜딩 링크 버튼', code: 'LandingLink', state: 'toggle', default: true, note: '액션 버튼과 택1 필수 · On/Off' });
-  // 카테고리 칩(탭)은 컴포넌트(요소)로 이동(2026-11-25 사용자 요청) — 아래 item 배열에서 push.
-  if (isBarcode) card.push({ label: '바코드', code: 'Barcode', state: 'required', note: '멤버십 바코드 · 값 런타임 발급' });
-  // 추가 인포메이션은 랜딩 링크 아래로 내림(2026-11-25 사용자 요청). 바코드형은 성격 디스크립션 없음(SB).
-  if (!isBarcode) card.push({ label: '추가 인포메이션', code: 'Information', state: 'toggle', default: false, note: '운영 정보성 영역' });
-  card.push({ label: '하단 CTA', code: 'ActionButton', state: 'toggle', default: false, note: '코너 랜딩 링크와 택1 필수 · On/Off' });
-
-  // ── 컴포넌트(아이템) 요소
-  let item: AttrRow[] = [];
-  if (isAttendance) {
-    item = [
-      { label: '출석 진행(요일·게이지)', code: 'Attendance', state: 'required' },
-      { label: '보상 아이템(썸네일·보상명·조건)', code: 'Reward', state: 'required' },
-      { label: '받기 버튼', code: 'RewardButton', state: 'required' },
-    ];
-  } else if (isRoulette) {
-    item = [
-      { label: '응모 기회 지표(남은/추가)', code: 'EntryMetric', state: 'required' },
-    ];
-  } else if (isBarcode) {
-    item = [
-      { label: '썸네일', code: 'Thumbnail', state: 'required' },
-      { label: '컴포넌트 타이틀', code: 'ItemTitle', state: 'required' },
-      { label: '컴포넌트 내용', code: 'ItemDesc', state: 'required' },
-      { label: '멤버십 바코드', code: 'Barcode', state: 'required', note: '값은 런타임 발급' },
-    ];
-  } else if (listLike) {
-    item = [
-      // 카테고리 칩(탭) — 리스트 상단 카테고리 구분(컴포넌트로 이동, 2026-11-25 사용자 요청).
-      ...(hasChip ? [{ label: '카테고리 탭', code: 'Category', state: 'toggle' as const, default: false, note: '카테고리 구분' }] : []),
-      { label: '썸네일', code: 'Thumbnail', state: 'required' },
-      { label: '컴포넌트 타이틀', code: 'ItemTitle', state: 'required' },
-      { label: '컴포넌트 내용', code: 'ItemDesc', state: 'required' },
-      // 상세 링크(ItemLink) 제외 — 원장(EPC) 소유 값이라 기획 On/Off 대상 아님(2026-11-25 사용자 요청).
-    ];
-    if (m.itemButton) item.push({ label: '우측 버튼(Label)', code: 'ItemButton', state: 'toggle', default: true });
-    if (m.price !== false) {
-      item.push({ label: '가격', code: 'Price', state: 'toggle', default: true });
-      item.push({ label: '할인율', code: 'DiscountRate', state: 'toggle', default: true });
-    }
+  // ── 제휴사형·이벤트형 리스트형 — SB ✅Release 재변경(2026-12-01 node 68006·67592). 단독 행 포함 명시적 레이아웃.
+  //   카드: 상단 이미지(단독) / 코너 타이틀·랜딩 링크 버튼 / 하단 CTA(단독) / 추천 헤더·추가 인포메이션.
+  //   컴포넌트: 카테고리 탭·컴포넌트 내용. (추가 인포메이션이 컴포넌트→카드로 이동, 설명 문구 추가, '랜딩 링크 버튼' 리네임.)
+  //   헤더 라벨: 제휴사=추천 안내 문구 / 이벤트·미션=추천 맥락 헤더. 미션 리스트는 컴포넌트에 '리스트 버튼'(옵션 ON) 추가, 하단 CTA 택1 조건 제거(SB v2).
+  //   값 문구는 제휴사 기준으로 통일(SB 이벤트/미션 프레임의 '옵션,' 약식은 드리프트로 판단).
+  if (layout === '리스트형' && (mid === '제휴사형' || mid === '이벤트형' || mid === '미션형')) {
+    const header = mid === '제휴사형' ? '추천 안내 문구' : '추천 맥락 헤더';
+    return listV2Spec(header, mid === '미션형');
   }
 
-  // ── 의존 규칙(빌더 enforce)
-  const rules: string[] = [];
-  rules.push('코너 랜딩 링크 버튼과 액션 버튼 중 최소 1개는 필수 노출입니다 (택1).');
-  if (listLike) rules.push('리스트는 기본 3개, 최대 4개 이하 권장입니다.');
+  // ── 바코드형(독립 중분류) — 전용 shape(SB ✅Release CYH008):
+  //   카드 = 상단 이미지 · 코너 타이틀(필수) · 코너 랜딩 링크 버튼(기본 OFF) · 액션 버튼(CTA). 추천 헤더 없음.
+  //   컴포넌트 = 컴포넌트 내용(필수) + 바코드(필수). 카테고리 탭·추가 인포 없음.
+  if (isBarcode) {
+    return {
+      card: pack2([
+        { label: '상단 이미지', value: OPT_OFF },
+        { label: '코너 타이틀', value: REQ_V, req: true },
+        { label: '코너 랜딩 링크 버튼', value: OPT_OFF },
+        { label: '액션 버튼(CTA)', value: OPT_OFF },
+      ]),
+      component: pack2([
+        { label: '컴포넌트 내용', value: REQ_V, req: true },
+        { label: '바코드', value: REQ_V, req: true },
+      ]),
+    };
+  }
 
-  return { card, item, rules };
+  // ── 코너 카드 — 상단 이미지 → (추천 헤더) → 코너 타이틀(필수) → 코너 랜딩 링크 버튼(기본 ON) → CTA.
+  const card: SpecRow[] = [];
+  card.push({ label: '상단 이미지', value: OPT_OFF });
+  const ctx = contextHeaderLabel(mid, layout);
+  if (ctx) card.push({ label: ctx, value: OPT_OFF });
+  card.push({ label: '코너 타이틀', value: REQ_V, req: true });
+  card.push({ label: '코너 랜딩 링크 버튼', value: OPT_ON });
+  // CTA 워딩(SB ✅Release 11종 대조): 출석체크·캐러셀·이용지원 = '액션 버튼(CTA)', 그 외(리스트·룰렛) = '하단 CTA'.
+  //   미션(리스트)만 값에 '코너 랜딩 링크와 택1 필수'(둘 중 최소 1개 노출) 조건.
+  const ctaLabel = isAttendance || isCarousel || isSupport ? '액션 버튼(CTA)' : '하단 CTA';
+  const ctaValue = isMissionList ? `${OPT_OFF} · 코너 랜딩 링크와 택1 필수 · On/Off` : OPT_OFF;
+  card.push({ label: ctaLabel, value: ctaValue });
+
+  // ── 컴포넌트 (SB ✅Release)
+  //   룰렛형: 돌림판이 콘텐츠 전체라 카테고리 탭·컴포넌트 내용 없음 → 추가 인포메이션(옵션)만.
+  const component: SpecRow[] = [];
+  if (isRoulette) {
+    component.push({ label: '추가 인포메이션', value: OPT_OFF });
+    return { card: pack2(card), component: pack2(component) };
+  }
+  // 카테고리 탭 → (출석체크 콘텐츠·디바이더) → 컴포넌트 내용(필수) → (우측 버튼) → 추가 인포메이션.
+  //   ⚠ SB 프레임 불규칙: '· 카테고리 구분' 접미는 혜택프로그램(리스트)·이용지원(캐러셀) 2곳만, '· 운영 정보성 영역'은 이용지원(캐러셀) 1곳만. 프레임 그대로 반영.
+  const catSuffix = isProgramList || isSupportCarousel ? ' · 카테고리 구분' : '';
+  component.push({ label: '카테고리 탭', value: `${OPT_OFF}${catSuffix}` });
+  if (isAttendance) {
+    component.push({ label: '출석체크 콘텐츠', value: REQ_V, req: true });
+    component.push({ label: '디바이더', value: OPT_OFF });
+  }
+  component.push({ label: '컴포넌트 내용', value: REQ_V, req: true });
+  if (isMissionList || m.itemButton) component.push({ label: '우측 버튼(Label)', value: OPT_ON });
+  component.push({ label: '추가 인포메이션', value: isSupportCarousel ? `${OPT_OFF} · 운영 정보성 영역` : OPT_OFF });
+
+  return { card: pack2(card), component: pack2(component) };
 }

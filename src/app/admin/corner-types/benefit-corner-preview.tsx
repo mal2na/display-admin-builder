@@ -42,14 +42,16 @@ export function BenefitCornerPreview({ mid, layout, variant }: { mid: string; la
   // 바코드형 아이템 = 제휴사 리스트(멤버십 바코드는 별도 요소)(2026-11-26).
   const iWord = ({ 제휴사형: '제휴사', 이벤트형: '이벤트', 미션형: '미션', 혜택프로그램형: '혜택 프로그램', 이용지원형: '이용 지원', 바코드형: '제휴사' } as Record<string, string>)[mid] ?? tWord;
   const chips = comp('chip', '선택형', ['{Label}', '{Label}', '{Label}', '{Label}', '{Label}'].map((c, i) => atom(`c${i}`, c)));
+  // 카테고리 탭 = 옵션(기본 OFF) → 미리보기 기본 노출 X. 제휴사형·이벤트형·미션형은 기본 상태(OFF)로 보여준다(2026-12-01 사용자 요청: Y로 켜야 노출). 그 외는 기존대로 노출.
+  const showChips = !(mid === '제휴사형' || mid === '이벤트형' || mid === '미션형');
   // 아이템 플레이스홀더도 중분류에 맞게({미션 내용} 등). title·sub 두 아톰. 혜택프로그램형은 개별 혜택이라 '{혜택명}'(2026-11-26 사용자 요청).
   const itemPh = mid === '혜택프로그램형' ? '{혜택명}' : `{${iWord} 내용}`;
   const items = [0, 1].map((i) => comp(`it${i}`, '상품형', [atom(`t${i}`, itemPh), atom(`s${i}`, itemPh)]));
   const corner: PreviewCorner = {
     id: 'preview', name: '미리보기', cornerType: '혜택형', title: null, maxItems: null,
     mainTitle: `{${tWord} 타이틀}`, subTitle: hasSubCta ? '{Label}' : null,
-    components: [chips, ...items],
-    bigBanner: true,
+    components: [...(showChips ? [chips] : []), ...items],
+    bigBanner: false, // 상단 이미지 기본 OFF(N) — 상세·리스트 썸네일·코너 추가 모달 공통(2026-11-30 사용자 요청: 모든 코너 상단 이미지 디폴트 N). Y로 켜면 노출.
     contextHeader: hasCtx,
     information: true,
     moreButtonUse: design !== 'barcode',
@@ -57,10 +59,10 @@ export function BenefitCornerPreview({ mid, layout, variant }: { mid: string; la
 
   const itemBtn = !!benefitMap(mid, layout).itemButton; // 미션형 리스트 = 아이템 우측 {Label} pill
   const card = <BenefitPreviewCard corner={corner} design={design} squareThumb={square} itemButton={itemBtn} />;
-  // 리스트(유형 목록 썸네일)는 zoom으로 축소 — 레이아웃 높이까지 줄어 '안 잘림'(2026-11-25 사용자 요청).
+  // 리스트(유형 목록 썸네일)는 zoom으로 축소 — 카드 전체가 박스 안에 위아래 여백까지 두고 들어가게(2026-11-30 사용자 요청: 위아래 딱 잘리지 않게). zoom 0.5→0.42.
   if (variant === 'list') {
     return (
-      <div className="pointer-events-none w-[300px]" style={{ zoom: 0.5 }}>{card}</div>
+      <div className="pointer-events-none w-[300px]" style={{ zoom: 0.42 }}>{card}</div>
     );
   }
   return <div className="w-full">{card}</div>;

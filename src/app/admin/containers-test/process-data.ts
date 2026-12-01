@@ -58,6 +58,8 @@ function guideCornerPreview(base: string, detail: string | null, component: stri
 
 export type PCorner = {
   id: string; templateCornerId: string; name: string; cornerType: string; layout: string | null; layoutDetail: string | null; maxItems: number | null; preview: PreviewCorner;
+  /** 코너 유형 관리 15종 매핑 이름(제휴사형 · 리스트형 등) — 코너 구성 리스트 표시(2026-11-30). 없으면 cornerType 대분류로 폴백 */
+  typeLabel: string | null;
   /** SB Figma 프리뷰 이미지(혜택형 코너) — 있으면 디바이스 미리보기를 이 이미지로 렌더(2026-11-25) */
   sbImage: string | null;
   /** 개인화 영역 등록 가능 여부(운영여부에 '개인화' 포함) — 수동 전용(이용지원형)이면 false(2026-11-25) */
@@ -120,6 +122,7 @@ export async function loadProcessData(containerId: string, activeTemplateId?: st
       id: tc.corner.id,
       templateCornerId: tc.id,
       name: tc.corner.name,
+      typeLabel: (tc.corner as { typeLabel?: string | null }).typeLabel ?? null,
       cornerType: tc.corner.cornerType,
       layout: tc.corner.cornerLayout,
       layoutDetail: tc.corner.layoutDetail,
@@ -212,9 +215,9 @@ export async function loadProcessData(containerId: string, activeTemplateId?: st
     }));
   // ④ 홈형(메인 홈 추천카드, CN-DSP-0100) — 코너 추가 목록에도 노출(2026-11-30 사용자 요청). ① 타이틀 + 추천 카드 ② 추천 카드(무타이틀). DB 유형 아님(어드민 정의)이라 하드코딩.
   const homeLib: LibCorner[] = [
-    { id: 'home-title-card', name: '추천형 · 타이틀 + 추천 카드', cornerType: '홈형', subType: null, layout: '타이틀 + 추천 카드', layoutDetail: '타이틀 + 추천 카드', maxItems: null,
+    { id: 'home-title-card', name: '홈형 · 타이틀 + 추천 카드', cornerType: '홈형', subType: null, layout: '타이틀 + 추천 카드', layoutDetail: '타이틀 + 추천 카드', maxItems: null,
       preview: guideCornerPreview('홈형', '타이틀 + 추천 카드', null), bannerCount: 0, sbPreview: null, operMode: '개인화/수동', canPersonal: true },
-    { id: 'home-card', name: '추천형 · 추천 카드', cornerType: '홈형', subType: null, layout: '추천 카드', layoutDetail: '추천 카드', maxItems: null,
+    { id: 'home-card', name: '홈형 · 추천 카드', cornerType: '홈형', subType: null, layout: '추천 카드', layoutDetail: '추천 카드', maxItems: null,
       preview: guideCornerPreview('홈형', '추천 카드', null), bannerCount: 0, sbPreview: null, operMode: '개인화/수동', canPersonal: true },
   ];
   const libCorners: LibCorner[] = [...benefitLib, ...bannerLib, ...tabLib, ...homeLib];

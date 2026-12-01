@@ -5,7 +5,7 @@ import path from 'path';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Database, Lock, Info } from 'lucide-react';
-import { benefitTypeByKey, cornerAttrSpec, benefitGuide, operModeOf } from '@/lib/benefit-corner-types';
+import { benefitTypeByKey, benefitGuide, operModeOf, cornerAttrSpec, pack2, type SpecRow } from '@/lib/benefit-corner-types';
 import { BannerShellPreview } from '@/components/preview/banner-shell-preview';
 import { presetDesignName } from '@/components/preview/preset-design-card';
 import { BenefitCornerPreview } from '../../benefit-corner-preview';
@@ -49,13 +49,46 @@ function RowFull({ label, children }: { label: string; children: React.ReactNode
   );
 }
 
+// 코너 속성 표 — SB 코너 유형 상세(node 29527)와 동일하게 라벨|값 2쌍/행. 필수는 라벨 옆 빨간 별표.
+//  라벨 셀 배경 없음(코너 기본 정보와 구분) · 상단/행 하단 보더만.
+function AttrTable({ title, rows }: { title: string; rows: SpecRow[][] }) {
+  const pairs = rows;
+  const Label = ({ r }: { r: SpecRow }) => (
+    <div className="flex items-center whitespace-nowrap bg-[#f8f9fb] px-4 py-3 text-[14px] text-[#697582]">
+      {r.label}{r.req && <span className="ml-0.5 self-start text-[#ed3b3e]">*</span>}
+    </div>
+  );
+  return (
+    <div>
+      <p className="mb-2 text-[14px] font-bold text-[#1a1a1a]">{title}</p>
+      <div className="border-t border-[#dce0e5]">
+        {pairs.map((pair, i) => (
+          <div key={i} className="grid min-h-[60px] grid-cols-[160px_minmax(0,1fr)_160px_minmax(0,1fr)] items-stretch border-b border-[#dce0e5]">
+            <Label r={pair[0]} />
+            <div className="flex min-w-0 items-center px-4 py-3 text-[14px] text-[#1a1a1a]">{pair[0].value}</div>
+            {pair[1] ? (
+              <>
+                <Label r={pair[1]} />
+                <div className="flex min-w-0 items-center px-4 py-3 text-[14px] text-[#1a1a1a]">{pair[1].value}</div>
+              </>
+            ) : (<><div className="bg-[#f8f9fb]" /><div /></>)}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // 배너형·업무진입형·홈형 조회 전용 상세 — 혜택형 프리셋이 아닌 공통 유형. 레이아웃은 혜택형(event-list) 메인 상세와 동일(2026-11-26 사용자 요청).
-const SPECIAL_TYPES: Record<string, { typeId: string; top: string; mid: string; layout: string; oper: string; source: string; desc: string; pager?: boolean; kind: 'banner' | 'tab' | 'home'; big?: boolean }> = {
-  'banner-single': { typeId: 'CYB001', top: '배너형', mid: '배너형', layout: '단수형', oper: '개인화/수동', source: '배너 캠페인 관리', desc: '배너 1개를 노출합니다. 소재·문구·랜딩은 배너 캠페인 관리에서 가져옵니다.', kind: 'banner' },
-  'banner-multi': { typeId: 'CYB002', top: '배너형', mid: '배너형', layout: '복수형', oper: '개인화/수동', source: '배너 캠페인 관리', desc: '여러 배너(최대 10개)를 스와이프로 노출합니다(하단 1/N). 노출 순서 = 등록 순서대로 또는 개인화 순서(2026-11-26 회의: 동일 순번 추천은 폐기). 비로그인은 등록 순서.', pager: true, kind: 'banner' },
-  'tab-swipe': { typeId: 'CYW001', top: '업무 진입형', mid: '퀵메뉴형', layout: '스와이프형', oper: '개인화/수동', source: '-', desc: '상단 진입 퀵메뉴. 아이콘+라벨 칩을 가로 스와이프로 노출합니다. 운영자 최대 12개 등록, 2번째 고정 + 개인화(Max 5) + 후순위 교체(2026-11-26 회의).', kind: 'tab' },
-  'home-title-card': { typeId: 'CYM001', top: '홈형', mid: '추천형', layout: '타이틀 + 추천 카드', oper: '개인화', source: '어드민 · CVM Next Best Action + 추천 질의어 풀', desc: '메인 홈 상단(DSP_05 추천카드). 타이틀 + 추천 카드(이미지·버튼) + 추천 질의 1·2. CVM Next Best Action 3개(타이틀+추천카드 / 추천질의1 / 추천질의2)를 세트로 받아 노출. 타이틀·버튼·질의어는 운영 수동 입력도 가능.', kind: 'home', big: true },
-  'home-card': { typeId: 'CYM002', top: '홈형', mid: '추천형', layout: '추천 카드', oper: '개인화', source: '어드민 · CVM Next Best Action + 추천 질의어 풀', desc: '메인 홈 상단(DSP_05 추천카드). 타이틀 없이 추천 카드(카드 내 타이틀·이미지·버튼) + 추천 질의 1·2. 타이틀 미입력 시 이 케이스로 노출.', kind: 'home' },
+const SPECIAL_TYPES: Record<string, { typeId: string; top: string; mid: string; layout: string; oper: string; source: string; desc: string; pager?: boolean; kind: 'banner' | 'tab' | 'home'; big?: boolean; cardAttr?: SpecRow[]; attrNote?: string }> = {
+  'banner-single': { typeId: 'CYB001', top: '배너형', mid: '–', layout: '단수형', oper: '개인화/수동', source: '배너 캠페인 관리', desc: '배너 1개를 노출합니다. 소재·문구·랜딩은 배너 캠페인 관리에서 가져옵니다.', kind: 'banner', attrNote: '배너 소재(이미지·문구·랜딩)는 배너 캠페인 관리에서 등록하세요.\n코너 유형을 선택하고 노출 여부는 전시화면 관리(빌더)에서 선택합니다.' },
+  'banner-multi': { typeId: 'CYB002', top: '배너형', mid: '–', layout: '복수형', oper: '개인화/수동', source: '배너 캠페인 관리', desc: '여러 배너(최대 10개)를 스와이프로 노출합니다(하단 1/N). 노출 순서 = 등록 순서대로 또는 개인화 순서(2026-11-26 회의: 동일 순번 추천은 폐기). 비로그인은 등록 순서.', pager: true, kind: 'banner', attrNote: '배너 소재(이미지·문구·랜딩)는 배너 캠페인 관리에서 등록하세요.\n코너 유형을 선택하고 노출 여부는 전시화면 관리(빌더)에서 선택합니다.' },
+  'tab-swipe': { typeId: 'CYW001', top: '업무 진입형', mid: '퀵메뉴형', layout: '가로 스크롤형', oper: '개인화/수동', source: '메뉴 관리', desc: '상단 진입 퀵메뉴. 아이콘+라벨 칩을 가로 스크롤로 노출합니다. 운영자 최대 12개 등록, 2번째 고정 + 개인화(Max 5) + 후순위 교체(2026-11-26 회의).', kind: 'tab',
+    cardAttr: [{ label: '아이콘', value: '필수', req: true }, { label: '라벨', value: '필수', req: true }] },
+  'home-title-card': { typeId: 'CYM001', top: '홈형', mid: '–', layout: '타이틀 + 추천 카드', oper: '개인화', source: '어드민 · CVM Next Best Action + 추천 질의어 풀', desc: '메인 홈 상단(DSP_05 추천카드). 타이틀 + 추천 카드(이미지·버튼) + 추천 질의 1·2. CVM Next Best Action 3개(타이틀+추천카드 / 추천질의1 / 추천질의2)를 세트로 받아 노출. 타이틀·버튼·질의어는 운영 수동 입력도 가능.', kind: 'home', big: true,
+    cardAttr: [{ label: '코너 타이틀', value: '옵션 (기본 ON)' }, { label: '카드내 타이틀', value: '필수', req: true }, { label: '이미지', value: '필수', req: true }, { label: '액션 버튼(CTA)', value: '필수', req: true }, { label: '추천어', value: '필수', req: true }] },
+  'home-card': { typeId: 'CYM002', top: '홈형', mid: '–', layout: '추천 카드', oper: '개인화', source: '어드민 · CVM Next Best Action + 추천 질의어 풀', desc: '메인 홈 상단(DSP_05 추천카드). 타이틀 없이 추천 카드(카드 내 타이틀·이미지·버튼) + 추천 질의 1·2. 타이틀 미입력 시 이 케이스로 노출.', kind: 'home',
+    cardAttr: [{ label: '코너 타이틀', value: '옵션 (기본 OFF)' }, { label: '카드내 타이틀', value: '필수', req: true }, { label: '이미지', value: '필수', req: true }, { label: '액션 버튼(CTA)', value: '필수', req: true }, { label: '추천어', value: '필수', req: true }] },
 };
 
 // 코너 유형(top) → 칩 톤(코너 유형 리스트 TOP_TONE과 동일).
@@ -128,7 +161,7 @@ function GenericTypeDetail({ sp }: { sp: (typeof SPECIAL_TYPES)[string] }) {
                 l1="코너 유형 ID" v1={<span className="font-mono text-[13px] text-[#454f59]">{sp.typeId}</span>}
                 l2="코너 유형" v2={<span className={`${CHIP} ${SPECIAL_CHIP[sp.top] ?? 'bg-[#EAF7F0] text-[#0B8A75]'}`}>{sp.top}</span>} />
               <Row2
-                l1="코너 구분" v1={<span className="text-[#454f59]">{sp.mid.replace(/형$/, '')}</span>}
+                l1="중분류" v1={<span className="text-[#454f59]">{sp.mid}</span>}
                 l2="배열·레이아웃" v2={<span className="text-[#454f59]">{sp.layout}</span>} />
               <Row2
                 l1="사용 여부" v1={<span className="text-[#1a1a1a]">Y</span>}
@@ -139,6 +172,23 @@ function GenericTypeDetail({ sp }: { sp: (typeof SPECIAL_TYPES)[string] }) {
              </div>
             </div>
           </Collapse>
+
+          {/* 코너 속성 정보 — SB ✅Release 코너 유형 상세. 배너형은 속성표 없이 안내 문구(소재=배너 캠페인 관리), 퀵메뉴·홈형은 코너 카드 속성. */}
+          {sp.cardAttr && (
+            <Collapse title="코너 속성 정보">
+              <div className="space-y-6 px-5 pb-5 pt-4">
+                <AttrTable title="코너 카드" rows={pack2(sp.cardAttr)} />
+              </div>
+            </Collapse>
+          )}
+          {sp.attrNote && (
+            <Collapse title="코너 속성">
+              <div className="px-5 py-10">
+                <p className="whitespace-pre-line text-center text-[13px] leading-relaxed text-[#697582]">{sp.attrNote}</p>
+              </div>
+            </Collapse>
+          )}
+
           <p className="flex items-start gap-1.5 rounded-[8px] bg-[#f8f9fb] px-3 py-2.5 text-[13px] leading-relaxed text-[#697582]">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#8b949e]" />
             <span>코너 유형은 SB 프리셋 → FE 고정 개발물이라 여기서는 조회만 합니다.</span>
@@ -155,6 +205,7 @@ export default function BenefitCornerTypeDetailPage({ params }: { params: { key:
   if (sp) return <GenericTypeDetail sp={sp} />;
   const t = benefitTypeByKey(key);
   if (!t) notFound();
+  const spec = cornerAttrSpec(t.mid, t.layout);
 
   return (
     <div className="px-12 py-9 pb-28">
@@ -188,8 +239,8 @@ export default function BenefitCornerTypeDetailPage({ params }: { params: { key:
                 l1="코너 유형 ID" v1={<span className="font-mono text-[13px] text-[#454f59]">{t.typeId}</span>}
                 l2="코너 유형" v2={<span className={`${CHIP} bg-[#EAF7F0] text-[#0B8A75]`}>혜택형</span>} />
               <Row2
-                l1="코너 구분" v1={<span className="text-[#454f59]">{t.mid.replace(/형$/, '')}</span>}
-                l2="배열·레이아웃" v2={<span className="text-[#454f59]">{t.layout.replace(/형$/, '')}</span>} />
+                l1="중분류" v1={<span className="text-[#454f59]">{t.mid}</span>}
+                l2="배열·레이아웃" v2={<span className="text-[#454f59]">{t.layout}</span>} />
               <Row2
                 l1="사용 여부" v1={<span className="text-[#1a1a1a]">{t.unused ? 'N' : 'Y'}</span>}
                 l2="운영 규칙" v2={<span className="text-[#454f59]">{operModeOf(t.mid, t.layout)}</span>} />
@@ -200,55 +251,13 @@ export default function BenefitCornerTypeDetailPage({ params }: { params: { key:
             </div>
           </Collapse>
 
-          {/* 코너 속성 / 컴포넌트 요소 — 기획(SB DSP_03) 기준 On/Off 가능 항목 + 의존 규칙(2026-11-24). 실제 On/Off는 전시 빌더에서. */}
-          {(() => {
-            const spec = cornerAttrSpec(t.mid, t.layout);
-            type Attr = typeof spec.card[number];
-            // 코드 → SB Figma(29305-82718) 라벨. 값은 Y로 단순 표기(2026-11-26 사용자 요청: On/Off 배지·툴팁 제거).
-            const FIG: Record<string, string> = {
-              Image: '상단 이미지', ContextHeader: '추천 안내 문구', CornerTitle: '코너 타이틀', LandingLink: '코너 랜딩 링크 버튼',
-              Information: '추가 인포메이션', ActionButton: '하단 CTA', Barcode: '바코드',
-              Category: '카테고리 탭', Thumbnail: '컴포넌트 이미지', ItemTitle: '컴포넌트 타이틀', ItemDesc: '컴포넌트 내용', ItemLink: '상세 링크',
-              Price: '가격', DiscountRate: '할인율', ItemButton: '우측 버튼',
-              Attendance: '출석 진행', Reward: '보상 아이템', RewardButton: '받기 버튼', EntryMetric: '응모 기회',
-            };
-            // 값 = 필수(항상 노출) / ON·OFF(빌더에서 운영자가 끄고 켬). '필수값 마킹'이 곧 required(2026-11-26 사용자 요청).
-            const Cell = ({ a }: { a: Attr | null }) => a ? (<>
-              <div className="flex items-center whitespace-nowrap bg-[#f8f9fb] px-4 py-3 text-[14px] font-medium text-[#454f59]">{FIG[a.code] ?? a.label}</div>
-              <div className="flex min-w-0 items-center px-4 py-3 text-[14px]">
-                {a.state === 'required'
-                  ? <span className="inline-flex items-center rounded-md bg-[#fdecee] px-2 py-0.5 text-[12px] font-bold text-[#cf2a3c]">필수</span>
-                  : <span className="inline-flex items-center rounded-md bg-[#eef0f4] px-2 py-0.5 text-[12px] font-semibold text-[#697582]">ON · OFF</span>}
-              </div>
-            </>) : <><div /><div /></>;
-            // 2열 페어 행 — 라벨|값|라벨|값(세로 보더 없음). 홀수면 뒤칸 비움.
-            const PairRows = ({ list }: { list: Attr[] }) => (<>
-              {Array.from({ length: Math.ceil(list.length / 2) }, (_, i) => (
-                <div key={i} className="grid grid-cols-[140px_minmax(0,1fr)_140px_minmax(0,1fr)] items-stretch border-b border-[#dce0e5]">
-                  <Cell a={list[i * 2]} />
-                  <Cell a={list[i * 2 + 1] ?? null} />
-                </div>
-              ))}
-            </>);
-            // 그룹 구분 — 코너 카드 / 컴포넌트(Figma 워딩).
-            const GroupBar = ({ title }: { title: string }) => (
-              <div className="px-1 pb-2.5 pt-6 text-[13px] font-bold text-[#1a1a1a] first:pt-0">{title}</div>
-            );
-            return (
-              <Collapse title="코너 속성 정보">
-                <div className="px-5 pb-5 pt-4">
-                  <GroupBar title="코너 카드" />
-                  <div className="border-t border-[#dce0e5]"><PairRows list={spec.card} /></div>
-                  {spec.item.length > 0 && (
-                    <>
-                      <GroupBar title="컴포넌트" />
-                      <div className="border-t border-[#dce0e5]"><PairRows list={spec.item} /></div>
-                    </>
-                  )}
-                </div>
-              </Collapse>
-            );
-          })()}
+          {/* 코너 속성 정보 — SB 코너 유형 상세(✅Release node 29527) 기준 코너 카드 + 컴포넌트 속성(2026-12-01 사용자 요청: 4종 스펙대로). */}
+          <Collapse title="코너 속성 정보">
+            <div className="space-y-6 px-5 pb-5 pt-4">
+              <AttrTable title="코너 카드" rows={spec.card} />
+              <AttrTable title="컴포넌트" rows={spec.component} />
+            </div>
+          </Collapse>
 
           {/* 등록된 프리셋 — 이 유형에 묶인 프리셋 목록. 기본 접힘(이후 삭제 가능성 높음, 2026-11-26 사용자 요청). */}
           <Collapse title="등록된 프리셋" hint={`${t.presetIds.length}개`} defaultOpen={false}>
