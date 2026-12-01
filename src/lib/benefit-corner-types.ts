@@ -67,7 +67,7 @@ export function benefitGuide(mid: string, layout: string): string {
     case '리스트형':
       return '세로 리스트. 아이템 기본 3개-최대 4개 이하 권장. 상단 이미지, 카테고리, CTA는 옵션.';
     case '캐러셀형':
-      return '가로 스크롤 카드. 아이템 3~10개. 카테고리는 옵션.';
+      return mid === '혜택프로그램형' ? '가로 스크롤 카드. 아이템 3~5개.' : '가로 스크롤 카드. 아이템 3~10개. 카테고리는 옵션.'; // 혜택프로그램 SB 29527-70899
     case '바코드형':
       return '아이템 1개 + 멤버십 바코드(값은 런타임 발급). 상단 이미지·추천 맥락 헤더는 옵션.';
     case '출석체크형':
@@ -207,13 +207,14 @@ export function contextHeaderLabel(mid: string, layout: string): string | null {
   return null;
 }
 
-// 제휴사·이벤트·미션 리스트형 v2 공통 레이아웃(헤더 라벨 + 미션 전용 '리스트 버튼' 옵션).
-//  hasHeader=false(미션 리스트, SB 29527-71712 업데이트)면 추천 맥락 헤더 없이 추가 인포메이션만.
-function listV2Spec(headerLabel: string, listButton = false, hasHeader = true): CornerAttrSpec {
+// 제휴사·이벤트·미션 리스트형 + 혜택프로그램 리스트/캐러셀 v2 공통 레이아웃.
+//  hasHeader=false(미션 리스트, SB 29527-71712)면 추천 맥락 헤더 없이 추가 인포메이션만. badge=true(혜택프로그램 캐러셀, SB 29527-70899)면 컴포넌트에 '뱃지' 행 추가.
+function listV2Spec(headerLabel: string, listButton = false, hasHeader = true, badge = false): CornerAttrSpec {
   const component: SpecRow[][] = [
     [{ label: '카테고리 탭', value: OPT_OFF }, { label: '컴포넌트 내용', value: REQ_V, req: true }],
   ];
   if (listButton) component.push([{ label: '리스트 버튼', value: OPT_ON }]); // 미션형 리스트 = 아이템 우측 버튼
+  if (badge) component.push([{ label: '뱃지', value: INFO_V }]); // 혜택프로그램 캐러셀 = 카드 뱃지(수동 운영 전용)
   const info: SpecRow = { label: '추가 인포메이션', value: INFO_V };
   const tail: SpecRow[] = hasHeader
     ? [{ label: headerLabel, value: `${OPT_OFF}, 개인화인 경우에만 노출` }, info]
@@ -248,6 +249,10 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
   if (layout === '리스트형' && (mid === '제휴사형' || mid === '이벤트형' || mid === '미션형' || mid === '혜택프로그램형')) {
     // 제휴사·이벤트·혜택프로그램 = 추천 맥락 헤더 / 미션 리스트 = 헤더 없음(SB 29527-71712·69980, 2026-12-01 사용자). 미션만 리스트 버튼 옵션.
     return listV2Spec('추천 맥락 헤더', mid === '미션형', mid !== '미션형');
+  }
+  // ── 혜택프로그램형 캐러셀형 — SB ✅Release 29527-70899. 리스트와 동일 구조 + 컴포넌트 '뱃지' 행.
+  if (layout === '캐러셀형' && mid === '혜택프로그램형') {
+    return listV2Spec('추천 맥락 헤더', false, true, true);
   }
 
   // ── 미션형 출석체크형 — SB PG538 v2(node 29527-70250). 추천 헤더·카테고리 탭·디바이더·추가 인포 없음.

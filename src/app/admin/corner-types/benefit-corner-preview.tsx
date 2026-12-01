@@ -45,9 +45,11 @@ export function BenefitCornerPreview({ mid, layout, variant }: { mid: string; la
   const chips = comp('chip', '선택형', ['{Label}', '{Label}', '{Label}', '{Label}', '{Label}'].map((c, i) => atom(`c${i}`, c)));
   // 카테고리 탭 = 옵션(기본 OFF) → 미리보기 기본 노출 X. 제휴사·이벤트·미션·혜택프로그램형은 기본 OFF로(2026-12-01 사용자: Y로 켜야 노출). 그 외는 기존대로.
   const showChips = !(mid === '제휴사형' || mid === '이벤트형' || mid === '미션형' || mid === '혜택프로그램형');
-  // 아이템 플레이스홀더 — {혜택 내용}·{미션 내용} 등(SB 29527-69980: 혜택프로그램도 '{혜택 내용}'). title·sub 두 아톰.
+  // 아이템 플레이스홀더 — 리스트: {혜택 내용}·{미션 내용} 등(SB 29527-69980). title·sub 두 아톰.
   const itemPh = mid === '혜택프로그램형' ? '{혜택 내용}' : `{${iWord} 내용}`;
-  const items = [0, 1].map((i) => comp(`it${i}`, '상품형', [atom(`t${i}`, itemPh), atom(`s${i}`, itemPh)]));
+  // 혜택프로그램 캐러셀은 카드 디자인이 {카테고리}/{혜택명}/99%/{Label}이라 generic 아이템을 주입하지 않고 캐러셀 렌더 폴백을 쓴다(SB 29527-70899).
+  const skipGenericItems = design === 'carousel' && mid === '혜택프로그램형';
+  const items = skipGenericItems ? [] : [0, 1].map((i) => comp(`it${i}`, '상품형', [atom(`t${i}`, itemPh), atom(`s${i}`, itemPh)]));
   const corner: PreviewCorner = {
     id: 'preview', name: '미리보기', cornerType: '혜택형', title: null, maxItems: null,
     // 타이틀 플레이스홀더 — 중분류명(형 포함)·띄어쓰기 유지 {제휴사형/미션형/혜택 프로그램형 타이틀}(SB 30510-276408·29527-69980). 아이템 내용은 형 없음(iWord). 서브CTA = {랜딩 링크 버튼}.
