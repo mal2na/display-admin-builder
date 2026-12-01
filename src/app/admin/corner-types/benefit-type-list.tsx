@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Search, LayoutGrid, List as ListIcon, Database, Lock, ChevronRight, ChevronDown } from 'lucide-react';
+import { Search, LayoutGrid, List as ListIcon, Database, Lock, ChevronRight, ChevronDown, Scan } from 'lucide-react';
 import { BenefitCornerPreview } from './benefit-corner-preview';
 import { operModeOf } from '@/lib/benefit-corner-types';
 import { BannerShellPreview } from '@/components/preview/banner-shell-preview';
@@ -57,12 +57,12 @@ function BannerTypePreview({ pager }: { pager?: boolean }) {
 function QuickMenuTypePreview() {
   const pill = (i: number) => (
     <span key={i} className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-white py-1 pl-1 pr-3 shadow-[0_1px_3px_rgba(20,22,40,0.08)]">
-      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-[8px] bg-[#273b9d] text-white"><LayoutGrid className="h-3 w-3" /></span>
+      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-[8px] bg-[#eef2fa] text-[#6c7691]"><Scan className="h-3.5 w-3.5" /></span>
       <span className="text-[11px] font-medium text-[#1a1a1a]">Menu</span>
     </span>
   );
   return (
-    <div className="w-[240px] overflow-hidden rounded-[16px] bg-[#e0e3ee] p-2">
+    <div className="w-[240px] overflow-hidden rounded-[16px] bg-[#dee5f5] p-2">
       <div className="flex w-max flex-col gap-1.5">
         <div className="flex gap-1.5">{[0, 1, 2, 3, 4].map(pill)}</div>
         <div className="flex gap-1.5">{[5, 6, 7, 8, 9].map(pill)}</div>

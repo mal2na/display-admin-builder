@@ -145,8 +145,8 @@ function ChipsView({ component }: { component: PreviewComponent }) {
     // 퀵메뉴 placeholder 라벨 'Chip'/'Chip1'… → 'Menu' 워딩(2026-11-30 사용자 요청: Chip이 아니라 Menu). 실제 메뉴명은 그대로.
     const label = (a: PreviewAtom) => { const raw = (a.content ?? a.name ?? '').replace(/^✦\s*/, ''); return /^chip\d*$/i.test(raw.trim()) ? 'Menu' : raw; };
     const chip = (a: PreviewAtom) => (
-      <span key={a.id} className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/50 py-1 pl-1 pr-3.5 text-[12px] font-medium text-slate-800 shadow-sm">
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#eef0f6] text-[#3617ce]">
+      <span key={a.id} className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white py-1 pl-1 pr-3.5 text-[12px] font-medium text-slate-800 shadow-sm">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] bg-[#eef2fa] text-[#6c7691]">
           {/* lucide: (빌더 아이콘 선택) · 이미지 · icon: 글리프 모두 지원 — 빌더에서 아이콘 바꾸면 미리보기도 반영(2026-11-05 사용자 요청). */}
           <PreviewChipIcon src={a.imageUrl} className="h-3.5 w-3.5" />
         </span>
@@ -163,8 +163,8 @@ function ChipsView({ component }: { component: PreviewComponent }) {
         const fixed = i === 1;
         const pers = persoIdx.has(i) && !fixed;
         return (
-          <span key={a.id} className={cn('flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full py-1 pl-1 pr-3 text-[12px] font-medium text-slate-800 shadow-sm', pers ? 'border-[1.5px] border-[#6D28D9] bg-white' : 'bg-white/50')}>
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#eef0f6] text-[#3617ce]">
+          <span key={a.id} className={cn('flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full py-1 pl-1 pr-3 text-[12px] font-medium text-slate-800 shadow-sm', pers ? 'border-[1.5px] border-[#6D28D9] bg-white' : 'bg-white')}>
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] bg-[#eef2fa] text-[#6c7691]">
               <PreviewChipIcon src={a.imageUrl} className="h-3.5 w-3.5" />
             </span>
             {label(a)}

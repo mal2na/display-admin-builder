@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Database, Lock, Info } from 'lucide-react';
+import { Database, Lock, Info, Scan } from 'lucide-react';
 import { benefitTypeByKey, benefitGuide, operModeOf, cornerAttrSpec, pack2, type SpecRow } from '@/lib/benefit-corner-types';
 import { BannerShellPreview } from '@/components/preview/banner-shell-preview';
 import { presetDesignName } from '@/components/preview/preset-design-card';
@@ -84,7 +84,7 @@ function AttrTable({ title, rows }: { title: string; rows: SpecRow[][] }) {
 const SPECIAL_TYPES: Record<string, { typeId: string; top: string; mid: string; layout: string; oper: string; source: string; desc: string; pager?: boolean; kind: 'banner' | 'tab' | 'home'; big?: boolean; cardAttr?: SpecRow[]; attrNote?: string }> = {
   'banner-single': { typeId: 'CYB001', top: '배너형', mid: '배너형', layout: '단수형', oper: '개인화/수동', source: '배너 캠페인 관리', desc: '배너 1개를 노출합니다. 소재·문구·랜딩은 배너 캠페인 관리에서 가져옵니다.', kind: 'banner', attrNote: '배너 소재(이미지·문구·랜딩)는 배너 캠페인 관리에서 등록하세요.\n코너 유형을 선택하고 노출 여부는 전시화면 관리(빌더)에서 선택합니다.' },
   'banner-multi': { typeId: 'CYB002', top: '배너형', mid: '배너형', layout: '복수형', oper: '개인화/수동', source: '배너 캠페인 관리', desc: '여러 배너(최대 10개)를 스와이프로 노출합니다(하단 1/N). 노출 순서 = 등록 순서대로 또는 개인화 순서(2026-11-26 회의: 동일 순번 추천은 폐기). 비로그인은 등록 순서.', pager: true, kind: 'banner', attrNote: '배너 소재(이미지·문구·랜딩)는 배너 캠페인 관리에서 등록하세요.\n코너 유형을 선택하고 노출 여부는 전시화면 관리(빌더)에서 선택합니다.' },
-  'tab-swipe': { typeId: 'CYW001', top: '업무 진입형', mid: '퀵메뉴형', layout: '가로 스크롤형', oper: '개인화/수동', source: '메뉴 관리', desc: '상단 진입 퀵메뉴. 아이콘+라벨 칩을 가로 스크롤로 노출합니다. 운영자 최대 12개 등록, 2번째 고정 + 개인화(Max 5) + 후순위 교체(2026-11-26 회의).', kind: 'tab',
+  'tab-swipe': { typeId: 'CYW001', top: '업무 진입형', mid: '퀵메뉴형', layout: '가로 스크롤형', oper: '개인화/수동', source: '[TBD] 전체 메뉴 관리', desc: '상단 진입 퀵메뉴. 아이콘+라벨 칩 가로 스와이프. 운영자 최대 12개, 2번째 고정 + 개인화(Max 5) + 후순위 교체.', kind: 'tab',
     cardAttr: [{ label: '아이콘', value: '필수', req: true }, { label: '라벨', value: '필수', req: true }] },
   'home-title-card': { typeId: 'CYM001', top: '메인형', mid: '추천형', layout: '타이틀 + 추천 카드', oper: '개인화', source: '어드민 · CVM Next Best Action + 추천 질의어 풀', desc: '메인 홈 상단. 인사말 + 추천 카드 + 추천 질의어 칩을 노출. CVM 추천과 추천 질의어 풀에서 채운다.', kind: 'home', big: true,
     cardAttr: [{ label: '코너 타이틀', value: '옵션 (기본 ON)' }, { label: '카드내 타이틀', value: '필수', req: true }, { label: '이미지', value: '필수', req: true }, { label: '액션 버튼(CTA)', value: '필수', req: true }, { label: '추천어', value: '필수', req: true }] },
@@ -121,13 +121,17 @@ function GenericTypeDetail({ sp }: { sp: (typeof SPECIAL_TYPES)[string] }) {
       </div>
     </div>
   ) : (
-    /* 업무 진입형(상단 퀵메뉴) — 최대 12개(2행×6). 라벨은 껍데기(필드 코드)라 'menu'. */
-    <div className="mx-auto w-full max-w-[320px] rounded-[18px] bg-[#eef0ff] p-4">
-      <div className="grid grid-cols-6 gap-x-1.5 gap-y-3">
-        {Array.from({ length: 12 }, (_, i) => (
-          <div key={i} className="flex flex-col items-center gap-1">
-            <span className="h-8 w-8 rounded-full bg-white shadow-sm" />
-            <span className="text-[10px] font-medium leading-none text-[#8b949e]">menu</span>
+    /* 업무 진입형(상단 퀵메뉴) — 아이콘+라벨 칩 가로 스와이프(2행). SB 29527-69396: 흰 알약 + 라운드 사각 아이콘(Scan). */
+    <div className="mx-auto w-full max-w-[320px] overflow-hidden rounded-[16px] bg-[#dee5f5] p-2.5">
+      <div className="flex w-max flex-col gap-2">
+        {[[0, 1, 2, 3], [4, 5, 6, 7]].map((row, r) => (
+          <div key={r} className="flex gap-2">
+            {row.map((i) => (
+              <span key={i} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white py-1 pl-1 pr-3.5 shadow-[0_1px_3px_rgba(20,22,40,0.08)]">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-[8px] bg-[#eef2fa] text-[#6c7691]"><Scan className="h-4 w-4" /></span>
+                <span className="text-[12px] font-medium text-[#1a1a1a]">Menu</span>
+              </span>
+            ))}
           </div>
         ))}
       </div>
