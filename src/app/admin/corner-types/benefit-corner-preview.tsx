@@ -50,8 +50,8 @@ export function BenefitCornerPreview({ mid, layout, variant }: { mid: string; la
   const items = [0, 1].map((i) => comp(`it${i}`, '상품형', [atom(`t${i}`, itemPh), atom(`s${i}`, itemPh)]));
   const corner: PreviewCorner = {
     id: 'preview', name: '미리보기', cornerType: '혜택형', title: null, maxItems: null,
-    // 타이틀 플레이스홀더 — SB(29527-68008·67592) 2줄 반복 표기({제휴사 타이틀 / 제휴사 타이틀}). 서브CTA = {랜딩 링크 버튼}.
-    mainTitle: `{${tWord} 타이틀\n${tWord} 타이틀}`, subTitle: hasSubCta ? '{랜딩 링크 버튼}' : null,
+    // 타이틀 플레이스홀더 — 한 줄({제휴사 타이틀})로 변경(SB 30510-275044, 2026-12-01 사용자). 서브CTA = {랜딩 링크 버튼}.
+    mainTitle: `{${tWord} 타이틀}`, subTitle: hasSubCta ? '{랜딩 링크 버튼}' : null,
     components: [...(showChips ? [chips] : []), ...items],
     bigBanner: false, // 상단 이미지 기본 OFF(N) — 상세·리스트 썸네일·코너 추가 모달 공통(2026-11-30 사용자 요청: 모든 코너 상단 이미지 디폴트 N). Y로 켜면 노출.
     contextHeader: hasCtx,
