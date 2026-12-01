@@ -150,7 +150,7 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
       <section className={CARD}>
         {showImage && <TopImage src={corner.bannerImageUrl ?? null} />}
         <div className="space-y-3 px-[24px] pb-[32px] pt-[32px]">
-          <div className="space-y-2"><Header ph={'{룰렛 타이틀}'} context={false} /></div>
+          <div className="space-y-2"><Header ph={titlePh ?? '{룰렛 타이틀}'} context={false} /></div>
           <div className="space-y-3 pt-0.5">
             <div className="flex items-center justify-between text-[14px] tracking-[-0.4px]"><span className="font-medium text-[#6c7691]">남은 응모 기회</span><span className="font-semibold text-[#060c1f]">{'{n}'}회</span></div>
             <div className="flex items-center justify-between text-[14px] tracking-[-0.4px]"><span className="font-medium text-[#6c7691]">추가 응모 기회</span><span className="font-semibold text-[#060c1f]">{'{n}'}회</span></div>
@@ -194,7 +194,7 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
       <section className={CARD}>
         {showImage && <TopImage src={corner.bannerImageUrl ?? null} />}
         <div className="space-y-3 px-[24px] pb-[32px] pt-[32px]">
-          <div className="space-y-2"><Header ph={'{출석 체크 미션 타이틀}'} context={false} /></div>
+          <div className="space-y-2"><Header ph={titlePh ?? '{출석 체크 미션 타이틀}'} context={false} /></div>
           <div className="flex justify-between pt-0.5">
             {checks.map((on, i) => (
               <div key={i} className="flex flex-col items-center gap-1.5">
