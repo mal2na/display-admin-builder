@@ -87,12 +87,12 @@ const SPECIAL_TYPES: Record<string, { typeId: string; top: string; mid: string; 
   'tab-swipe': { typeId: 'CYW001', top: '업무 진입형', mid: '퀵메뉴형', layout: '가로 스크롤형', oper: '개인화/수동', source: '[TBD] 전체 메뉴 관리', desc: '상단 진입 퀵메뉴. 아이콘+라벨 칩 가로 스와이프. 운영자 최대 12개, 2번째 고정 + 개인화(Max 5) + 후순위 교체.', kind: 'tab',
     cardAttr: [{ label: '아이콘', value: '필수', req: true }, { label: '라벨', value: '필수', req: true }] },
   'home-title-card': { typeId: 'CYM001', top: '메인형', mid: '추천형', layout: '타이틀 + 추천 카드', oper: '개인화',
-    source: '추천 결과 = CVM Next Best Action (상품·혜택 ID·순위·근거)\n카드 콘텐츠(이미지·문구·가격·랜딩) = EPC 원장 (PO·PS·MP)\n추천 질의어 탭 = 어드민 등록',
-    desc: '메인 홈 최상단 구좌. 껍데기(코너 타이틀·추천 카드·추천 질의어 탭)는 고정이고, 내용은 CVM Next Best Action이 채운다 — 추천 카드 최대 3세트 + 추천 질의어 2개.\n폴백 세팅 필수 — CVM 응답 공백·비로그인 시 ① 미노출 또는 ② 운영자 편성 대체 중 택1(PI-DSP-PER-002).', kind: 'home', big: true,
+    source: '추천 결과와 우선순위는 CVM Next Best Action이 내려줌(P1 긴급 상태부터 P5 선호 기반, 그다음 Fallback).\n문구(상단 타이틀, 카드 내 타이틀)와 추천 질의는 개인화면 CVM 전달, 운영이면 수동 입력.\n이미지는 원장에 등록된 홈용 이미지, 없으면 기본 이미지.',
+    desc: '메인 홈 최상단 추천 영역. 그리팅(상단 타이틀) + 추천 카드 + 추천 질의 칩으로 구성.\n상단 타이틀은 추천 이유와 맥락(로그인 시 고객명 붙음, 2줄 26자), 카드 내 타이틀은 구체 정보(39자, 권장 26자).\nCTA는 10자로 랜딩 이동, 추천 질의는 칩 최대 2개(질문당 20자)로 누르면 AI 대화로 이동하고 홈 재진입 때 새로 추천.\n폴백 필수: 상단 타이틀을 못 받으면 타이틀 없는 카드로, 비로그인이거나 데이터가 없으면 운영 기본 카드로 노출.', kind: 'home', big: true,
     cardAttr: [{ label: '코너 타이틀', value: '옵션 (기본 ON)' }, { label: '카드내 타이틀', value: '필수', req: true }, { label: '이미지', value: '필수', req: true }, { label: '액션 버튼(CTA)', value: '필수', req: true }, { label: '추천어', value: '필수', req: true }] },
   'home-card': { typeId: 'CYM002', top: '메인형', mid: '추천형', layout: '추천 카드', oper: '개인화',
-    source: '추천 결과 = CVM Next Best Action (상품·혜택 ID·순위·근거)\n카드 콘텐츠(이미지·문구·가격·랜딩) = EPC 원장 (PO·PS·MP)\n추천 질의어 탭 = 어드민 등록',
-    desc: '메인 홈 최상단 구좌(DSP_05 추천카드). 타이틀 없이 추천 카드(카드 내 타이틀·이미지·버튼) + 추천 질의 1·2. 타이틀 미입력 시 이 케이스로 노출. 내용은 CVM Next Best Action이 채운다.\n폴백 세팅 필수 — CVM 응답 공백·비로그인 시 ① 미노출 또는 ② 운영자 편성 대체 중 택1(PI-DSP-PER-002).', kind: 'home',
+    source: '추천 결과와 우선순위는 CVM Next Best Action이 내려줌(P1 긴급 상태부터 P5 선호 기반, 그다음 Fallback).\n문구(카드 내 타이틀)와 추천 질의는 개인화면 CVM 전달, 운영이면 수동 입력.\n이미지는 원장에 등록된 홈용 이미지, 없으면 기본 이미지.',
+    desc: '메인 홈 최상단 추천 영역(타이틀 없는 카드). 추천 카드 + 추천 질의 칩으로 구성. 상단 타이틀을 못 받거나 운영에서 미등록하면 이 케이스로 노출.\n카드 내 타이틀은 구체 정보(39자, 권장 26자), CTA는 10자로 랜딩 이동. 추천 질의는 칩 최대 2개(질문당 20자)로 누르면 AI 대화로 이동하고 홈 재진입 때 새로 추천.\n폴백 필수: 비로그인이거나 데이터가 없으면 운영 기본 카드로 노출.', kind: 'home',
     cardAttr: [{ label: '코너 타이틀', value: '옵션 (기본 OFF)' }, { label: '카드내 타이틀', value: '필수', req: true }, { label: '이미지', value: '필수', req: true }, { label: '액션 버튼(CTA)', value: '필수', req: true }, { label: '추천어', value: '필수', req: true }] },
 };
 
