@@ -120,8 +120,8 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
   const iw = mid ? (MID_ITEM_WORD[mid] ?? tw ?? '') : null;
   // 타이틀 = 중분류명(형 포함) {제휴사형 타이틀}·{혜택 프로그램형 타이틀} — 코너 유형 상세 미리보기와 동일(2026-12-01 사용자: 카드 타이틀 전부 형).
   const titlePh = tw ? `{${tw}형 타이틀}` : null;
-  // 아이템 내용은 형 없음. 혜택프로그램도 '{혜택 내용}'(SB 29527-69980).
-  const itemPh = mid === '혜택프로그램형' ? '{혜택 내용}' : (iw ? `{${iw} 내용}` : null);
+  // 아이템 내용은 형 없음. 혜택프로그램·바코드형도 '{혜택 내용}'(SB 29527-69980·30599-303970).
+  const itemPh = mid === '혜택프로그램형' || mid === '바코드형' ? '{혜택 내용}' : (iw ? `{${iw} 내용}` : null);
   const showImage = !!corner.bigBanner;
   const showContext = !!corner.contextHeader;
   // 코너 랜딩 링크(서브 CTA) — 사용 여부 Y면 값이 비어도 '{Label}' 플레이스홀더로 노출(SB PG558 제휴사형 8-5, 2026-11-30 사용자 요청). N이면 subTitle=null로 숨김.
@@ -169,8 +169,12 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
       <section className={CARD}>
         {showImage && <TopImage src={corner.bannerImageUrl ?? null} />}
         <div className="space-y-3 px-[24px] pb-[32px] pt-[32px]">
-          {showContext && <ContextHeader text={ctxText || '{추천 맥락 헤더(거리)}'} pin />}
-          <Title text={title} ph={titlePh ?? '{혜택 프로그램 타이틀}'} />
+          {/* 맥락 헤더·타이틀·랜딩 링크 버튼을 한 묶음(tight)으로 — SB 30599-303970: 헤더→타이틀 간격 좁게. */}
+          <div className="space-y-2">
+            {showContext && <ContextHeader text={ctxText || '{추천 맥락 헤더(거리)}'} pin />}
+            <Title text={title} ph={titlePh ?? '{바코드형 타이틀}'} />
+            {showSubCta && <SubCta text={sub} />}
+          </div>
           <div className="flex items-center gap-3.5 pt-0.5">
             <Thumb image={it.image} big />
             <div className="min-w-0"><p className="text-[15px] font-semibold leading-[22px] tracking-[-0.4px] text-[#060c1f]">{it.title}</p><p className="mt-0.5 text-[12px] font-medium tracking-[-0.4px] text-[#6c7691]">{it.sub}</p></div>

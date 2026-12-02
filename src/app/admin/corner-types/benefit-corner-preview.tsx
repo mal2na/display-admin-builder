@@ -20,7 +20,7 @@ export function benefitCornerRow(mid: string, layout: string, typeId: string, na
   };
 }
 
-const CONTEXT_MIDS = new Set(['제휴사형', '이벤트형', '혜택프로그램형']);
+const CONTEXT_MIDS = new Set(['제휴사형', '이벤트형', '혜택프로그램형', '바코드형']);
 const atom = (id: string, content: string): PreviewAtom => ({ id, name: content, atomType: 'TEXT', content, imageUrl: null, altText: null, linkUrl: null } as PreviewAtom);
 const comp = (id: string, componentType: string, atoms: PreviewAtom[], name = ''): PreviewComponent => ({ id, name, componentType, atoms });
 
@@ -35,8 +35,8 @@ export function BenefitCornerPreview({ mid, layout, variant }: { mid: string; la
   const square = mid === '이벤트형' || mid === '이용지원형';
   // 추천 맥락 헤더 — 제휴사·이벤트·혜택프로그램만. 미션형(리스트·출석체크·룰렛)은 전부 헤더 없음(SB 29527-71712 업데이트, 2026-12-01 사용자).
   const hasCtx = CONTEXT_MIDS.has(mid);
-  // 코너 랜딩 링크 버튼(타이틀 옆) — 바코드·출석체크·룰렛 제외(SB 29527-70301·70619: 미션 출석체크/룰렛은 랜딩 링크 버튼 없음).
-  const hasSubCta = hasLandingLink(mid) && design !== 'barcode' && design !== 'attendance' && design !== 'roulette';
+  // 코너 랜딩 링크 버튼(타이틀 옆) — 출석체크·룰렛만 제외(SB 29527-70301·70619). 바코드형은 노출(SB 30599-303970, 2026-12-02 사용자).
+  const hasSubCta = hasLandingLink(mid) && design !== 'attendance' && design !== 'roulette';
   // 타이틀 플레이스홀더를 중분류에 맞게(제휴사/이벤트/미션/혜택 프로그램/이용 지원).
   const tWord = ({ 제휴사형: '제휴사', 이벤트형: '이벤트', 미션형: '미션', 혜택프로그램형: '혜택 프로그램', 이용지원형: '이용 지원', 바코드형: '바코드' } as Record<string, string>)[mid] ?? mid.replace('형', '');
 
@@ -45,8 +45,8 @@ export function BenefitCornerPreview({ mid, layout, variant }: { mid: string; la
   const chips = comp('chip', '선택형', ['{Label}', '{Label}', '{Label}', '{Label}', '{Label}'].map((c, i) => atom(`c${i}`, c)));
   // 카테고리 탭 = 옵션(기본 OFF) → 미리보기 기본 노출 X. 제휴사·이벤트·미션·혜택프로그램형은 기본 OFF로(2026-12-01 사용자: Y로 켜야 노출). 그 외는 기존대로.
   const showChips = !(mid === '제휴사형' || mid === '이벤트형' || mid === '미션형' || mid === '혜택프로그램형' || mid === '이용지원형');
-  // 아이템 플레이스홀더 — 리스트: {혜택 내용}·{미션 내용} 등(SB 29527-69980). title·sub 두 아톰.
-  const itemPh = mid === '혜택프로그램형' ? '{혜택 내용}' : `{${iWord} 내용}`;
+  // 아이템 플레이스홀더 — 리스트: {혜택 내용}·{미션 내용} 등(SB 29527-69980). 바코드형도 {혜택 내용}(SB 30599-303970). title·sub 두 아톰.
+  const itemPh = mid === '혜택프로그램형' || mid === '바코드형' ? '{혜택 내용}' : `{${iWord} 내용}`;
   // 캐러셀은 카드 디자인({카테고리}/{혜택명 or 콘텐츠명}/[99%]/{Badge or Label})이라 generic 아이템을 주입하지 않고 캐러셀 렌더의 중분류별 폴백을 쓴다(SB 29527-70899·69648).
   const skipGenericItems = design === 'carousel';
   const items = skipGenericItems ? [] : [0, 1].map((i) => comp(`it${i}`, '상품형', [atom(`t${i}`, itemPh), atom(`s${i}`, itemPh)]));
