@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Database, Lock, Info } from 'lucide-react';
+import { Database, Lock, Info, Scan } from 'lucide-react';
 import { benefitTypeByKey, benefitGuide, operModeOf, cornerAttrSpec, pack2, type SpecRow } from '@/lib/benefit-corner-types';
 import { BannerShellPreview } from '@/components/preview/banner-shell-preview';
 import { presetDesignName } from '@/components/preview/preset-design-card';
@@ -31,7 +31,7 @@ const CELL_V = 'flex min-w-0 items-center px-4 py-2.5 text-[#1a1a1a]';
 // 4열(라벨|값|라벨|값) — 짧은 필드 2개를 한 행에. 세로 보더 없음.
 function Row2({ l1, v1, l2, v2 }: { l1: string; v1: React.ReactNode; l2: string; v2: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[140px_minmax(0,1fr)_140px_minmax(0,1fr)] items-stretch border-b border-[#dce0e5] text-[14px]">
+    <div className="grid min-h-[60px] grid-cols-[140px_minmax(0,1fr)_140px_minmax(0,1fr)] items-stretch border-b border-[#dce0e5] text-[14px]">
       <div className={CELL_L}>{l1}</div>
       <div className={CELL_V}>{v1}</div>
       <div className={CELL_L}>{l2}</div>
@@ -42,7 +42,7 @@ function Row2({ l1, v1, l2, v2 }: { l1: string; v1: React.ReactNode; l2: string;
 // 2열(라벨|값) — 긴 필드 전체 폭. 세로 보더 없음.
 function RowFull({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[140px_minmax(0,1fr)] items-stretch border-b border-[#dce0e5] text-[14px]">
+    <div className="grid min-h-[60px] grid-cols-[140px_minmax(0,1fr)] items-stretch border-b border-[#dce0e5] text-[14px]">
       <div className={`${CELL_L} items-start`}>{label}</div>
       <div className={`${CELL_V} items-start`}>{children}</div>
     </div>
@@ -65,13 +65,14 @@ function AttrTable({ title, rows }: { title: string; rows: SpecRow[][] }) {
         {pairs.map((pair, i) => (
           <div key={i} className="grid min-h-[60px] grid-cols-[160px_minmax(0,1fr)_160px_minmax(0,1fr)] items-stretch border-b border-[#dce0e5]">
             <Label r={pair[0]} />
-            <div className="flex min-w-0 items-center px-4 py-3 text-[14px] text-[#1a1a1a]">{pair[0].value}</div>
-            {pair[1] ? (
+            {/* 짝(둘째 셀)이 없으면 값이 나머지 칸을 꽉 채우고 빈 라벨 칸은 만들지 않는다(2026-12-01 사용자 요청: 라벨 없는 칸 색칠·여백 제거). */}
+            <div className={`flex min-w-0 items-center px-4 py-3 text-[14px] text-[#1a1a1a]${pair[1] ? '' : ' col-span-3'}`}>{pair[0].value}</div>
+            {pair[1] && (
               <>
                 <Label r={pair[1]} />
                 <div className="flex min-w-0 items-center px-4 py-3 text-[14px] text-[#1a1a1a]">{pair[1].value}</div>
               </>
-            ) : (<><div className="bg-[#f8f9fb]" /><div /></>)}
+            )}
           </div>
         ))}
       </div>
@@ -81,19 +82,19 @@ function AttrTable({ title, rows }: { title: string; rows: SpecRow[][] }) {
 
 // 배너형·업무진입형·홈형 조회 전용 상세 — 혜택형 프리셋이 아닌 공통 유형. 레이아웃은 혜택형(event-list) 메인 상세와 동일(2026-11-26 사용자 요청).
 const SPECIAL_TYPES: Record<string, { typeId: string; top: string; mid: string; layout: string; oper: string; source: string; desc: string; pager?: boolean; kind: 'banner' | 'tab' | 'home'; big?: boolean; cardAttr?: SpecRow[]; attrNote?: string }> = {
-  'banner-single': { typeId: 'CYB001', top: '배너형', mid: '–', layout: '단수형', oper: '개인화/수동', source: '배너 캠페인 관리', desc: '배너 1개를 노출합니다. 소재·문구·랜딩은 배너 캠페인 관리에서 가져옵니다.', kind: 'banner', attrNote: '배너 소재(이미지·문구·랜딩)는 배너 캠페인 관리에서 등록하세요.\n코너 유형을 선택하고 노출 여부는 전시화면 관리(빌더)에서 선택합니다.' },
-  'banner-multi': { typeId: 'CYB002', top: '배너형', mid: '–', layout: '복수형', oper: '개인화/수동', source: '배너 캠페인 관리', desc: '여러 배너(최대 10개)를 스와이프로 노출합니다(하단 1/N). 노출 순서 = 등록 순서대로 또는 개인화 순서(2026-11-26 회의: 동일 순번 추천은 폐기). 비로그인은 등록 순서.', pager: true, kind: 'banner', attrNote: '배너 소재(이미지·문구·랜딩)는 배너 캠페인 관리에서 등록하세요.\n코너 유형을 선택하고 노출 여부는 전시화면 관리(빌더)에서 선택합니다.' },
-  'tab-swipe': { typeId: 'CYW001', top: '업무 진입형', mid: '퀵메뉴형', layout: '가로 스크롤형', oper: '개인화/수동', source: '메뉴 관리', desc: '상단 진입 퀵메뉴. 아이콘+라벨 칩을 가로 스크롤로 노출합니다. 운영자 최대 12개 등록, 2번째 고정 + 개인화(Max 5) + 후순위 교체(2026-11-26 회의).', kind: 'tab',
+  'banner-single': { typeId: 'CYB001', top: '배너형', mid: '배너형', layout: '단수형', oper: '개인화/수동', source: '배너 캠페인 관리', desc: '배너 1개를 노출합니다. 소재·문구·랜딩은 배너 캠페인 관리에서 가져옵니다.', kind: 'banner', attrNote: '배너 소재(이미지·문구·랜딩)는 배너 캠페인 관리에서 등록하세요.\n코너 유형을 선택하고 노출 여부는 전시화면 관리(빌더)에서 선택합니다.' },
+  'banner-multi': { typeId: 'CYB002', top: '배너형', mid: '배너형', layout: '복수형', oper: '개인화/수동', source: '배너 캠페인 관리', desc: '여러 배너(최대 10개)를 스와이프로 노출합니다(하단 1/N). 노출 순서 = 등록 순서대로 또는 개인화 순서(2026-11-26 회의: 동일 순번 추천은 폐기). 비로그인은 등록 순서.', pager: true, kind: 'banner', attrNote: '배너 소재(이미지·문구·랜딩)는 배너 캠페인 관리에서 등록하세요.\n코너 유형을 선택하고 노출 여부는 전시화면 관리(빌더)에서 선택합니다.' },
+  'tab-swipe': { typeId: 'CYW001', top: '업무 진입형', mid: '퀵메뉴형', layout: '가로 스크롤형', oper: '개인화/수동', source: '[TBD] 전체 메뉴 관리', desc: '상단 진입 퀵메뉴. 아이콘+라벨 칩 가로 스와이프. 운영자 최대 12개, 2번째 고정 + 개인화(Max 5) + 후순위 교체.', kind: 'tab',
     cardAttr: [{ label: '아이콘', value: '필수', req: true }, { label: '라벨', value: '필수', req: true }] },
-  'home-title-card': { typeId: 'CYM001', top: '홈형', mid: '–', layout: '타이틀 + 추천 카드', oper: '개인화', source: '어드민 · CVM Next Best Action + 추천 질의어 풀', desc: '메인 홈 상단(DSP_05 추천카드). 타이틀 + 추천 카드(이미지·버튼) + 추천 질의 1·2. CVM Next Best Action 3개(타이틀+추천카드 / 추천질의1 / 추천질의2)를 세트로 받아 노출. 타이틀·버튼·질의어는 운영 수동 입력도 가능.', kind: 'home', big: true,
+  'home-title-card': { typeId: 'CYM001', top: '메인형', mid: '추천형', layout: '타이틀 + 추천 카드', oper: '개인화', source: '어드민 · CVM Next Best Action + 추천 질의어 풀', desc: '메인 홈 상단. 인사말 + 추천 카드 + 추천 질의어 칩을 노출. CVM 추천과 추천 질의어 풀에서 채운다.', kind: 'home', big: true,
     cardAttr: [{ label: '코너 타이틀', value: '옵션 (기본 ON)' }, { label: '카드내 타이틀', value: '필수', req: true }, { label: '이미지', value: '필수', req: true }, { label: '액션 버튼(CTA)', value: '필수', req: true }, { label: '추천어', value: '필수', req: true }] },
-  'home-card': { typeId: 'CYM002', top: '홈형', mid: '–', layout: '추천 카드', oper: '개인화', source: '어드민 · CVM Next Best Action + 추천 질의어 풀', desc: '메인 홈 상단(DSP_05 추천카드). 타이틀 없이 추천 카드(카드 내 타이틀·이미지·버튼) + 추천 질의 1·2. 타이틀 미입력 시 이 케이스로 노출.', kind: 'home',
+  'home-card': { typeId: 'CYM002', top: '메인형', mid: '추천형', layout: '추천 카드', oper: '개인화', source: '어드민 · CVM Next Best Action + 추천 질의어 풀', desc: '메인 홈 상단(DSP_05 추천카드). 타이틀 없이 추천 카드(카드 내 타이틀·이미지·버튼) + 추천 질의 1·2. 타이틀 미입력 시 이 케이스로 노출.', kind: 'home',
     cardAttr: [{ label: '코너 타이틀', value: '옵션 (기본 OFF)' }, { label: '카드내 타이틀', value: '필수', req: true }, { label: '이미지', value: '필수', req: true }, { label: '액션 버튼(CTA)', value: '필수', req: true }, { label: '추천어', value: '필수', req: true }] },
 };
 
 // 코너 유형(top) → 칩 톤(코너 유형 리스트 TOP_TONE과 동일).
 const SPECIAL_CHIP: Record<string, string> = {
-  '배너형': 'bg-[#E6F0FF] text-[#2E6FF2]', '업무 진입형': 'bg-[#EAF7F0] text-[#0B8A75]', '홈형': 'bg-[#F2ECFB] text-[#6D28D9]',
+  '배너형': 'bg-[#E6F0FF] text-[#2E6FF2]', '업무 진입형': 'bg-[#EAF7F0] text-[#0B8A75]', '메인형': 'bg-[#F2ECFB] text-[#6D28D9]',
 };
 
 function GenericTypeDetail({ sp }: { sp: (typeof SPECIAL_TYPES)[string] }) {
@@ -101,32 +102,36 @@ function GenericTypeDetail({ sp }: { sp: (typeof SPECIAL_TYPES)[string] }) {
     <BannerShellPreview multi={!!sp.pager} size="md" />
   ) : sp.kind === 'home' ? (
     /* 홈형 추천카드(DSP_05 CN-DSP-0100) — ① 타이틀 + 추천 카드 ② 추천 카드(무타이틀). 둘 다 추천 카드(이미지·버튼) + 추천 질의 1·2(2026-11-29 Figma). */
-    <div className="mx-auto w-full max-w-[320px] rounded-[18px] border border-[#e3e6ea] bg-[#eef2fb] p-4">
-      {/* 타이틀형만 큰 타이틀 */}
-      {sp.layout.includes('타이틀') && <p className="mb-2.5 text-[16px] font-bold leading-[22px] text-[#1a1a1a] [word-break:keep-all]">{'{타이틀}'}</p>}
-      {/* 추천 카드 — 연보라 그라데이션 + 좌(내용/버튼)·우(이미지) */}
-      <div className="flex items-center gap-3 rounded-[16px] bg-gradient-to-br from-[#e7eefc] to-[#dbe6fb] p-3.5">
+    <div className="mx-auto w-full max-w-[320px] space-y-3">
+      {/* 타이틀형만 큰 타이틀 (SB FO node 30470) */}
+      {sp.layout.includes('타이틀') && <p className="px-0.5 text-[20px] font-bold leading-[28px] text-[#1a1a1a] [word-break:keep-all]">{'{타이틀}'}</p>}
+      {/* 추천 카드 — 라벤더 카드: 좌(제목/버튼)·우(이미지). 타이틀 없으면 제목 더 크게(SB FO node 30130). */}
+      <div className="flex items-center gap-3 rounded-[20px] bg-gradient-to-br from-[#eef1fc] to-[#ece7f8] p-5">
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-3 text-[12px] font-medium leading-[17px] text-[#1a1a1a] [word-break:keep-all]">{'{추천 카드 내용}'}</p>
-          <span className="mt-2 inline-block rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#4b59ff]">{'{버튼}'}</span>
+          <p className={`font-bold text-[#1a1a1a] [word-break:keep-all] ${sp.layout.includes('타이틀') ? 'text-[15px] leading-[21px]' : 'text-[18px] leading-[26px]'}`}>{'{추천 카드 내용}'}</p>
+          <span className="mt-3 inline-block rounded-full border border-[#d2c7f0] bg-white px-4 py-2 text-[12px] font-bold text-[#5b4bd6]">{'{버튼}'}</span>
         </div>
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-[#cdd9f4] to-[#b6c6ec] text-[9px] font-semibold text-[#7c8bbf]">IMG</div>
+        <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-[16px] bg-gradient-to-br from-[#cdd9f4] to-[#b6c6ec] text-[10px] font-semibold text-[#7c8bbf]">IMG</div>
       </div>
       {/* 추천 질의 1·2 — 전체폭 흰 알약 */}
-      <div className="mt-2 space-y-1.5">
+      <div className="space-y-2">
         {['{추천 질의 1}', '{추천 질의 2}'].map((q, i) => (
-          <div key={i} className="rounded-full bg-white px-3 py-2 text-[12px] font-medium text-[#454f59] shadow-sm">{q}</div>
+          <div key={i} className="rounded-full bg-white px-4 py-3 text-[13px] font-medium text-[#454f59] shadow-sm">{q}</div>
         ))}
       </div>
     </div>
   ) : (
-    /* 업무 진입형(상단 퀵메뉴) — 최대 12개(2행×6). 라벨은 껍데기(필드 코드)라 'menu'. */
-    <div className="mx-auto w-full max-w-[320px] rounded-[18px] bg-[#eef0ff] p-4">
-      <div className="grid grid-cols-6 gap-x-1.5 gap-y-3">
-        {Array.from({ length: 12 }, (_, i) => (
-          <div key={i} className="flex flex-col items-center gap-1">
-            <span className="h-8 w-8 rounded-full bg-white shadow-sm" />
-            <span className="text-[10px] font-medium leading-none text-[#8b949e]">menu</span>
+    /* 업무 진입형(상단 퀵메뉴) — 아이콘+라벨 칩 가로 스와이프(2행). SB 29527-69396: 흰 알약 + 라운드 사각 아이콘(Scan). */
+    <div className="mx-auto w-full max-w-[320px] overflow-hidden rounded-[16px] bg-[#dee5f5] p-2.5">
+      <div className="flex w-max flex-col gap-2">
+        {[[0, 1, 2, 3], [4, 5, 6, 7]].map((row, r) => (
+          <div key={r} className="flex gap-2">
+            {row.map((i) => (
+              <span key={i} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white py-1 pl-1 pr-3.5 shadow-[0_1px_3px_rgba(20,22,40,0.08)]">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-[8px] bg-[#eef2fa] text-[#6c7691]"><Scan className="h-4 w-4" /></span>
+                <span className="text-[12px] font-medium text-[#1a1a1a]">Menu</span>
+              </span>
+            ))}
           </div>
         ))}
       </div>
@@ -161,7 +166,7 @@ function GenericTypeDetail({ sp }: { sp: (typeof SPECIAL_TYPES)[string] }) {
                 l1="코너 유형 ID" v1={<span className="font-mono text-[13px] text-[#454f59]">{sp.typeId}</span>}
                 l2="코너 유형" v2={<span className={`${CHIP} ${SPECIAL_CHIP[sp.top] ?? 'bg-[#EAF7F0] text-[#0B8A75]'}`}>{sp.top}</span>} />
               <Row2
-                l1="중분류" v1={<span className="text-[#454f59]">{sp.mid}</span>}
+                l1="코너 구분" v1={<span className="text-[#454f59]">{sp.mid}</span>}
                 l2="배열·레이아웃" v2={<span className="text-[#454f59]">{sp.layout}</span>} />
               <Row2
                 l1="사용 여부" v1={<span className="text-[#1a1a1a]">Y</span>}
@@ -237,9 +242,9 @@ export default function BenefitCornerTypeDetailPage({ params }: { params: { key:
               {/* SB Figma(node 29305-82718) 필드·워딩 — 코너 구분/배열·레이아웃/사용여부/운영규칙/노출규격/DB원장 정보/등록일. 값은 plain 텍스트(2026-11-26 사용자 요청). */}
               <Row2
                 l1="코너 유형 ID" v1={<span className="font-mono text-[13px] text-[#454f59]">{t.typeId}</span>}
-                l2="코너 유형" v2={<span className={`${CHIP} bg-[#EAF7F0] text-[#0B8A75]`}>혜택형</span>} />
+                l2="코너 유형" v2={<span className={`${CHIP} bg-[#C8F6E1] text-[#038E52]`}>혜택형</span>} />
               <Row2
-                l1="중분류" v1={<span className="text-[#454f59]">{t.mid}</span>}
+                l1="코너 구분" v1={<span className="text-[#454f59]">{t.mid}</span>}
                 l2="배열·레이아웃" v2={<span className="text-[#454f59]">{t.layout}</span>} />
               <Row2
                 l1="사용 여부" v1={<span className="text-[#1a1a1a]">{t.unused ? 'N' : 'Y'}</span>}

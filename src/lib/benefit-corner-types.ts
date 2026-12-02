@@ -50,6 +50,7 @@ export function operModeOf(mid: string, layout: string): OperMode {
   if (mid === '이용지원형') return '수동';
   // 바코드형 = 멤버십 바코드(시스템 카드, 값 런타임 발급) → 추천 대상 아님, 운영자 편성 고정(2026-11-26 회의).
   if (mid === '바코드형') return '수동';
+  if (mid === '추천형') return '개인화';  // 메인형 추천형 — SB 코너 유형 관리(29226) CYM 운영 규칙 = 개인화
   if (layout === '출석체크형' || layout === '룰렛형') return '개인화';
   return '개인화/수동';
 }
@@ -66,13 +67,13 @@ export function benefitGuide(mid: string, layout: string): string {
     case '리스트형':
       return '세로 리스트. 아이템 기본 3개-최대 4개 이하 권장. 상단 이미지, 카테고리, CTA는 옵션.';
     case '캐러셀형':
-      return '가로 스크롤 카드. 아이템 3~10개. 카테고리는 옵션.';
+      return '가로 스크롤 카드. 아이템 3~5개.'; // 혜택프로그램·이용지원 캐러셀 공통(SB 29527-70899·69648)
     case '바코드형':
       return '아이템 1개 + 멤버십 바코드(값은 런타임 발급). 상단 이미지·추천 맥락 헤더는 옵션.';
     case '출석체크형':
-      return '출석 누적 게이지(예: 출석 N일차, 출석 불규칙) + 마일스톤 보상. 보상 아이템은 가격 없음.';
+      return '출석 누적 게이지(예: 출석 N일차, 출석 불규칙).'; // SB 29527-70301 노출 규격 단축(2026-12-01 사용자)
     case '룰렛형':
-      return '룰렛 돌림판 + 당첨 보상. 당첨 결과는 런타임 발급. 보상 아이템은 가격 없음.';
+      return '룰렛 돌림판 + 당첨 보상.'; // SB 29527-70619 노출 규격 단축(2026-12-01 사용자)
     default:
       return '세로 리스트. 상단 이미지·카테고리·CTA는 옵션.';
   }
@@ -178,6 +179,8 @@ export type CornerAttrSpec = { card: SpecRow[][]; component: SpecRow[][] };
 const OPT_OFF = '옵션 (기본 OFF)';
 const OPT_ON = '옵션 (기본 ON)';
 const REQ_V = '필수';
+// 추가 인포메이션 공통 값 — 수동 운영 전용(개인화 시 미노출). 전 코너 동일(2026-12-01 사용자).
+const INFO_V = `${OPT_OFF}, 수동 운영일때만 노출 (개인화시 노출 안함)`;
 
 // 평평한 셀 목록 → 2개씩 묶은 행(기본 자동 배치). 명시적 단독 행이 필요한 유형은 직접 행을 구성한다.
 export function pack2(cells: SpecRow[]): SpecRow[][] {
@@ -204,21 +207,24 @@ export function contextHeaderLabel(mid: string, layout: string): string | null {
   return null;
 }
 
-// 제휴사·이벤트·미션 리스트형 v2 공통 레이아웃(헤더 라벨 + 미션 전용 '리스트 버튼' 옵션).
-function listV2Spec(headerLabel: string, listButton = false): CornerAttrSpec {
+// 제휴사·이벤트·미션 리스트형 + 혜택프로그램 리스트/캐러셀 v2 공통 레이아웃.
+//  hasHeader=false(미션 리스트, SB 29527-71712)면 추천 맥락 헤더 없이 추가 인포메이션만. badge=true(혜택프로그램 캐러셀, SB 29527-70899)면 컴포넌트에 '뱃지' 행 추가.
+function listV2Spec(headerLabel: string, listButton = false, hasHeader = true, badge = false): CornerAttrSpec {
   const component: SpecRow[][] = [
     [{ label: '카테고리 탭', value: OPT_OFF }, { label: '컴포넌트 내용', value: REQ_V, req: true }],
   ];
   if (listButton) component.push([{ label: '리스트 버튼', value: OPT_ON }]); // 미션형 리스트 = 아이템 우측 버튼
+  if (badge) component.push([{ label: '뱃지', value: INFO_V }]); // 혜택프로그램 캐러셀 = 카드 뱃지(수동 운영 전용)
+  const info: SpecRow = { label: '추가 인포메이션', value: INFO_V };
+  const tail: SpecRow[] = hasHeader
+    ? [{ label: headerLabel, value: `${OPT_OFF}, 개인화인 경우에만 노출` }, info]
+    : [info];
   return {
     card: [
       [{ label: '상단 이미지', value: OPT_OFF }],
       [{ label: '코너 타이틀', value: REQ_V, req: true }, { label: '랜딩 링크 버튼', value: OPT_ON }],
       [{ label: '하단 CTA', value: OPT_OFF }],
-      [
-        { label: headerLabel, value: `${OPT_OFF}, 개인화 운영일때만 노출` },
-        { label: '추가 인포메이션', value: `${OPT_OFF}, 운영에 필수적으로 추가 필요한 내용 있을시 사용` },
-      ],
+      tail,
     ],
     component,
   };
@@ -240,9 +246,47 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
   //   컴포넌트: 카테고리 탭·컴포넌트 내용. (추가 인포메이션이 컴포넌트→카드로 이동, 설명 문구 추가, '랜딩 링크 버튼' 리네임.)
   //   헤더 라벨: 제휴사=추천 안내 문구 / 이벤트·미션=추천 맥락 헤더. 미션 리스트는 컴포넌트에 '리스트 버튼'(옵션 ON) 추가, 하단 CTA 택1 조건 제거(SB v2).
   //   값 문구는 제휴사 기준으로 통일(SB 이벤트/미션 프레임의 '옵션,' 약식은 드리프트로 판단).
-  if (layout === '리스트형' && (mid === '제휴사형' || mid === '이벤트형' || mid === '미션형')) {
-    const header = mid === '제휴사형' ? '추천 안내 문구' : '추천 맥락 헤더';
-    return listV2Spec(header, mid === '미션형');
+  if (layout === '리스트형' && (mid === '제휴사형' || mid === '이벤트형' || mid === '미션형' || mid === '혜택프로그램형' || mid === '이용지원형')) {
+    // 추천 맥락 헤더: 제휴사·이벤트·혜택프로그램만 / 미션·이용지원 리스트는 헤더 없음(SB 29527-71712·69980·68324). 미션만 리스트 버튼 옵션.
+    const hasHeader = mid !== '미션형' && mid !== '이용지원형';
+    return listV2Spec('추천 맥락 헤더', mid === '미션형', hasHeader);
+  }
+  // ── 혜택프로그램형 캐러셀형 — SB ✅Release 29527-70899. 리스트와 동일 구조 + 컴포넌트 '뱃지' 행.
+  if (layout === '캐러셀형' && mid === '혜택프로그램형') {
+    return listV2Spec('추천 맥락 헤더', false, true, true);
+  }
+  // ── 이용지원형 캐러셀형 — SB ✅Release 29527-69648. 리스트와 동일(추천 맥락 헤더·뱃지 없음).
+  if (layout === '캐러셀형' && mid === '이용지원형') {
+    return listV2Spec('추천 맥락 헤더', false, false);
+  }
+
+  // ── 미션형 출석체크형 — SB PG538 v2(node 29527-70250). 추천 헤더·카테고리 탭·디바이더·추가 인포 없음.
+  //   카드: 상단 이미지(단독) / 코너 타이틀·랜딩 링크 버튼 / 하단 CTA(단독). 컴포넌트: 출석체크 콘텐츠·컴포넌트 내용.
+  if (isAttendance) {
+    return {
+      // SB ✅Release 29527-70301 — 출석체크형은 랜딩 링크 버튼·추천 맥락 헤더·추가 인포메이션 없음(2026-12-01 사용자).
+      card: [
+        [{ label: '상단 이미지', value: OPT_OFF }],
+        [{ label: '코너 타이틀', value: REQ_V, req: true }, { label: '하단 CTA', value: OPT_OFF }],
+      ],
+      component: [
+        [{ label: '출석체크 콘텐츠', value: REQ_V, req: true }, { label: '컴포넌트 내용', value: REQ_V, req: true }],
+      ],
+    };
+  }
+
+  // ── 미션형 룰렛형 — SB ✅Release 29527-70619. 랜딩 링크 버튼·추천 맥락 헤더·추가 인포메이션·카테고리 탭 없음. 하단 CTA = 필수(2026-12-01 사용자).
+  //   카드: 상단 이미지(단독) / 코너 타이틀·하단 CTA(둘 다 필수). 컴포넌트: 컴포넌트 내용(필수).
+  if (isRoulette) {
+    return {
+      card: [
+        [{ label: '상단 이미지', value: OPT_OFF }],
+        [{ label: '코너 타이틀', value: REQ_V, req: true }, { label: '하단 CTA', value: REQ_V, req: true }],
+      ],
+      component: [
+        [{ label: '컴포넌트 내용', value: REQ_V, req: true }],
+      ],
+    };
   }
 
   // ── 바코드형(독립 중분류) — 전용 shape(SB ✅Release CYH008):
@@ -280,7 +324,7 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
   //   룰렛형: 돌림판이 콘텐츠 전체라 카테고리 탭·컴포넌트 내용 없음 → 추가 인포메이션(옵션)만.
   const component: SpecRow[] = [];
   if (isRoulette) {
-    component.push({ label: '추가 인포메이션', value: OPT_OFF });
+    component.push({ label: '추가 인포메이션', value: INFO_V });
     return { card: pack2(card), component: pack2(component) };
   }
   // 카테고리 탭 → (출석체크 콘텐츠·디바이더) → 컴포넌트 내용(필수) → (우측 버튼) → 추가 인포메이션.
@@ -293,7 +337,7 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
   }
   component.push({ label: '컴포넌트 내용', value: REQ_V, req: true });
   if (isMissionList || m.itemButton) component.push({ label: '우측 버튼(Label)', value: OPT_ON });
-  component.push({ label: '추가 인포메이션', value: isSupportCarousel ? `${OPT_OFF} · 운영 정보성 영역` : OPT_OFF });
+  component.push({ label: '추가 인포메이션', value: INFO_V });
 
   return { card: pack2(card), component: pack2(component) };
 }

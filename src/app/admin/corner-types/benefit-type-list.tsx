@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Search, LayoutGrid, List as ListIcon, Database, Lock, ChevronRight, ChevronDown } from 'lucide-react';
+import { Search, LayoutGrid, List as ListIcon, Database, Lock, ChevronRight, ChevronDown, Scan } from 'lucide-react';
 import { BenefitCornerPreview } from './benefit-corner-preview';
 import { operModeOf } from '@/lib/benefit-corner-types';
 import { BannerShellPreview } from '@/components/preview/banner-shell-preview';
@@ -27,12 +27,12 @@ export type BenefitTypeRow = {
 };
 
 // 코너 유형(필터1) 순서·배지 색.
-const TOP_ORDER = ['혜택형', '배너형', '업무 진입형', '홈형'];
+const TOP_ORDER = ['혜택형', '배너형', '업무 진입형', '메인형'];
 const TOP_BADGE: Record<string, string> = {
-  '혜택형': 'bg-[#FFE4EC] text-[#D6336C]',
+  '혜택형': 'bg-[#C8F6E1] text-[#038E52]',
   '배너형': 'bg-[#E6F0FF] text-[#2E6FF2]',
   '업무 진입형': 'bg-[#EAF7F0] text-[#0B8A75]',
-  '홈형': 'bg-[#F2ECFB] text-[#6D28D9]',
+  '메인형': 'bg-[#F2ECFB] text-[#6D28D9]',
 };
 // 2026-11-24 SB DSP_03 최종 순서: 제휴사 → 이벤트 → 미션 → 혜택프로그램 → 이용지원. (+배너형·탭형)
 const MID_ORDER = ['제휴사형', '이벤트형', '미션형', '혜택프로그램형', '이용지원형', '바코드형', '배너형', '퀵메뉴형', '추천형'];
@@ -43,7 +43,7 @@ const MID_TEXT: Record<string, string> = {
   '이벤트형': 'text-[#6D28D9]',
   '혜택프로그램형': 'text-[#BE2063]',
   '이용지원형': 'text-[#0B8A75]',
-  '바코드형': 'text-[#038E52]',
+  '바코드형': 'text-[#B45309]',
   '퀵메뉴형': 'text-[#454f59]',
   '배너형': 'text-[#2E6FF2]',
   '추천형': 'text-[#6D28D9]',
@@ -57,12 +57,12 @@ function BannerTypePreview({ pager }: { pager?: boolean }) {
 function QuickMenuTypePreview() {
   const pill = (i: number) => (
     <span key={i} className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-white py-1 pl-1 pr-3 shadow-[0_1px_3px_rgba(20,22,40,0.08)]">
-      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-[8px] bg-[#273b9d] text-white"><LayoutGrid className="h-3 w-3" /></span>
+      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-[8px] bg-[#eef2fa] text-[#6c7691]"><Scan className="h-3.5 w-3.5" /></span>
       <span className="text-[11px] font-medium text-[#1a1a1a]">Menu</span>
     </span>
   );
   return (
-    <div className="w-[240px] overflow-hidden rounded-[16px] bg-[#e0e3ee] p-2">
+    <div className="w-[240px] overflow-hidden rounded-[16px] bg-[#dee5f5] p-2">
       <div className="flex w-max flex-col gap-1.5">
         <div className="flex gap-1.5">{[0, 1, 2, 3, 4].map(pill)}</div>
         <div className="flex gap-1.5">{[5, 6, 7, 8, 9].map(pill)}</div>
@@ -75,8 +75,8 @@ function HomeTypePreview({ hasTitle }: { hasTitle?: boolean }) {
   return (
     <div className="w-[190px] space-y-1.5">
       {hasTitle && <p className="text-[11px] font-bold leading-[14px] text-[#1a1a1a] [word-break:keep-all]">{'{타이틀}'}</p>}
-      <div className="flex items-center gap-2 rounded-[12px] bg-gradient-to-br from-[#e7eefc] to-[#dbe6fb] p-2.5">
-        <div className="min-w-0 flex-1"><p className="line-clamp-2 text-[9.5px] font-medium leading-tight text-[#1a1a1a]">{'{추천 카드 내용}'}</p><span className="mt-1 inline-block rounded-full bg-white px-1.5 py-0.5 text-[8px] font-semibold text-[#4b59ff]">{'{버튼}'}</span></div>
+      <div className="flex items-center gap-2 rounded-[12px] bg-gradient-to-br from-[#eef1fc] to-[#ece7f8] p-2.5">
+        <div className="min-w-0 flex-1"><p className={`line-clamp-2 font-bold leading-tight text-[#1a1a1a] ${hasTitle ? 'text-[9.5px]' : 'text-[11px]'}`}>{'{추천 카드 내용}'}</p><span className="mt-1 inline-block rounded-full border border-[#d2c7f0] bg-white px-1.5 py-0.5 text-[8px] font-bold text-[#5b4bd6]">{'{버튼}'}</span></div>
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-gradient-to-br from-[#cdd9f4] to-[#b6c6ec] text-[7px] font-semibold text-[#7c8bbf]">IMG</div>
       </div>
       {['{추천 질의 1}', '{추천 질의 2}'].map((q, i) => (
@@ -90,7 +90,7 @@ function TypePreview({ r }: { r: BenefitTypeRow }) {
   if (r.top === '혜택형') return <BenefitCornerPreview mid={r.mid} layout={r.layout} typeId={r.typeId} name={r.name} variant="list" image={r.repImg} />;
   if (r.top === '배너형') return <BannerTypePreview pager={r.layout === '복수형'} />;
   if (r.top === '업무 진입형') return <QuickMenuTypePreview />;
-  if (r.top === '홈형') return <HomeTypePreview hasTitle={r.layout.includes('타이틀')} />;
+  if (r.top === '메인형') return <HomeTypePreview hasTitle={r.layout.includes('타이틀')} />;
   return <div className="grid h-[120px] w-[150px] place-items-center rounded-[10px] border border-dashed border-[#c4c9cf] bg-white text-[11px] text-[#8b949e]">{r.layout}</div>;
 }
 
@@ -168,11 +168,11 @@ export function BenefitTypeList({ rows }: { rows: BenefitTypeRow[] }) {
               </span>
             </label>
             <label className="flex items-center gap-2">
-              <span className="w-[56px] shrink-0 font-semibold">중분류</span>
+              <span className="w-[56px] shrink-0 font-semibold">코너 구분</span>
               <span className="relative">
                 <select value={mid} onChange={(e) => setMid(e.target.value)} disabled={mids.length === 0}
                   className="h-[38px] w-[180px] appearance-none rounded-[6px] border border-[#c4c9cf] bg-white pl-3 pr-9 text-[14px] text-[#1a1a1a] outline-none focus:border-[#b3b9c0] disabled:cursor-not-allowed disabled:bg-[#f1f3f5] disabled:text-[#b3b9c0]">
-                  <option value="전체">전체 (중분류)</option>
+                  <option value="전체">전체 (코너 구분)</option>
                   {mids.map((m) => <option key={m} value={m}>{m}</option>)}
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8b949e]" />
@@ -221,10 +221,10 @@ export function BenefitTypeList({ rows }: { rows: BenefitTypeRow[] }) {
                 <th className="px-3 py-2.5 text-left font-semibold">코너 유형 ID</th>
                 <th className="w-52 px-3 py-2.5 text-center font-semibold">미리보기</th>
                 <th className="px-3 py-2.5 text-left font-semibold">코너 유형</th>
-                <th className="px-3 py-2.5 text-left font-semibold">중분류</th>
+                <th className="px-3 py-2.5 text-left font-semibold">코너 구분</th>
                 <th className="px-3 py-2.5 text-left font-semibold">배열·레이아웃</th>
-                <th className="w-24 px-3 py-2.5 text-left font-semibold">운영여부</th>
-                <th className="w-20 px-3 py-2.5 text-left font-semibold">사용여부</th>
+                <th className="w-24 px-3 py-2.5 text-left font-semibold">운영 규칙</th>
+                <th className="w-20 px-3 py-2.5 text-left font-semibold">사용 여부</th>
                 <th className="px-3 py-2.5 text-left font-semibold">원장</th>
                 <th className="px-3 py-2.5 text-left font-semibold">등록일</th>
               </tr>

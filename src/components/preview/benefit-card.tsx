@@ -94,7 +94,7 @@ function InfoRow({ text }: { text: string }) {
   return (
     <div className="flex items-center gap-1.5 text-[12px] font-medium leading-[18px] tracking-[-0.4px] text-[#4b59ff]">
       <Info className="h-4 w-4 shrink-0 fill-[#4b59ff] text-white" />
-      <span className="truncate">{text || '{Information 성격 디스크립션}'}</span>
+      <span className="truncate">{text || '{추가 인포메이션}'}</span>
     </div>
   );
 }
@@ -103,7 +103,7 @@ function InfoRow({ text }: { text: string }) {
 function ActionButton({ label }: { label: string }) {
   return (
     <div className="flex h-[32px] w-full items-center justify-center rounded-[10px] border border-[#0b2c802e] px-4 text-center text-[13px] font-semibold tracking-[-0.4px] text-[#060c1f]">
-      {clean(label) || '{Label}'}
+      {clean(label) || '{하단 CTA}'}
     </div>
   );
 }
@@ -118,9 +118,10 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
   // 중분류 워딩(있으면 공유 디자인의 하드코딩 플레이스홀더를 덮어씀).
   const tw = mid ? (MID_TITLE_WORD[mid] ?? mid.replace('형', '')) : null;
   const iw = mid ? (MID_ITEM_WORD[mid] ?? tw ?? '') : null;
-  const titlePh = tw ? `{${tw} 타이틀}` : null;
-  // 혜택프로그램형 아이템은 개별 혜택이라 '{혜택명}'으로 표기(2026-11-26 사용자 요청).
-  const itemPh = mid === '혜택프로그램형' ? '{혜택명}' : (iw ? `{${iw} 내용}` : null);
+  // 타이틀 = 중분류명(형 포함) {제휴사형 타이틀}·{혜택 프로그램형 타이틀} — 코너 유형 상세 미리보기와 동일(2026-12-01 사용자: 카드 타이틀 전부 형).
+  const titlePh = tw ? `{${tw}형 타이틀}` : null;
+  // 아이템 내용은 형 없음. 혜택프로그램도 '{혜택 내용}'(SB 29527-69980).
+  const itemPh = mid === '혜택프로그램형' ? '{혜택 내용}' : (iw ? `{${iw} 내용}` : null);
   const showImage = !!corner.bigBanner;
   const showContext = !!corner.contextHeader;
   // 코너 랜딩 링크(서브 CTA) — 사용 여부 Y면 값이 비어도 '{Label}' 플레이스홀더로 노출(SB PG558 제휴사형 8-5, 2026-11-30 사용자 요청). N이면 subTitle=null로 숨김.
@@ -148,8 +149,8 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
     return (
       <section className={CARD}>
         {showImage && <TopImage src={corner.bannerImageUrl ?? null} />}
-        <div className="space-y-3 px-[22px] pb-[20px] pt-[18px]">
-          <div className="space-y-2"><Header ph={'{룰렛 타이틀}'} context={false} /></div>
+        <div className="space-y-3 px-[24px] pb-[32px] pt-[32px]">
+          <div className="space-y-2"><Header ph={titlePh ?? '{룰렛 타이틀}'} context={false} /></div>
           <div className="space-y-3 pt-0.5">
             <div className="flex items-center justify-between text-[14px] tracking-[-0.4px]"><span className="font-medium text-[#6c7691]">남은 응모 기회</span><span className="font-semibold text-[#060c1f]">{'{n}'}회</span></div>
             <div className="flex items-center justify-between text-[14px] tracking-[-0.4px]"><span className="font-medium text-[#6c7691]">추가 응모 기회</span><span className="font-semibold text-[#060c1f]">{'{n}'}회</span></div>
@@ -167,7 +168,7 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
     return (
       <section className={CARD}>
         {showImage && <TopImage src={corner.bannerImageUrl ?? null} />}
-        <div className="space-y-3 px-[22px] pb-[20px] pt-[18px]">
+        <div className="space-y-3 px-[24px] pb-[32px] pt-[32px]">
           {showContext && <ContextHeader text={ctxText || '{추천 맥락 헤더(거리)}'} pin />}
           <Title text={title} ph={titlePh ?? '{혜택 프로그램 타이틀}'} />
           <div className="flex items-center gap-3.5 pt-0.5">
@@ -187,13 +188,13 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
 
   // ── 출석체크형: 요일 체크 7칸 + 보상 행
   if (design === 'attendance') {
-    const checks = [true, false, true, true, true, false, false];
+    const checks = [true, true, true, true, true, false, false]; // SB 29527-70301 — 앞 5칸 연속 체크
     const reward = itemsOf(corner.components, '{미션 내용}', '{미션 내용}', 1)[0];
     return (
       <section className={CARD}>
         {showImage && <TopImage src={corner.bannerImageUrl ?? null} />}
-        <div className="space-y-3 px-[22px] pb-[20px] pt-[18px]">
-          <div className="space-y-2"><Header ph={'{출석 체크 미션 타이틀}'} context={false} /></div>
+        <div className="space-y-3 px-[24px] pb-[32px] pt-[32px]">
+          <div className="space-y-2"><Header ph={titlePh ?? '{출석 체크 미션 타이틀}'} context={false} /></div>
           <div className="flex justify-between pt-0.5">
             {checks.map((on, i) => (
               <div key={i} className="flex flex-col items-center gap-1.5">
@@ -204,9 +205,9 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
           </div>
           <div className="border-t border-[#00268c14] pt-4">
             <div className="flex items-center gap-3.5">
-              <Thumb image={reward.image} big square />
+              <Thumb image={reward.image} big />
               <div className="min-w-0 flex-1"><p className="text-[15px] font-semibold leading-[22px] tracking-[-0.4px] text-[#060c1f]">{reward.title}</p><p className="mt-0.5 text-[12px] font-medium tracking-[-0.4px] text-[#6c7691]">{reward.sub}</p></div>
-              <span className="shrink-0 rounded-[8px] bg-[#273b9d0d] px-2.5 py-1.5 text-[11px] font-semibold tracking-[-0.4px] text-[#6c7691]">{'{Label}'}</span>
+              <span className="shrink-0 rounded-full bg-[#273b9d0d] px-2.5 py-1 text-[10.5px] font-medium tracking-[-0.4px] text-[#6c7691]">{'{Button}'}</span>
             </div>
           </div>
           {showInfo && <InfoRow text={infoText} />}
@@ -216,27 +217,30 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
     );
   }
 
-  // ── 캐러셀형: 가로 카드(큰 이미지 + 카테고리/혜택명/99%/pill)
+  // ── 캐러셀형: 가로 카드. 혜택프로그램 = {카테고리}/{혜택명}/99%/{Badge} / 이용지원 = {카테고리}/{콘텐츠명}/{Label}(99% 없음) (SB 29527-70899·69648).
   if (design === 'carousel') {
-    const cards = itemsOf(corner.components, '{혜택명}', '{카테고리}', 3);
+    const isProgram = mid === '혜택프로그램형';
+    const cardTitlePh = isProgram ? '{혜택명}' : mid === '이용지원형' ? '{콘텐츠명}' : (itemPh ?? '{혜택명}');
+    const pill = isProgram ? '{Badge}' : '{Label}';
+    const cards = itemsOf(corner.components, cardTitlePh, '{카테고리}', 3);
     return (
       <section className={CARD}>
         {showImage && <TopImage src={corner.bannerImageUrl ?? null} />}
-        <div className="space-y-3 pb-5 pt-4">
-          <div className="space-y-2 px-[22px]"><Header ph={titlePh ?? '{혜택 프로그램 타이틀}'} context /></div>
-          {showChips && <div className="px-[22px]"><Chips labels={chipsOf(corner.components)} /></div>}
-          <div className="flex gap-3 overflow-hidden px-[22px]">
+        <div className="space-y-3 pb-[32px] pt-[32px]">
+          <div className="space-y-2 px-[24px]"><Header ph={titlePh ?? '{혜택 프로그램 타이틀}'} context /></div>
+          {showChips && <div className="px-[24px]"><Chips labels={chipsOf(corner.components)} /></div>}
+          <div className="flex gap-3 overflow-hidden px-[24px]">
             {cards.map((c, i) => (
               <div key={i} className="w-[108px] shrink-0">
                 <div className="h-[108px] w-full rounded-[12px] bg-[#eceff6]" />
                 <p className="mt-2 text-[12px] font-medium tracking-[-0.4px] text-[#6c7691]">{c.sub}</p>
                 <p className="text-[15px] font-semibold tracking-[-0.4px] text-[#060c1f]">{c.title}</p>
-                <p className="mt-1 text-[15px] font-bold tracking-[-0.4px] text-[#3a38ec]">99%</p>
-                <span className="mt-1.5 inline-block rounded-[8px] bg-[#273b9d0d] px-2.5 py-1 text-[11px] font-semibold tracking-[-0.4px] text-[#6c7691]">{'{Label}'}</span>
+                {isProgram && <p className="mt-1 text-[15px] font-bold tracking-[-0.4px] text-[#3a38ec]">99%</p>}
+                <span className={`${isProgram ? 'mt-1.5' : 'mt-2'} inline-block rounded-[6px] bg-[#273b9d0d] px-2 py-0.5 text-[10.5px] font-medium tracking-[-0.4px] text-[#6c7691]`}>{pill}</span>
               </div>
             ))}
           </div>
-          <div className="space-y-3 px-[22px]">
+          <div className="space-y-3 px-[24px]">
             {showInfo && <InfoRow text={infoText} />}
             {showBtn && <ActionButton label={btn} />}
           </div>
@@ -250,7 +254,7 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
   return (
     <section className={CARD}>
       {showImage && <TopImage src={corner.bannerImageUrl ?? null} />}
-      <div className="space-y-3 px-[22px] pb-[20px] pt-[18px]">
+      <div className="space-y-3 px-[24px] pb-[32px] pt-[32px]">
         <div className="space-y-2"><Header ph={titlePh ?? '{제휴사 타이틀}'} context /></div>
         {showChips && <Chips labels={chipsOf(corner.components)} />}
         <div className="space-y-3 pt-0.5">
@@ -261,7 +265,7 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
                 <p className="text-[15px] font-semibold leading-[22px] tracking-[-0.4px] text-[#060c1f]">{r.title}</p>
                 <p className="mt-0.5 text-[12px] font-medium leading-[18px] tracking-[-0.4px] text-[#6c7691]">{r.sub}</p>
               </div>
-              {itemButton && <span className="shrink-0 rounded-[8px] bg-[#273b9d0d] px-2.5 py-1.5 text-[11px] font-semibold tracking-[-0.4px] text-[#6c7691]">{'{Label}'}</span>}
+              {itemButton && <span className="shrink-0 rounded-full bg-[#273b9d0d] px-2.5 py-1 text-[10.5px] font-medium tracking-[-0.4px] text-[#6c7691]">{'{Button}'}</span>}
             </div>
           ))}
         </div>
