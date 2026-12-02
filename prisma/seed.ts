@@ -932,8 +932,8 @@ async function main() {
   // 1) 프로필·가입현황 (고정·필수 노출형 · 프로필 요약)
   const myProfile = await comp('내 프로필', '정보형', [
     { name: '프로필 아이콘', atomType: 'ICON', imageUrl: 'icon:nav/My', altText: '프로필' },
-    { name: '프로필 이름', atomType: 'TEXT', content: '@cvm:customer.name' }, // CVM 연동
-    { name: '프로필 번호', atomType: 'INFO', content: '@cvm:customer.phone' }, // CVM 연동
+    { name: '프로필 이름', atomType: 'TEXT', content: '@me:customer.name' }, // CVM 연동
+    { name: '프로필 번호', atomType: 'INFO', content: '@me:customer.phone' }, // CVM 연동
     { name: '가입현황 CTA', atomType: 'CTA', content: '나의 가입 현황', linkUrl: '/my/subscription' },
   ]);
   const myCornerProfile = await corner(
@@ -944,7 +944,7 @@ async function main() {
   // 2) 실시간 이용요금 (상태 안내형 · 금액 요약)
   const myBill = await comp('실시간 이용요금', '정보형', [
     { name: '요금 아이콘', atomType: 'IMAGE', imageUrl: '/assets/ds/my-bill.png', altText: '이용요금' },
-    { name: '요금 금액', atomType: 'PRICE', content: '@cvm:bill.amount' }, // CVM 연동
+    { name: '요금 금액', atomType: 'PRICE', content: '@me:bill.amount' }, // CVM 연동
     { name: '요금 배지', atomType: 'BADGE', content: '3월 납부완료' },
     { name: '요금 라벨', atomType: 'TEXT', content: '실시간 이용요금' },
   ]);
@@ -956,7 +956,7 @@ async function main() {
   // 3) T멤버십 포인트 (상태 안내형 · 금액 요약)
   const myPoint = await comp('T멤버십 포인트', '정보형', [
     { name: '포인트 아이콘', atomType: 'IMAGE', imageUrl: '/assets/ds/my-point.png', altText: '포인트' },
-    { name: '포인트 값', atomType: 'PRICE', content: '@cvm:membership.point' }, // CVM 연동
+    { name: '포인트 값', atomType: 'PRICE', content: '@me:membership.point' }, // CVM 연동
     { name: '포인트 배지', atomType: 'BADGE', content: '3월 누적할인 1,700원' },
     { name: '포인트 라벨', atomType: 'TEXT', content: 'T멤버십 포인트' },
   ]);
@@ -969,7 +969,7 @@ async function main() {
   const myBarcode = await comp('T멤버십 바코드', '정보형', [
     { name: '멤버십 라벨', atomType: 'TEXT', content: 'T멤버십' }, // 고정 문구(어드민 관리)
     { name: '바코드(동적·회원별 발급)', atomType: 'BARCODE', content: '20' }, // content=유효(갱신) 분(어드민 정책). 값은 런타임 발급, 타이머도 이 값에서 파생
-    { name: '멤버십 번호(고객정보 연동)', atomType: 'INFO', content: '@cvm:membership.number' }, // 고객정보에서 회원 멤버십 번호 바인딩
+    { name: '멤버십 번호(고객정보 연동)', atomType: 'INFO', content: '@me:membership.number' }, // 고객정보에서 회원 멤버십 번호 바인딩
   ]);
   const myCornerBarcode = await corner(
     { name: 'T멤버십 바코드', cornerType: '바코드형', maxItems: 1, layoutDetail: '바코드', subTitleIcon: '사용안함' },
@@ -979,7 +979,7 @@ async function main() {
   // 5) 실시간 데이터 잔여량 (상태 안내형 · 사용량 요약)
   const myData = await comp('실시간 데이터 잔여량', '정보형', [
     { name: '데이터 아이콘', atomType: 'IMAGE', imageUrl: '/assets/ds/my-data.png', altText: '데이터' },
-    { name: '데이터 값', atomType: 'PRICE', content: '@cvm:data.remaining' }, // CVM 연동
+    { name: '데이터 값', atomType: 'PRICE', content: '@me:data.remaining' }, // CVM 연동
     { name: '데이터 배지', atomType: 'BADGE', content: '20GB 제공' },
     { name: '데이터 라벨', atomType: 'TEXT', content: '실시간 잔여량' },
   ]);
@@ -991,7 +991,7 @@ async function main() {
   // 6) 결합가족 (상태 안내형 · 금액 요약)
   const myCombine = await comp('결합가족', '정보형', [
     { name: '결합 아이콘', atomType: 'IMAGE', imageUrl: '/assets/ds/my-combine.png', altText: '결합가족' },
-    { name: '결합 값', atomType: 'PRICE', content: '@cvm:combine.count' }, // CVM 연동 (값=가격 슬롯: 유형 표준 원자 구성 통일)
+    { name: '결합 값', atomType: 'PRICE', content: '@me:combine.count' }, // CVM 연동 (값=가격 슬롯: 유형 표준 원자 구성 통일)
     { name: '결합 배지', atomType: 'BADGE', content: '15,000원 할인' },
     { name: '결합 라벨', atomType: 'TEXT', content: '결합가족' },
   ]);

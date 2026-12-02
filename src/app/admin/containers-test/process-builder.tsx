@@ -240,7 +240,7 @@ function cornerOptions(preview: PCorner['preview']): string[] {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     for (const a of (c.atoms ?? [])) {
       const t = String(a?.content ?? a?.name ?? '').trim();
-      if (t && !t.startsWith('@cvm') && !out.includes(t)) out.push(t);
+      if (t && !t.startsWith('@me') && !t.startsWith('@cvm') && !out.includes(t)) out.push(t);
     }
   }
   return out.slice(0, 6);
@@ -313,6 +313,16 @@ function LockChip() {
 function Locked({ on, children }: { on?: boolean; children: React.ReactNode }) {
   if (!on) return <>{children}</>;
   return <div aria-disabled className="pointer-events-none select-none opacity-60">{children}</div>;
+}
+// 개인 데이터(@me) 안내 밴드 — 바코드·출석·룰렛·프로필·상태처럼 '본인 값'을 런타임에 가져오는 코너.
+//  수급(운영자/추천)과 다른 축임을 명시: CVM 추천이 주는 값이 아니라 로그인 고객의 원장([TBD])에서 자동 표시.
+function PersonalDataBand({ value }: { value: string }) {
+  return (
+    <div className="mb-3 flex items-start gap-1.5 rounded-[8px] border border-[#cfe0f5] bg-[#f3f8ff] px-3 py-2.5 text-[12px] leading-relaxed text-[#1f5fb8]">
+      <UserCog className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+      <span><b>{value}</b>은(는) <b>개인 데이터</b>로 <b>로그인 고객마다 본인 값</b>이 자동 표시돼요. 운영자·CVM 추천이 정하는 값이 아니고(원장 <b>[TBD]</b>), 아래 <b>수급 방식과 무관</b>합니다.</span>
+    </div>
+  );
 }
 // 폼블록. table=SB(30294-78183) 코너 콘텐츠 설정 연속 테이블 — 제목은 th-row-bg 서브헤더 행(풀폭·bold·14), 아래 FormRow(라벨|컨트롤) 데이터 행.
 //  블록 사이 간격 없이 붙여 하나의 표로(상단 테두리는 그룹 래퍼 border-t, 행 구분은 각 행 border-b). table 미지정은 기존 스타일(칩 섹션 등 — 제목 + border-t + 하단 간격).
@@ -602,7 +612,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 프로필형(업무 진입형) = 고객 정보(이름·휴대폰 등)라 '무조건 CVM 데이터 연동' 고정(2026-11-05 사용자 요청).
   const layoutDetailStr = corner.layoutDetail ?? corner.layout ?? '';
   const isProfile = corner.cornerType === '업무 진입형' && /프로필/.test(layoutDetailStr);
-  // 상태 안내형 = '어떤 상태 카드를 어떤 순서로'는 운영자가 뭉텅이로 편성, 값·보조문구는 런타임 고객 데이터(@cvm). → 운영자 편성 고정(2026-11-05 사용자 요청).
+  // 상태 안내형 = '어떤 상태 카드를 어떤 순서로'는 운영자가 뭉텅이로 편성, 값·보조문구는 런타임 고객 데이터(@me). → 운영자 편성 고정(2026-11-05 사용자 요청).
   const isStatus = corner.cornerType === '업무 진입형' && /상태|아이콘.?이미지/.test(layoutDetailStr);
   // 바코드형 = 멤버십 바코드. 값(번호)은 회원 인증 기반 런타임 발급 → 어드민은 라벨·갱신 주기 정책만(2026-11-05 사용자 요청).
   const isBarcode = corner.cornerType === '바코드형';
@@ -619,6 +629,13 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const isMission = /(출석체크|룰렛)/.test(corner.name) && corner.canPersonal;
   // 미션형(출석체크·룰렛) = 고정 틀 → 콘텐츠를 조립하지 않고 '운영 중인 미션'에 연결(2026-11-26 사용자 확정 A안). 데모 로컬 상태.
   const isRoulette = /룰렛/.test(corner.name);
+  // 개인 데이터(@me) 값 — 이 코너가 로그인 고객에게서 자동으로 가져오는 본인 값(수급 축과 별개, 원장 [TBD]).
+  const personalDataValue = isBarcode ? '멤버십 바코드 번호'
+    : isRoulette ? '응모 기회·당첨 결과'
+    : isMission ? '출석 일수·진행 상태'
+    : isProfile ? '이름·등급·휴대폰'
+    : isStatus ? '포인트·요금·사용량'
+    : null;
   // 빌더 ③ 필드 게이팅 — 혜택형 코너는 코너 유형 SB 정의(cornerAttrSpec)의 카드에 있는 필드만 노출(2026-12-01 사용자: 유형에 없는 컬럼은 빌더에서도 제거).
   //  예) 출석체크형 = 랜딩 링크 버튼·추가 인포메이션 없음. typeLabel '중분류 · 레이아웃'에서 파생, 비혜택형은 게이팅 안 함(모두 true).
   const benefitCornerType = corner.cornerType === '혜택·오퍼형';
@@ -648,10 +665,10 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [corner.templateCornerId, forcePersonal, corner.zone]);
   const [srcState, setSrc] = React.useState<string>(corner.recSource ?? '운영자 편성');
-  // 프로필형·상태 안내형 = 'CVM 추천'이 아니라 '고객정보 바인딩(@cvm:key)'. 무엇을 노출할지는 운영자가 정하고 값만 런타임 고객 데이터로 자동.
+  // 프로필형·상태 안내형 = 'CVM 추천'이 아니라 '고객정보 바인딩(@me:key)'. 무엇을 노출할지는 운영자가 정하고 값만 런타임 고객 데이터로 자동.
   //  바코드형도 추천 대상이 아니라 시스템 카드(런타임 발급) → 모두 운영자 편성 고정(CVM 추천 잠금). (2026-11-05 사용자 확정)
   //  운영/픽스 영역(비개인화)도 운영자 편성 고정 — ② 수급 방식은 개인화 영역에서만 의미(2026-11-25 사용자 요청).
-  // 출석체크·룰렛(미션)도 프로필·상태·바코드처럼 '운영자 편성 고정' — 운영자가 '연결할 미션'으로 어떤 미션을 노출할지 고르고, 값(출석·응모·참여)만 @cvm 바인딩. 콘텐츠 추천(구좌 전체 추천) 아님(2026-11-30 사용자 A안).
+  // 출석체크·룰렛(미션)도 프로필·상태·바코드처럼 '운영자 편성 고정' — 운영자가 '연결할 미션'으로 어떤 미션을 노출할지 고르고, 값(출석·응모·참여)만 @me 바인딩. 콘텐츠 추천(구좌 전체 추천) 아님(2026-11-30 사용자 A안).
   // 미션(출석·룰렛)은 '연결할 미션'으로 하나 들고오는 구조라 추천 불가 → 운영자 편성 고정(2026-11-30 회의 A안).
   const src = (isProfile || isStatus || isBarcode || forcePersonal || isMission || !isPersonal) ? '운영자 편성' : srcState;
   const srcLocked = isProfile || isStatus || isBarcode || forcePersonal || isMission;
@@ -942,11 +959,11 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const bannerSingle = isBanner && !/스와이프|swipe/i.test(detailStr);
   // '직접 추가'(운영자가 라벨·아이콘·링크를 직접 입력)는 업무 진입형 칩형(퀵메뉴)에만. 나머지는 전부 불러오기(로드)만(2026-11-05 사용자 확정).
   const isChip = corner.cornerType === '업무 진입형' && /칩|카테고리/.test(detailStr);
-  // 상태 안내형 = '상태 카드'를 뭉텅이로 가져오기 전용(값·보조문구는 런타임 고객 데이터 @cvm, 2026-11-05 사용자 요청).
+  // 상태 안내형 = '상태 카드'를 뭉텅이로 가져오기 전용(값·보조문구는 런타임 고객 데이터 @me, 2026-11-05 사용자 요청).
   //  칩형을 제외한 모든 아이템 리스트 유형은 '불러오기 전용'(행=변경, 직접 입력 없음).
   const loadOnly = !isChip;
   const itemWord = corner.cornerType === '콘텐츠 안내형' ? '영화' : isStatus ? '상태' : isProfile ? '고객정보' : corner.cornerType === '업무 진입형' ? '메뉴' : isBanner ? '배너' : isBenefitList ? '혜택' : '항목';
-  const loadFields = corner.cornerType === '콘텐츠 안내형' ? '이미지·제목·평점·예매율' : (isStatus || isProfile) ? '값 자동(@cvm)' : isBanner ? '배너 이미지·문구·랜딩' : '로고·혜택 문구·브랜드';
+  const loadFields = corner.cornerType === '콘텐츠 안내형' ? '이미지·제목·평점·예매율' : (isStatus || isProfile) ? '값 자동(@me)' : isBanner ? '배너 이미지·문구·랜딩' : '로고·혜택 문구·브랜드';
   // 좌측 미리보기에 '실제로 보이는' 항목을 ③채우기 기본값으로 — 채워진 코너는 그 코너의 콘텐츠와 1:1 일치(2026-11-05 사용자 요청).
   const PV_PLACEHOLDER = /^(CornerTitle|ItemTitle|SubTitle|SubText|ButtonText|Caption\d*|Chip\d+|Title|라벨|주요 값|배너 타이틀|상품 \d|혜택 \d)/;
   const previewItems = (): FillItem[] => {
@@ -1106,7 +1123,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     setLoadForId(null);
   };
   // 카드 1장 유형(프로필·상태) = 가져온 '완성 카드'를 미리보기 컴포넌트로 만들어 코너 preview에 실제 반영(2026-11-05 사용자 요청: 가져오면 그려져야 함).
-  //  값은 @cvm 바인딩이라 미리보기는 sample로 표시(프로필=이름·휴대폰/등급, 상태=값·배지·라벨·아이콘).
+  //  값은 @me 바인딩이라 미리보기는 sample로 표시(프로필=이름·휴대폰/등급, 상태=값·배지·라벨·아이콘).
   const mkAtom = (atomType: string, content: string | null, imageUrl: string | null = null) => ({
     id: `a-${atomType}-${Math.random().toString(36).slice(2, 8)}`, name: atomType, atomType, content, imageUrl, altText: null, linkUrl: null,
   });
@@ -1121,10 +1138,10 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       ] };
     }
     if (isProfile) {
-      const info = p.key === 'pf-card-grade' ? '@cvm:membership.grade' : '@cvm:customer.phone';
-      // 아바타 아톰은 넣지 않음 → ProfileCard가 기본 User 글리프로 렌더(@cvm 회원 사진은 런타임). 2026-11-05.
+      const info = p.key === 'pf-card-grade' ? '@me:membership.grade' : '@me:customer.phone';
+      // 아바타 아톰은 넣지 않음 → ProfileCard가 기본 User 글리프로 렌더(@me 회원 사진은 런타임). 2026-11-05.
       return { ...base, componentType: '정보형', atoms: [
-        mkAtom('TEXT', '@cvm:customer.name'),
+        mkAtom('TEXT', '@me:customer.name'),
         mkAtom('INFO', info),
         mkAtom('CTA', '나의 가입 현황'),
       ] };
@@ -1384,14 +1401,14 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               )}
             </div>
           )}
-          {/* ── 카드 1장 유형(프로필·상태) = 아이템 리스트 없이 '한번에 가져오기'만. 값은 런타임 고객 데이터(@cvm) 자동. ── */}
+          {/* ── 카드 1장 유형(프로필·상태) = 아이템 리스트 없이 '한번에 가져오기'만. 값은 런타임 고객 데이터(@me) 자동. ── */}
           {cardOnly && (
             <div className="rounded-[8px] border border-[var(--line3)] bg-white p-2.5">
               <div className="mb-2 flex items-start gap-2 text-[12px] leading-relaxed text-[var(--ink2)]">
                 <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ac)]" />
                 <span>{isProfile
-                  ? <>완성된 <b className="text-[var(--ac)]">프로필 카드</b>(사진·이름·휴대폰·가입현황)를 통째로 가져오세요. 값은 런타임 고객 데이터(<b>@cvm</b>)로 자동 표시됩니다.</>
-                  : <>완성된 <b className="text-[var(--ac)]">상태 카드</b>(이용요금·포인트 등)를 통째로 가져오세요. 값·보조문구는 런타임 고객 데이터(<b>@cvm</b>)로 자동 표시됩니다.</>}</span>
+                  ? <>완성된 <b className="text-[var(--ac)]">프로필 카드</b>(사진·이름·휴대폰·가입현황)를 통째로 가져오세요. 값은 런타임 고객 데이터(<b>@me</b>)로 자동 표시됩니다.</>
+                  : <>완성된 <b className="text-[var(--ac)]">상태 카드</b>(이용요금·포인트 등)를 통째로 가져오세요. 값·보조문구는 런타임 고객 데이터(<b>@me</b>)로 자동 표시됩니다.</>}</span>
               </div>
               {items.length > 0 && (
                 <div className="mb-2 flex flex-wrap gap-1.5">
@@ -1412,7 +1429,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             </div>
           )}
           {/* ── 바코드형 = 상단 이미지 + 라벨·갱신 주기 정책. 번호는 회원별 런타임 발급(미리보기엔 sample). ── */}
-          {isBarcode && (<div className="border-t border-[#dce0e5]">
+          {isBarcode && (<>
+            {personalDataValue && <PersonalDataBand value={personalDataValue} />}
+            <div className="border-t border-[#dce0e5]">
             {/* 상단 이미지 — 바코드형도 상단 이미지(배너) 세팅 영역 제공(2026-11-30 사용자 요청). 미리보기에 직접 반영(옵션 싱크는 바코드 제외라 onPreviewPatch로). */}
             <FormBlock table title="상단 이미지">
               <FormRow label="사용 여부" req>
@@ -1457,7 +1476,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 <p className="flex items-start gap-1 rounded-[6px] bg-[var(--th)] px-2 py-1.5 text-[11px] leading-relaxed text-[var(--ink3)]"><Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-[var(--ac)]" /> 바코드 번호는 회원 인증 기반 <b className="mx-0.5">런타임 발급</b> — 미리보기엔 sample 번호로 표시됩니다.</p>
               </div>
             </FormBlock>
-          </div>)}
+            </div>
+          </>)}
           {/* ── 아이템 탭(또는 코너 속성이 없는 유형)에서만 아이템 리스트 노출 ── */}
           {!cardOnly && !isBarcode && (!(hasCornerTitle || hasButtonText || availOptions.length > 0) || fillTab === '아이템') && (
           <>
@@ -2038,6 +2058,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
         <Sec n={nFillSec} title={forcePersonal ? '연결할 미션' : (fillForFallback && fillMode !== '전부 추천') ? '대체 항목 (추천이 비면 노출)' : (FILL_MODE_SEC_TITLE[fillMode] ?? '채우기')} hint={forcePersonal ? '노출할 미션을 선택합니다' : '노출할 데이터를 설정합니다'}>
 
           {/* ── 미션 연결(출석체크·룰렛) — 어떤 운영 중인 미션을 들고올지 선택. 타이틀·노출 규격은 아래 코너 카드에서 운영자가 설정(2026-11-30 사용자 요청: 드롭다운 유지 + 코너 카드 편집). ── */}
+          {isMission && personalDataValue && <PersonalDataBand value={personalDataValue} />}
           {isMission && (
           <div className="mb-4 rounded-[10px] border border-[#e8ddff] bg-[#faf9ff] p-3">
             <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-bold text-[#6D28D9]"><Link2 className="h-3.5 w-3.5" /> 연결할 미션</p>
@@ -2249,7 +2270,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       ) : isProfile ? (
         <Sec n={nFillSec} title="프로필 항목">
           <div className="mb-2 flex items-start gap-1.5 rounded-[8px] bg-[#eef2ff] px-3 py-2 text-[12px] leading-relaxed text-[#2e4fd6]">
-            <span className="mt-0.5">ⓘ</span><span><b>고객명·휴대폰 번호·프로필 이미지</b>는 고객 정보로 자동 표시(@cvm)됩니다. 아래 문구만 설정하세요.</span>
+            <span className="mt-0.5">ⓘ</span><span><b>고객명·휴대폰 번호·프로필 이미지</b>는 고객 정보로 자동 표시(@me)됩니다. 아래 문구만 설정하세요.</span>
           </div>
           <label className="mb-2 block">
             <span className="mb-1 block text-[11px] font-semibold text-[var(--ink3)]">타이틀 <span className="font-normal text-[var(--ink4)]">CornerTitle · 예: 내 정보</span></span>
@@ -2264,7 +2285,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             <span className="rounded-[4px] bg-white px-1.5 py-0.5">프로필 이미지</span>
             <span className="rounded-[4px] bg-white px-1.5 py-0.5">고객명</span>
             <span className="rounded-[4px] bg-white px-1.5 py-0.5">휴대폰 번호</span>
-            <span className="text-[var(--ink4)]">— @cvm 바인딩</span>
+            <span className="text-[var(--ink4)]">— @me 바인딩</span>
           </div>
         </Sec>
       ) : isHome ? null : (
@@ -3230,7 +3251,7 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
         <div key={c.templateCornerId} className="space-y-1.5 rounded-xl border-2 border-dashed border-[#c9b8f0] bg-[#faf8fe] p-2">
           <div className="flex items-center gap-1 px-0.5 text-[10px] font-extrabold text-[#6D28D9]">
             {/* 출석체크·룰렛(미션)=콘텐츠 추천이 아니라 '개인 참여 정보' 바인딩(모두에게 같은 미션, 값만 고객별). 그 외 개인화=콘텐츠 추천(2026-11-30 사용자 A안). */}
-            <Sparkles className="h-3 w-3" /><span>{/(출석체크|룰렛)/.test(c.name) ? '개인 참여 정보 · 고객별 참여 상태 (@cvm)' : '개인화 · 해당 고객만 노출 (비해당 시 미노출)'}</span>
+            <Sparkles className="h-3 w-3" /><span>{/(출석체크|룰렛)/.test(c.name) ? '개인 참여 정보 · 고객별 참여 상태 (@me)' : '개인화 · 해당 고객만 노출 (비해당 시 미노출)'}</span>
           </div>
           {renderPreviewCorner(c)}
         </div>

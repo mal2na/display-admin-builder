@@ -212,7 +212,7 @@ const BANNER_CATALOG: ProductOption[] = [
   { key: 'bn-sbux', title: '스타벅스 제휴 — 최대 20% 할인', brand: 'T 멤버십', imageUrl: '/assets/banner-starbucks.svg', price: null, badge: '제휴', category: '배너', landing: '/membership/starbucks', size: '스몰배너 (672×324)' },
 ];
 // 상태 안내형(업무 진입형) 카탈로그 — 마이 홈의 '내 상태' 카드를 뭉텅이로 가져온다(2026-11-05 사용자 요청: 클릭하면 데이터가 한 번에).
-//  값·보조문구는 런타임 고객 데이터(@cvm)로 자동 표시, 여기선 어떤 상태 카드를 노출할지만 고른다.
+//  값·보조문구는 런타임 고객 데이터(@me)로 자동 표시, 여기선 어떤 상태 카드를 노출할지만 고른다.
 const STATUS_CATALOG: ProductOption[] = [
   { key: 'st-tuniverse', title: 'T 우주 구독료', brand: '67,500원 · 3개 상품 구독중', imageUrl: 'lucide:Boxes', price: null, badge: '구독', category: '상태' },
   { key: 'st-phonebill', title: '휴대폰 결제·이용료', brand: '23,800원 · 80,000원 한도', imageUrl: 'lucide:CreditCard', price: null, badge: null, category: '상태' },
@@ -222,10 +222,10 @@ const STATUS_CATALOG: ProductOption[] = [
   { key: 'st-family', title: '결합가족', brand: '4명 · 15,000원 할인', imageUrl: 'lucide:Users', price: null, badge: null, category: '상태' },
 ];
 // 프로필형(업무 진입형) 카탈로그 — '완성된 프로필 카드'를 통째로 가져온다(2026-11-05 사용자 확정: 요소 아니라 완성 카드 묶음).
-//  카드 한 장 = 사진·이름·휴대폰·가입현황이 한 세트. 값은 런타임 고객 데이터(@cvm)로 자동 표시, 운영자는 어떤 완성 카드를 노출할지만 고른다.
+//  카드 한 장 = 사진·이름·휴대폰·가입현황이 한 세트. 값은 런타임 고객 데이터(@me)로 자동 표시, 운영자는 어떤 완성 카드를 노출할지만 고른다.
 const PROFILE_CATALOG: ProductOption[] = [
-  { key: 'pf-card-basic', title: '내 프로필 카드', brand: '사진 · 이름 · 휴대폰 · 가입현황 CTA · @cvm 자동', imageUrl: lu('CircleUserRound'), price: null, badge: null, category: '프로필' },
-  { key: 'pf-card-grade', title: '등급 강조 프로필 카드', brand: '사진 · 이름 · 멤버십 등급 · 가입현황 CTA · @cvm 자동', imageUrl: lu('CircleUserRound'), price: null, badge: null, category: '프로필' },
+  { key: 'pf-card-basic', title: '내 프로필 카드', brand: '사진 · 이름 · 휴대폰 · 가입현황 CTA · @me 자동', imageUrl: lu('CircleUserRound'), price: null, badge: null, category: '프로필' },
+  { key: 'pf-card-grade', title: '등급 강조 프로필 카드', brand: '사진 · 이름 · 멤버십 등급 · 가입현황 CTA · @me 자동', imageUrl: lu('CircleUserRound'), price: null, badge: null, category: '프로필' },
 ];
 // 상품 대표 이미지 — EPC 카탈로그 상품은 사진이 없어(imageUrl=null) 회색으로 떴다. 리포지토리의 기존 대표 에셋을 카테고리/키워드로 매핑해 화면에 상품 이미지가 뜨게 한다(2026-11-09 사용자 요청).
 //  ※ 실제 상품 사진을 public/assets 에 넣고 개별 imageUrl 을 지정하면 그 상품은 정확한 사진으로 대체된다(대표 이미지는 폴백).
