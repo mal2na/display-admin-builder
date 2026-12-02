@@ -190,9 +190,9 @@ export function pack2(cells: SpecRow[]): SpecRow[][] {
 }
 
 // 코너 랜딩 링크 버튼 노출 중분류 — SB 상세는 제휴사·이벤트·미션·출석체크 모두 '옵션(기본 ON)'(2026-12-01 ✅Release).
-//  2026-11-26 회의 스왑(제휴사형=없음)은 SB Release 기준으로 원복. 바코드형만 제외(시스템 카드 · design==='barcode'로 별도 차단).
-export function hasLandingLink(mid: string): boolean {
-  return mid !== '바코드형';
+//  바코드형도 랜딩 링크 버튼 노출(SB 30599-303970, 2026-12-02 사용자). → 전 중분류 공통.
+export function hasLandingLink(_mid: string): boolean {
+  return true;
 }
 
 // 카드 상단 '추천 헤더' — 유형·레이아웃마다 워딩이 다름(SB ✅Release 상세, 7종 대조).
@@ -289,21 +289,19 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
     };
   }
 
-  // ── 바코드형(독립 중분류) — 전용 shape(SB ✅Release CYH008):
-  //   카드 = 상단 이미지 · 코너 타이틀(필수) · 코너 랜딩 링크 버튼(기본 OFF) · 액션 버튼(CTA). 추천 헤더 없음.
-  //   컴포넌트 = 컴포넌트 내용(필수) + 바코드(필수). 카테고리 탭·추가 인포 없음.
+  // ── 바코드형(독립 중분류) — 전용 shape(SB ✅Release 29527-68644 CYH008, 2026-12-02 사용자):
+  //   카드 = [상단 이미지 · 코너 타이틀(필수)] / 랜딩 링크 버튼(기본 OFF) / 추천 맥락 헤더(기본 OFF). 액션 버튼(CTA)·하단 CTA 없음.
+  //   컴포넌트 = [컴포넌트 내용(필수) · 바코드(필수)]. 카테고리 탭·추가 인포 없음.
   if (isBarcode) {
     return {
-      card: pack2([
-        { label: '상단 이미지', value: OPT_OFF },
-        { label: '코너 타이틀', value: REQ_V, req: true },
-        { label: '코너 랜딩 링크 버튼', value: OPT_OFF },
-        { label: '액션 버튼(CTA)', value: OPT_OFF },
-      ]),
-      component: pack2([
-        { label: '컴포넌트 내용', value: REQ_V, req: true },
-        { label: '바코드', value: REQ_V, req: true },
-      ]),
+      card: [
+        [{ label: '상단 이미지', value: OPT_OFF }, { label: '코너 타이틀', value: REQ_V, req: true }],
+        [{ label: '랜딩 링크 버튼', value: OPT_OFF }],
+        [{ label: '추천 맥락 헤더', value: OPT_OFF }],
+      ],
+      component: [
+        [{ label: '컴포넌트 내용', value: REQ_V, req: true }, { label: '바코드', value: REQ_V, req: true }],
+      ],
     };
   }
 

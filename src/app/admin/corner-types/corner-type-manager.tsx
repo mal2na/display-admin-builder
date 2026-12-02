@@ -2152,7 +2152,7 @@ export function CornerTypeForm({ row, builtOptions, registered = [], bannerCampa
       <input type="hidden" name="defaultSortStrategy" value={row.defaultSortStrategy ?? ''} />
 
       {/* (제거됨) 고객정보 연동 필드 — 코너 유형 단계에선 실제 바인딩을 하지 않아 삭제.
-          실제 고객정보 연동은 빌더의 아톰 단계('고객정보 가져오기' = @cvm:key)에서 처리한다. */}
+          실제 고객정보 연동은 빌더의 아톰 단계('고객정보 가져오기' = @me:key)에서 처리한다. */}
 
       {/* 유형 샘플 이미지 제거(2026-09-28) — 컴포넌트 조합의 실시간 미리보기(미리보기·조합 결과)로 통일. 중복 방지. */}
 

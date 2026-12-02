@@ -59,9 +59,10 @@ export const ATOM_TYPE_FIELDS: Record<AtomType, { content: boolean; image: boole
 export const DYNAMIC_ATOM_TYPES: readonly AtomType[] = ['BARCODE'];
 
 // ── 고객정보 데이터 바인딩 ──────────────────────────────────────────────
-// 어드민이 직접 입력하지 않고 고객정보(BSS/고객 마스터 등)에서 회원별로 가져오는 필드 카탈로그.
-// (참고: 정책의 'CVM'은 추천 시스템을 뜻함 — 이 표시값 바인딩과는 다른 개념이라 라벨은 '고객정보'로 둔다.)
-// 바인딩된 Atom은 content에 "@cvm:<key>" 토큰을 저장한다. 빌더 미리보기는 sample로 대체 표시.
+// 개인 데이터(본인 값) 카탈로그 — 어드민이 입력하지 않고 로그인 고객의 원장(멤버십·BSS·고객 마스터 등)에서 회원별로 가져오는 표시값.
+// ⚠ 'CVM'(추천 시스템, 수급 축)과 전혀 다른 축이다. CVM은 "무엇을 추천할지"만 주고(ID·순위·근거), 바코드 번호·포인트·이름 같은 표시값은 주지 않는다.
+//   → 그래서 2026-12 토큰을 '@cvm:' → '@me:'(개인 데이터)로 변경. 구 '@cvm:' 저장값은 하위호환으로 계속 인식(아래 LEGACY). 원장(출처 시스템)은 [TBD].
+// 바인딩된 Atom은 content에 "@me:<key>" 토큰을 저장한다. 빌더 미리보기는 sample로 대체 표시.
 export const CVM_FIELDS = [
   { key: 'customer.name', label: '고객 이름', sample: '김지훈', category: '기본' },
   { key: 'customer.phone', label: '휴대폰 번호', sample: '010-****-5678', category: '기본' },
@@ -75,9 +76,10 @@ export const CVM_FIELDS = [
 export type CvmFieldKey = (typeof CVM_FIELDS)[number]['key'];
 export const CVM_FIELD_BY_KEY: Record<string, (typeof CVM_FIELDS)[number]> = Object.fromEntries(CVM_FIELDS.map((f) => [f.key, f]));
 
-const CVM_PREFIX = '@cvm:';
-export const isCvmBinding = (v?: string | null): v is string => !!v && v.startsWith(CVM_PREFIX);
-export const cvmBindingKey = (v?: string | null): string | null => (isCvmBinding(v) ? v.slice(CVM_PREFIX.length) : null);
+const CVM_PREFIX = '@me:';               // 현재 토큰(개인 데이터)
+const LEGACY_ME_PREFIX = '@cvm:';        // 구 토큰(하위호환 — 기존 저장값/시드)
+export const isCvmBinding = (v?: string | null): v is string => !!v && (v.startsWith(CVM_PREFIX) || v.startsWith(LEGACY_ME_PREFIX));
+export const cvmBindingKey = (v?: string | null): string | null => (!isCvmBinding(v) ? null : v.slice((v.startsWith(CVM_PREFIX) ? CVM_PREFIX : LEGACY_ME_PREFIX).length));
 // 바인딩 토큰이면 CVM 라벨(예: "멤버십 번호"), 아니면 null
 export function cvmBindingLabel(v?: string | null): string | null {
   const k = cvmBindingKey(v);
@@ -1050,7 +1052,7 @@ export const CORNER_EXPOSURE_CONDITIONS: Record<CornerType, CornerExposure> = {
     notes: [
       '카테고리형(칩)·리스트형: 메뉴 항목을 반복 노출. 아이콘·라벨·링크는 코너 프리셋/메뉴 원장이 소유.',
       '프로필형·상태 안내형: 고객 상태(로그인·본인인증 케이스 등)에 따라 단일 카드 내용이 분기.',
-      '값(이름·등급 등)은 런타임 고객 정보(@cvm:key)로 채움.',
+      '값(이름·등급 등)은 런타임 개인 데이터(@me:key)로 채움.',
     ],
   },
   '콘텐츠 안내형': {

@@ -43,8 +43,8 @@ function benefitRows(): BenefitTypeRow[] {
   //  SB 프리셋 이미지는 아직 없어 미리보기는 껍데기(placeholder). 상세 라우트 없음(조회 목록 노출용).
   const extra: BenefitTypeRow[] = [
     // 배너형 코너 구분 = '배너형'(SB 29226: 코너 구분 옵션·CYB 상세 모두 배너형). 11-30 '–' 결정은 SB 기준으로 정정(2026-12-01).
-    { top: '배너형', typeId: 'CYB001', mid: '배너형', layout: '단수형', name: '배너형 · 단수형', repImg: null, presetCount: 0, source: '배너 캠페인 관리', presetKey: 'banner-single', updatedBy: '김마리나', updatedAt: '2026-11-25 09:00' },
-    { top: '배너형', typeId: 'CYB002', mid: '배너형', layout: '복수형', name: '배너형 · 복수형', repImg: null, presetCount: 0, source: '배너 캠페인 관리', presetKey: 'banner-multi', updatedBy: '김마리나', updatedAt: '2026-11-25 09:00' },
+    { top: '배너형', typeId: 'CYB001', mid: '배너형', layout: '단수형', name: '배너형 · 단수형', repImg: null, presetCount: 0, source: '[TBD] 어드민 > 배너 캠페인 관리', presetKey: 'banner-single', updatedBy: '김마리나', updatedAt: '2026-11-25 09:00' },
+    { top: '배너형', typeId: 'CYB002', mid: '배너형', layout: '복수형', name: '배너형 · 복수형', repImg: null, presetCount: 0, source: '[TBD] 어드민 > 배너 캠페인 관리', presetKey: 'banner-multi', updatedBy: '김마리나', updatedAt: '2026-11-25 09:00' },
     { top: '업무 진입형', typeId: 'CYW001', mid: '퀵메뉴형', layout: '가로 스크롤형', name: '퀵메뉴형 · 가로 스크롤형', repImg: null, presetCount: 0, source: '-', presetKey: 'tab-swipe', updatedBy: '김마리나', updatedAt: '2026-11-25 09:00' },
     // 홈형(메인 홈) 코너 유형 2종 — DSP_05 [홈]유형 추천카드(CN-DSP-0100, 2026-11-29 Figma). ① 타이틀 + 추천 카드(타이틀 있는 경우) ② 추천 카드(타이틀 없는 경우). 둘 다 추천 질의 1·2 포함. 상세 = SPECIAL_TYPES.
     { top: '메인형', typeId: 'CYM001', mid: '추천형', layout: '타이틀 + 추천 카드', name: '메인형 · 타이틀 + 추천 카드', repImg: null, presetCount: 0, source: '어드민 · CVM Next Best Action + 추천 질의어 풀', presetKey: 'home-title-card', updatedBy: '김마리나', updatedAt: '2026-11-29 09:00' },

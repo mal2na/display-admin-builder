@@ -621,7 +621,7 @@ function CvmView() {
           <GovRow who="문구" what={<>타겟별 대체 문구 중 <b>고객마다 택1</b> (문구 베리에이션).</>} />
           <GovRow who="레이아웃" what={<>등록된 노출 타입 중 <b>택1</b> (노출 타입 베리에이션 — 스크럼상 ‘부차적’).</>} />
           <GovRow who="배치 순서" what={<>비고정 코너를 <b>런타임 재정렬</b>(고정 코너 제외).</>} />
-          <GovRow who="값 바인딩" what={<>이름·등급·바코드 등 고객정보 표시(@cvm:key) — 수급 방식과 <b>별개</b>.</>} />
+          <GovRow who="값 바인딩" what={<>이름·등급·바코드 등 고객정보 표시(@me:key) — 수급 방식과 <b>별개</b>.</>} />
         </div>
       </CvmCard>
 
@@ -649,7 +649,7 @@ function CvmView() {
           <CvmSpotRow where="문구 베리에이션" what={<>타겟별 대체 문구(CVM 택1). 등록=아톰 ＋문구 / 요약=‘문구 한눈에 보기’.</>} ui="CVM 흐름(폴백 옆)" />
           <CvmSpotRow where="노출 타입 베리에이션" what={<>레이아웃 후보 2~3개(CVM 택1).</>} ui="CVM 흐름(폴백 옆)" />
           <CvmSpotRow where="배치 순서" what={<>비고정 코너 런타임 재정렬. 위치 고정(Lock)은 제외.</>} ui="템플릿 배치 · 순서 예시" />
-          <CvmSpotRow where="값 바인딩" what={<>이름·등급·바코드 = @cvm:key 고객정보(수급과 별개).</>} ui="아톰 바인딩" />
+          <CvmSpotRow where="값 바인딩" what={<>이름·등급·바코드 = @me:key 고객정보(수급과 별개).</>} ui="아톰 바인딩" />
         </div>
         <div className="mt-3.5 rounded-lg bg-[#f1f2ff]/60 px-4 py-3 text-[12.5px] leading-[1.8] text-slate-700">
           CVM 흐름 묶음(수급=CVM일 때만):{' '}
