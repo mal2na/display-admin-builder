@@ -5,7 +5,8 @@
 //  · auto : 위 + 자동 슬라이드(intervalSec 간격, loop면 끝에서 처음으로)
 //  1장이면 옵션과 무관하게 단일 노출. 실서비스에선 이 옵션대로 FO가 렌더한다.
 //  배너 카드는 blocks.tsx에서 렌더해 items로 넘긴다(순환 import 방지).
-//  인디케이터(현재/전체 · 재생/정지 · 이전/다음)는 배너 '안' 하단 좌측에 오버레이(복수형 · SB 29897-91572, 2026-11-30 사용자 요청).
+//  인디케이터(‹ 현재/전체 ❚❚ ›) = 코너 유형 미리보기(BannerShellPreview · SB 29527-69161)와 통일한 라이트 인라인 스타일.
+//   배너 '아래' 인라인 행으로(이미지 위 라이트 오버레이는 가독성 때문에 하단으로) — 재생/정지·이전/다음은 버튼 유지(2026-12-02 사용자 '빌더도 통일').
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Play, Pause, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { BannerOptions } from '@/lib/banner-options';
@@ -69,17 +70,16 @@ export function BannerCarousel({ items, options }: { items: ReactNode[]; options
           </div>
         ))}
       </div>
-      {/* 배너 안 하단 인디케이터 — 현재/전체 · 재생/정지 · 이전/다음(복수형) */}
-      <div className="pointer-events-auto absolute bottom-3 left-4 z-10 flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm backdrop-blur-sm">
-        <span className="tabular-nums tracking-tight">{active + 1}/{count}</span>
-        <button type="button" onClick={() => setPlaying((p) => !p)} aria-label={playing ? '정지' : '재생'} className="grid h-4 w-4 place-items-center rounded-full hover:bg-white/20">
-          {playing ? <Pause className="h-3 w-3 fill-white" /> : <Play className="h-3 w-3 fill-white" />}
-        </button>
-        <span className="h-3 w-px bg-white/30" />
-        <button type="button" onClick={prev} aria-label="이전 배너" disabled={active === 0} className="grid h-4 w-4 place-items-center rounded-full hover:bg-white/20 disabled:opacity-40">
+      {/* 배너 아래 인디케이터 — 라이트 인라인(‹ 현재/전체 ❚❚ ›), 코너 유형 미리보기와 통일. 재생/정지·이전/다음은 버튼 유지. */}
+      <div className="mt-2 flex items-center gap-1 text-[11px] font-semibold text-[#697582]">
+        <button type="button" onClick={prev} aria-label="이전 배너" disabled={active === 0} className="grid h-4 w-4 place-items-center rounded-full hover:bg-black/5 disabled:opacity-40">
           <ChevronLeft className="h-3.5 w-3.5" />
         </button>
-        <button type="button" onClick={next} aria-label="다음 배너" disabled={active === count - 1} className="grid h-4 w-4 place-items-center rounded-full hover:bg-white/20 disabled:opacity-40">
+        <span className="tabular-nums tracking-tight">{active + 1}/{count}</span>
+        <button type="button" onClick={() => setPlaying((p) => !p)} aria-label={playing ? '정지' : '재생'} className="grid h-4 w-4 place-items-center rounded-full hover:bg-black/5">
+          {playing ? <Pause className="h-2.5 w-2.5 fill-current" /> : <Play className="h-2.5 w-2.5 fill-current" />}
+        </button>
+        <button type="button" onClick={next} aria-label="다음 배너" disabled={active === count - 1} className="grid h-4 w-4 place-items-center rounded-full hover:bg-black/5 disabled:opacity-40">
           <ChevronRight className="h-3.5 w-3.5" />
         </button>
       </div>
