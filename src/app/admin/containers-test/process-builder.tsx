@@ -328,11 +328,13 @@ function PersonalDataBand({ value }: { value: string }) {
 //  블록 사이 간격 없이 붙여 하나의 표로(상단 테두리는 그룹 래퍼 border-t, 행 구분은 각 행 border-b). table 미지정은 기존 스타일(칩 섹션 등 — 제목 + border-t + 하단 간격).
 function FormBlock({ title, desc, locked, table, children }: { title: string; desc?: string; locked?: boolean; table?: boolean; children: React.ReactNode }) {
   if (table) {
-    // SB(30510-277116·30294-78183) — 서브헤더는 흰 배경·보더 없는 볼드 텍스트. 회색 배경은 좌측 라벨 셀(FormRow)만. (2026-12-01 사용자: 백그라운드·보더 색 없음)
+    // SB(30510-277116·30294-78183) + 2026-12-02 사용자 간격 확정:
+    //  서브헤더 = 보더 없는 볼드(흰 배경) · 그 아래 데이터행 묶음은 상단+하단 보더 있는 '표'.
+    //  간격: 서브헤더 → 표 = 8pt(pb-2) / 표 → 다음 서브헤더 = 16pt(다음 블록 pt-4). 표는 border-t(상단)+각 행 border-b(하단).
     return (
       <div>
-        <div className="flex items-center gap-1.5 bg-white px-4 pb-1.5 pt-3.5 text-[14px] font-bold text-[var(--ink)]"><span>{title}{desc && <span className="ml-1 text-[12px] font-normal text-[var(--ink4)]">· {desc}</span>}</span>{locked && <LockChip />}</div>
-        <Locked on={locked}>{children}</Locked>
+        <div className="flex items-center gap-1.5 bg-white px-4 pb-2 pt-4 text-[14px] font-bold text-[var(--ink)]"><span>{title}{desc && <span className="ml-1 text-[12px] font-normal text-[var(--ink4)]">· {desc}</span>}</span>{locked && <LockChip />}</div>
+        <div className="border-t border-[#dce0e5]"><Locked on={locked}>{children}</Locked></div>
       </div>
     );
   }
@@ -1267,7 +1269,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           )}
           {/* ── 코너 카드 — SB(BO-AIM-DSP-PG557) 폼블록: 배너 설정 · 코너 타이틀 · 버튼 설정 · 카테고리. 2026-11-12 사용자 요청(작업자 SB 정렬). 카드 1장 유형(상태 안내형)은 타이틀 없이 '카드 가져오기'만(2026-11-12 사용자 요청). ── */}
           {(hasCornerTitle || hasButtonText || availOptions.length > 0) && fillTab === '코너' && !cardOnly && (
-            <div className="mb-1 border-t border-[#dce0e5]">
+            <div className="mb-1">
               {/* 상단 이미지 → 추천 맥락 헤더 → 코너 타이틀 순(CN-DSP-0001 정의: 이미지가 맨 위, 2026-11-25 사용자 요청). */}
               {/* 배너 설정 — 배너 옵션이 있는 유형만 */}
               {availOptions.includes('배너') && (
@@ -1431,7 +1433,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {/* ── 바코드형 = 상단 이미지 + 라벨·갱신 주기 정책. 번호는 회원별 런타임 발급(미리보기엔 sample). ── */}
           {isBarcode && (<>
             {personalDataValue && <PersonalDataBand value={personalDataValue} />}
-            <div className="border-t border-[#dce0e5]">
+            <div>
             {/* 상단 이미지 — 바코드형도 상단 이미지(배너) 세팅 영역 제공(2026-11-30 사용자 요청). 미리보기에 직접 반영(옵션 싱크는 바코드 제외라 onPreviewPatch로). */}
             <FormBlock table title="상단 이미지">
               <FormRow label="사용 여부" req>
@@ -1910,7 +1912,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               <UserCog className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>홈 최상단은 비울 수 없어 <b>폴백이 필수</b>예요. 로그인 고객은 추천 엔진(CVM)이 채우고, <b>비로그인·최초 진입·추천 공백</b>이면 아래 코너 콘텐츠 설정 카드를 노출합니다(빌더 미리보기도 이 카드).</span>
             </div>
-            <div className="border-t border-[#dce0e5]">
+            <div>
               {/* 상단 타이틀(§8-2) — 선택. 미입력 시 타이틀 없는 카드로 노출. */}
               <FormBlock table title="상단 타이틀">
                 <FormRow label="상단 타이틀" en="Title">
