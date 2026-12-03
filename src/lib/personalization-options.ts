@@ -21,9 +21,9 @@ export const PERSO_OPTIONS_BY_MID: Record<string, PersoCategory[]> = {
     { category: '가입·보유 정보 기반', items: ['참여 자격'] },
     { category: '고객 프로필 기반', items: ['고객 특성'] },
   ],
+  // 미션형 = 시트 5 대분류(구매 이력 없음 — 2026-12-03 시트 재확인). 이용 패턴·이용 이력·관심사·가입/보유·프로필.
   미션형: [
     { category: '이용 패턴 기반', items: ['서비스 이용 빈도', '기능 이용 패턴'] },
-    { category: '구매 이력 기반', items: ['미션 연계 구매'] },
     { category: '이용 이력 기반', items: ['과거 미션 수행', '서비스 이용'] },
     { category: '관심사 기반', items: ['미션 관심 분야'] },
     { category: '가입·보유 정보 기반', items: ['서비스 가입 상태'] },

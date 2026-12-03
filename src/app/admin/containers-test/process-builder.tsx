@@ -2169,8 +2169,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             <FormBlock title={`개인화 기준 · ${persoCats.length}`}>
               <div className="px-0.5 py-1">
                 <p className="mb-2 text-[11px] leading-relaxed text-[var(--ink4)]">이 코너 유형에 맞는 <b className="text-[#6D28D9]">개인화 기준(대분류)</b>을 <b>복수 선택</b>하세요. 운영자 제안값이며 CVM 협의로 조정됩니다.</p>
-                {/* 선택형 칩(래핑) — 세부 항목(items)은 툴팁. 선택한 원장(recLedger)이 못 주는 기준은 비활성(모순 조합 방지, 2026-12-01). */}
-                <div className="flex flex-wrap gap-1.5">
+                {/* 선택형 리스트 — 대분류 + 세부 항목(items)을 모두 펼쳐 표기(툴팁 아님, 2026-12-03 사용자 요청). 선택한 원장(recLedger)이 못 주는 기준은 비활성(모순 조합 방지, 2026-12-01). */}
+                <div className="flex flex-col gap-1.5">
                   {persoOpts.map(({ category, items }) => {
                     const owners = ledgersForCategory(category);
                     // 원장 선택 UI가 없는 퀵메뉴는 게이팅 미적용(잠글 원장 토글이 없으므로 전부 선택 가능).
@@ -2180,20 +2180,30 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                     return (
                       <button key={category} type="button" disabled={!allowed}
                         onClick={() => allowed && togglePersoCat(category)}
-                        title={allowed ? items.join(' · ') : `${ownerNames} 원장에서 제공 — 위에서 원장을 바꾸면 선택할 수 있어요`}
-                        className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold transition',
-                          !allowed ? 'cursor-not-allowed border-dashed border-[var(--line2)] bg-[var(--th)] text-[var(--ink5)] opacity-70'
+                        title={allowed ? undefined : `${ownerNames} 원장에서 제공 — 위에서 원장을 바꾸면 선택할 수 있어요`}
+                        className={cn('flex w-full items-start gap-2 rounded-[8px] border px-2.5 py-2 text-left transition',
+                          !allowed ? 'cursor-not-allowed border-dashed border-[var(--line2)] bg-[var(--th)] opacity-70'
+                          : on ? 'border-[#6D28D9] bg-[#f5f1fd]'
+                          : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]')}>
+                        <span className={cn('mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-[4px] border',
+                          !allowed ? 'border-[var(--line2)] bg-white text-[var(--ink5)]'
                           : on ? 'border-[#6D28D9] bg-[#6D28D9] text-white'
-                          : 'border-[var(--line2)] bg-white text-[var(--ink2)] hover:border-[#c9b8ec] hover:text-[#6D28D9]')}>
-                        {!allowed ? <Lock className="h-3 w-3 shrink-0 opacity-60" /> : on ? <Check className="h-3 w-3 shrink-0" /> : <Plus className="h-3 w-3 shrink-0 opacity-50" />}
-                        {category}
-                        {!allowed && <span className="text-[10px] font-medium opacity-70">· {ownerNames}</span>}
+                          : 'border-[var(--line3)] bg-white text-transparent')}>
+                          {!allowed ? <Lock className="h-2.5 w-2.5 opacity-60" /> : on ? <Check className="h-3 w-3" /> : <Plus className="h-2.5 w-2.5 text-[var(--ink5)]" />}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className={cn('flex items-center gap-1.5 text-[12px] font-semibold', !allowed ? 'text-[var(--ink5)]' : on ? 'text-[#6D28D9]' : 'text-[var(--ink2)]')}>
+                            {category}
+                            {!allowed && <span className="text-[10px] font-medium opacity-70">· {ownerNames}</span>}
+                          </span>
+                          <span className="mt-0.5 block text-[11px] leading-relaxed text-[var(--ink4)]">{items.join(', ')}</span>
+                        </span>
                       </button>
                     );
                   })}
                 </div>
                 {persoCats.length > 0 && (
-                  <p className="mt-2 text-[11px] leading-relaxed text-[var(--ink4)]">선택한 기준의 세부 항목은 <b className="text-[#6D28D9]">{LEDGER_LABEL[recLedger] ?? recLedger}</b>에 <b className="text-[#6D28D9]">제안값</b>으로 전달됩니다. 칩에 마우스를 올리면 세부 항목이 보입니다.</p>
+                  <p className="mt-2 text-[11px] leading-relaxed text-[var(--ink4)]">선택한 기준의 세부 항목은 <b className="text-[#6D28D9]">{LEDGER_LABEL[recLedger] ?? recLedger}</b>에 <b className="text-[#6D28D9]">제안값</b>으로 전달됩니다.</p>
                 )}
               </div>
             </FormBlock>
