@@ -16,7 +16,7 @@ export const PRESET_SHAPE_GROUPS: PresetShapeGroup[] = [
     key: 'event-list',
     label: '혜택형 > 이벤트형 > 리스트형',
     note: '이벤트형 · 리스트형 (5개)',
-    source: '어드민 > 프로모션 관리',
+    source: '[TBD] 어드민 > 프로모션 관리(이벤트 유형)',
     presetIds: ['CN-DSP-0040', 'CN-DSP-0041', 'CN-DSP-0042', 'CN-DSP-0045', 'CN-DSP-0062'],
   },
   {
@@ -44,14 +44,14 @@ export const PRESET_SHAPE_GROUPS: PresetShapeGroup[] = [
     key: 'program-list',
     label: '혜택형 > 혜택프로그램형 > 리스트형',
     note: '혜택프로그램형 · 리스트형 (14개)',
-    source: '[TBD] 어드민 > 내부 프로그램 (T 멤버십, T day, VIP PICK, 글로벌여행, 클럽 멤버십, T 장기고객, 열린 멤버십, 기프티콘)',
+    source: '[TBD] 어드민 > 혜택 프로그램 (T 멤버십, T day, VIP PICK, 글로벌여행, 클럽 멤버십, T 장기고객, 열린 멤버십, 기프티콘)',
     presetIds: ['CN-DSP-0007', 'CN-DSP-0024', 'CN-DSP-0025', 'CN-DSP-0044', 'CN-DSP-0046', 'CN-DSP-0047', 'CN-DSP-0048', 'CN-DSP-0049', 'CN-DSP-0050', 'CN-DSP-0051', 'CN-DSP-0052', 'CN-DSP-0054', 'CN-DSP-0055', 'CN-DSP-0060'],
   },
   {
     key: 'program-carousel',
     label: '혜택형 > 혜택프로그램형 > 캐러셀형',
     note: '혜택프로그램형 · 캐러셀형 (2개)',
-    source: '[TBD] 어드민 > 내부 프로그램 (T 멤버십, T day, VIP PICK, 글로벌여행, 클럽 멤버십, T 장기고객, 열린 멤버십, 기프티콘)',
+    source: '[TBD] 어드민 > 혜택 프로그램 (T 멤버십, T day, VIP PICK, 글로벌여행, 클럽 멤버십, T 장기고객, 열린 멤버십, 기프티콘)',
     presetIds: ['CN-DSP-0035', 'CN-DSP-0036'],
   },
   {
