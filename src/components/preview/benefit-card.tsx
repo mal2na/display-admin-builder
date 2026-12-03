@@ -126,7 +126,11 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
   const showContext = !!corner.contextHeader;
   // 코너 랜딩 링크(서브 CTA) — 사용 여부 Y면 값이 비어도 '{Label}' 플레이스홀더로 노출(SB PG558 제휴사형 8-5, 2026-11-30 사용자 요청). N이면 subTitle=null로 숨김.
   const showSubCta = corner.subTitle != null && corner.subTitle !== '';
-  const showChips = (corner.components ?? []).some((c) => c.componentType === '선택형');
+  // 카테고리 탭(칩 밴드)은 기본 N — 운영자가 실제 카테고리를 불러왔을 때만 노출(2026-12-03 사용자 요청: 카테고리 탭 애초에 N으로). 시드의 플레이스홀더 선택형({Label}·카테고리 등)만으론 띄우지 않는다.
+  const showChips = (() => {
+    const chip = (corner.components ?? []).find((c) => c.componentType === '선택형');
+    return (chip?.atoms ?? []).map((a) => clean(a.content) || clean(a.name)).filter(Boolean).length > 0;
+  })();
   const showInfo = !!corner.information;
   const showBtn = !!corner.moreButtonUse;
   const ctxText = corner.contextHeaderText ?? '';

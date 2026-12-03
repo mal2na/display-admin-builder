@@ -834,11 +834,7 @@ export function CornerBlock({ corner }: { corner: PreviewCorner }) {
           {chipTabEl}
           {body}
           {barcodeEl}
-          {(corner.cvmFillCount ?? 0) > 0 && (
-            <div className="flex items-center justify-center gap-1 rounded-md border border-dashed border-violet-300 bg-violet-50/50 px-2 py-1.5 text-[10px] font-medium text-violet-600" title="이 아래 자리는 CVM이 고객마다 추천으로 채웁니다(가안).">
-              <Sparkles className="h-3 w-3" /> CVM 추천 {corner.cvmFillMin && corner.cvmFillMin !== corner.cvmFillCount ? `${corner.cvmFillMin}~${corner.cvmFillCount}` : corner.cvmFillCount}칸 <span className="text-violet-400">· 고객마다 채움</span>
-            </div>
-          )}
+          {/* 'CVM 추천 n~m칸 · 고객마다 채움' 점선 보충 박스 제거 — 2026-12-03 사용자 요청(미리보기에 과거 이력성 CVM 텍스트, 아예 삭제). */}
           {infoEl}
           {corner.moreButtonUse && (
             <div className="pt-1 text-center">
@@ -889,11 +885,7 @@ export function CornerBlock({ corner }: { corner: PreviewCorner }) {
       {chipTabEl}
       {body}
       {barcodeEl}
-      {(corner.cvmFillCount ?? 0) > 0 && (
-        <div className="flex items-center justify-center gap-1 rounded-md border border-dashed border-violet-300 bg-violet-50/50 px-2 py-1.5 text-[10px] font-medium text-violet-600" title="이 아래 자리는 CVM이 고객마다 추천으로 채웁니다(가안).">
-          <Sparkles className="h-3 w-3" /> CVM 추천 {corner.cvmFillMin && corner.cvmFillMin !== corner.cvmFillCount ? `${corner.cvmFillMin}~${corner.cvmFillCount}` : corner.cvmFillCount}칸 <span className="text-violet-400">· 고객마다 채움</span>
-        </div>
-      )}
+      {/* 'CVM 추천 n~m칸 · 고객마다 채움' 점선 보충 박스 제거 — 2026-12-03 사용자 요청(미리보기에 과거 이력성 CVM 텍스트, 아예 삭제). */}
       {infoEl}
       {corner.moreButtonUse && !isBanner && (
         <div className="pt-1 text-center">

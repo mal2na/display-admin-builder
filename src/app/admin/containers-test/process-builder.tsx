@@ -338,23 +338,17 @@ function FormBlock({ title, desc, locked, table, children }: { title: string; de
   );
 }
 // 타이틀(서브) — 불릿(•) + 16/700 + desc(12/400 #b3b9c0). 표 단위 섹션 타이틀(컴포넌트·상단 이미지·코너 타이틀 등). 2026-12-03 사용자: 전부 불릿.
-function SubTitle({ children, desc, locked }: { children: React.ReactNode; desc?: React.ReactNode; locked?: boolean }) {
+function SubTitle({ children, desc, locked, tip }: { children: React.ReactNode; desc?: React.ReactNode; locked?: boolean; tip?: string }) {
   return (
     <div className="flex items-center gap-1.5 pb-4 text-[16px] font-bold leading-[24px] tracking-[-0.2px] text-[var(--ink)]">
       <span aria-hidden className="shrink-0">•</span>
       <span>{children}{desc != null && desc !== '' && <span className="ml-1.5 text-[12px] font-normal leading-[18px] tracking-[-0.2px] text-[#b3b9c0]">{desc}</span>}</span>
+      {tip && <Tip text={tip} />}
       {locked && <LockChip />}
     </div>
   );
 }
-// 대타이틀(그룹) — 불릿 없음, 타이틀(16)보다 큰 18/700. 섹션 묶음 헤더(운영자 고정 항목·개인화 기준). 2026-12-03 사용자: 대타이틀 ↔ 타이틀 2단 구분.
-function GroupTitle({ children, desc }: { children: React.ReactNode; desc?: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-1.5 pb-3 pt-8 text-[18px] font-bold leading-[26px] tracking-[-0.4px] text-[var(--ink)] first:pt-0">
-      <span>{children}{desc != null && desc !== '' && <span className="ml-1.5 text-[12px] font-normal leading-[18px] tracking-[-0.2px] text-[#b3b9c0]">{desc}</span>}</span>
-    </div>
-  );
-}
+// 대타이틀(GroupTitle) 제거 — 2026-12-03 사용자 요청으로 2단 위계를 접고 컴포넌트(요소)·개인화 기준 모두 불릿 SubTitle(16px)로 통일. 그룹 구분은 바깥 박스로.
 // 라벨-좌(회색 셀) / 컨트롤-우(흰 셀) 테이블 행 — FieldRow와 동일(라벨 bg-th·14/500·ink2·px-4 py-3, 값 px-4 py-2.5, border-b #dce0e5).
 function FormRow({ label, en, req, children }: { label: string; en?: string; req?: boolean; children: React.ReactNode }) {
   void en; // 영문 필드 코드(ImageSrc·CornerTitle·ButtonText 등) 표시는 제거(2026-11-26 사용자 요청). prop은 호출부 호환 위해 유지.
@@ -528,7 +522,7 @@ function IconPickerModal({ current, onClose, onPick }: { current?: string | null
 
 // '채우기 → 불러오기' 모달(2단) — 좌: 분류, 우: 그 분류의 항목 멀티선택(2026-11-09 사용자 요청: 3번 카테고리 모달처럼 좌우 2단으로).
 //  ※ 3번(ChipLoadModal)과의 차이 = 여기서는 '항목만' 담는다(카테고리 탭/칩을 만들지 않음). 좌측 분류는 탐색용 필터일 뿐이고, 담기면 평면 리스트(onAdd(ps))로만 들어간다.
-function ProductLoadModal({ catalog, cornerType, onClose, onAdd }: { catalog: ProductOption[]; cornerType: string; onClose: () => void; onAdd: (ps: ProductOption[]) => void }) {
+function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single }: { catalog: ProductOption[]; cornerType: string; onClose: () => void; onAdd: (ps: ProductOption[]) => void; single?: boolean }) {
   const [q, setQ] = React.useState('');
   // 좌측 분류 = '전체' + 카탈로그 실제 카테고리. 전체는 전 항목(검색 가능), 나머지는 해당 분류만.
   const realCats = React.useMemo(() => { const s: string[] = []; for (const o of catalog) { const c = o.category ?? '기타'; if (!s.includes(c)) s.push(c); } return s; }, [catalog]);
@@ -537,7 +531,11 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd }: { catalog: Pr
   const [checked, setChecked] = React.useState<Set<string>>(new Set());
   const query = q.trim().toLowerCase();
   const list = catalog.filter((o) => (active === '전체' || (o.category ?? '기타') === active) && (!query || `${o.brand} ${o.title}`.toLowerCase().includes(query)));
-  const toggle = (k: string) => setChecked((prev) => { const n = new Set(prev); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  // 단수형(배너 단수형 등)은 라디오 — 한 번에 하나만 선택(이전 선택을 교체). 다중형은 체크박스 누적(2026-12-03 사용자 요청: 배너 단수형 모달 라디오).
+  const toggle = (k: string) => setChecked((prev) => {
+    if (single) return prev.has(k) ? new Set() : new Set([k]);
+    const n = new Set(prev); if (n.has(k)) n.delete(k); else n.add(k); return n;
+  });
   // 분류별 선택 개수(좌측 배지) — '항목만' 담는 것을 드러내되, 어느 분류에서 몇 개 골랐는지 보이게.
   const countIn = (c: string) => catalog.filter((o) => (o.category ?? '기타') === c && checked.has(o.key)).length;
   const submit = () => onAdd(catalog.filter((o) => checked.has(o.key)));
@@ -580,7 +578,9 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd }: { catalog: Pr
                 const on = checked.has(p.key);
                 return (
                   <button key={p.key} type="button" onClick={() => toggle(p.key)} className={cn('flex w-full items-center gap-3 rounded-[8px] px-2 py-2 text-left', on ? 'bg-[var(--ac2)]' : 'hover:bg-[var(--th)]')}>
-                    <span className={cn('grid h-4 w-4 shrink-0 place-items-center rounded-[4px] border', on ? 'border-[var(--ac)] bg-[var(--ac)] text-white' : 'border-[var(--line3)]')}>{on && <Check className="h-3 w-3" />}</span>
+                    {single
+                      ? <span className={cn('grid h-4 w-4 shrink-0 place-items-center rounded-full border', on ? 'border-[var(--ac)]' : 'border-[var(--line3)]')}>{on && <span className="h-2 w-2 rounded-full bg-[var(--ac)]" />}</span>
+                      : <span className={cn('grid h-4 w-4 shrink-0 place-items-center rounded-[4px] border', on ? 'border-[var(--ac)] bg-[var(--ac)] text-white' : 'border-[var(--line3)]')}>{on && <Check className="h-3 w-3" />}</span>}
                     <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[8px] bg-[var(--ac2)] text-[var(--ac)]">
                       <ItemIcon src={p.imageUrl} brand={p.brand || p.title} iconClass="h-5 w-5" imgClass="h-full w-full object-cover" />
                     </span>
@@ -602,7 +602,7 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd }: { catalog: Pr
         </div>
         <div className="border-t border-[var(--line2)] p-3">
           <button type="button" disabled={checked.size === 0} onClick={submit}
-            className="h-[44px] w-full rounded-[10px] bg-[var(--ac)] text-[14px] font-bold text-white hover:bg-[var(--ac-h)] disabled:opacity-50">{kindWord === '배너' ? '배너 가져오기' : (kindWord === '상태 카드' || kindWord === '프로필 카드') ? `${kindWord} 가져오기` : (kindWord === '메뉴' || kindWord === '영화' ? `${kindWord} 추가` : '이 항목 담기')}{checked.size > 0 ? ` (${checked.size})` : ''}</button>
+            className="h-[44px] w-full rounded-[10px] bg-[var(--ac)] text-[14px] font-bold text-white hover:bg-[var(--ac-h)] disabled:opacity-50">{kindWord === '배너' ? '배너 가져오기' : (kindWord === '상태 카드' || kindWord === '프로필 카드') ? `${kindWord} 가져오기` : (kindWord === '메뉴' || kindWord === '영화' ? `${kindWord} 추가` : '이 항목 담기')}{!single && checked.size > 0 ? ` (${checked.size})` : ''}</button>
         </div>
       </div>
     </div>
@@ -718,6 +718,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     if (isQuickMenu) return '운영자 고정 + 추천';  // 퀵메뉴(카테고리 탭)는 6+6 — 구좌 전체 추천 불가
     if (isHome) return '운영자 고정 + 추천';  // 메인형·추천형 = 운영자 편성 + 추천(2026-12-03 사용자: 구좌 전체 추천 아님)
     if (recLockToMix) return '운영자 고정 + 추천';  // 출석체크·룰렛 = 운영자 편성 + 추천 잠금(2026-12-03)
+    // 배너형 = 운영자 편성 / 운영자 편성+추천만(구좌 전체 추천 없음). 단수·복수 모두 두 방식 허용. 2026-12-03 사용자. (isBanner는 아래서 정의되므로 cornerType 직접 비교 — TDZ 회피)
+    if (corner.cornerType === '배너형') return (corner.recSource && corner.recSource !== '운영자 편성') ? '운영자 고정 + 추천' : '운영자 직접';
     const rec = corner.recSource ?? '';
     if (recChoice) {  // 리스트형은 구좌 전체 추천까지, 캐러셀형은 전부 추천 제외
       if (rec === 'CVM 콘텐츠 연동') return recChoiceFull ? '전부 추천' : '운영자 고정 + 추천';
@@ -819,9 +821,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   })();
   // 개인화 기준(대분류) — 코너 중분류에 맞는 시트 분류(SKT NC_정보 분류, 2026-11-26). 대분류만 복수 선택.
   const persoOpts = persoOptionsFor(benefitMidKey);
-  // 기본 제안값 — 코너 유형이 바뀌면 그 유형의 기준 중 앞 2개를 미리 선택('운영자 제안값'). 원장 구분 제거(2026-12-03 사용자 요청: CVM/C360/데이터실 분리 삭제).
+  // 개인화 기준은 자동 체크하지 않는다 — 운영자가 직접 선택(2026-12-03 사용자 요청: 자동체크되게 나오지 마). 코너 유형이 바뀌면 이전 선택만 비운다.
   React.useEffect(() => {
-    setPersoCats(persoOptionsFor(benefitMidKey).map((o) => o.category).slice(0, 2));
+    setPersoCats([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [benefitMidKey]);
   // 상태 안내형(업무 진입형)은 '상태 카드' 전용 카탈로그에서 가져온다 — 메뉴 카탈로그와 구분(2026-11-05 사용자 요청).
@@ -950,7 +952,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // [룰] 추천 맥락 헤더 디폴트(2026-12-03 사용자 확정) — '운영자 편성 + 추천'이면 '무조건 디폴트 Y', '운영자 편성'이면 '무조건 N'(헤더 미노출).
   //  '구좌 전체 추천'은 이미지·문구·랜딩까지 전부 추천이 채우는 '빈 구좌'라 추천 맥락 헤더를 두지 않는다(2026-12-03 사용자: 지금처럼 빈 구좌 유지).
   //  수급 모드를 바꾸면 이 디폴트로 되돌린다(운영자가 그 안에서 Y/N 재조정은 가능).
-  const ctxHeaderShown = fillMode === '운영자 고정 + 추천' && !isQuickMenu;
+  const ctxHeaderShown = fillMode === '운영자 고정 + 추천' && !isQuickMenu && corner.cornerType !== '배너형';  // 배너형은 추천 맥락 헤더 없음(2026-12-03 사용자 요청). isBanner는 아래 정의라 cornerType 직접 비교.
   React.useEffect(() => {
     setCtxHeaderOn(ctxHeaderShown);
     onPreviewPatch({ contextHeader: ctxHeaderShown, contextHeaderText: ctxHeaderShown ? (ctxHeaderText || null) : null });
@@ -980,7 +982,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 콘텐츠 안내형 = 아이프레임 연결 가능성이 커 링크 수정 자체가 불가(읽기 전용, 수정 버튼 없음). 2026-11-10 사용자 요청.
   const isContentGuide = corner.cornerType === '콘텐츠 안내형';
   // 배너 단일형 = 배너 1장 → 순서 변경 없음(드래그 핸들 제거). 스와이프형만 여러 장 재정렬(2026-11-05 사용자 요청).
-  const bannerSingle = isBanner && !/스와이프|swipe/i.test(detailStr);
+  const bannerSingle = isBanner && !/스와이프|swipe|복수/i.test(detailStr);
   // '직접 추가'(운영자가 라벨·아이콘·링크를 직접 입력)는 업무 진입형 칩형(퀵메뉴)에만. 나머지는 전부 불러오기(로드)만(2026-11-05 사용자 확정).
   const isChip = corner.cornerType === '업무 진입형' && /칩|카테고리/.test(detailStr);
   // 상태 안내형 = '상태 카드'를 뭉텅이로 가져오기 전용(값·보조문구는 런타임 고객 데이터 @me, 2026-11-05 사용자 요청).
@@ -1317,8 +1319,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   )}
                 </FormBlock>
               )}
-              {/* 추천 맥락 헤더 — '운영자 편성 + 추천'에서만 Y/N 노출, 디폴트 Y([룰] 2026-12-03). 운영자 편성·퀵메뉴·구좌 전체 추천(빈 구좌)에는 없음. */}
-              {fillMode === '운영자 고정 + 추천' && !isQuickMenu && (
+              {/* 추천 맥락 헤더 — '운영자 편성 + 추천'에서만 Y/N 노출, 디폴트 Y([룰] 2026-12-03). 운영자 편성·퀵메뉴·구좌 전체 추천(빈 구좌)·배너형에는 없음(배너형 2026-12-03 사용자 요청). */}
+              {fillMode === '운영자 고정 + 추천' && !isQuickMenu && !isBanner && (
                 <FormBlock table title="추천 맥락 헤더" desc="개인화 추천 근거 밴드 · API 활동 기록일">
                   <FormRow label="사용 여부" req>
                     <RadioRow options={['Y', 'N'] as const} value={ctxHeaderOn ? 'Y' : 'N'} onChange={(v) => { const on = v === 'Y'; setCtxHeaderOn(on); onPreviewPatch({ contextHeader: on, contextHeaderText: ctxHeaderText || null }); }} />
@@ -1609,13 +1611,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               {chips.length === 0 && <p className="mt-1.5 text-[11px] text-[var(--ink4)]">먼저 카테고리를 불러온 뒤, 칩마다 아래에서 컴포넌트를 등록하세요.</p>}
             </div>
           )}
-          {/* 배너형 = 배너 캠페인 관리에서 '불러오기'로만 채움 — 노란 경고 안내(SB 사용자 목업 2026-11-12). */}
-          {isBanner && (
-            <div className="mb-3 flex items-start gap-2 rounded-[8px] bg-[#fff8ef] px-3.5 py-3 text-[12px] leading-relaxed text-[#8a6d3b]">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#e5a53a]" />
-              <span>배너 소재는 <b>&lsquo;배너 캠페인 관리&rsquo;</b>에서 등록하고, 이 화면에서는 <b>&lsquo;배너 불러오기&rsquo;</b>로 선택해 구성합니다.</span>
-            </div>
-          )}
+          {/* 배너 안내문구(노란 경고 박스) 제거 → 아래 '컴포넌트(요소)' 타이틀의 ⓘ 툴팁으로 이동(2026-12-03 사용자 요청). */}
           {/* ── 아이템 — 실제 노출 항목 리스트. SB(상품 전시 수정) 표 규격: 회색 헤더 + 단일 보더 컨테이너 + 행 구분선(행은 인라인 편집 유지). ── */}
           {chipMode && (
             <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[12px]">
@@ -1624,7 +1620,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             </div>
           )}
           {/* 컴포넌트 라벨 + 양 옆 없는 테이블(border-y). 비배너형은 컬럼 헤더(순서·이미지·컴포넌트 타이틀·이동 링크·불러오기·삭제). 2026-11-11 사용자 요청. */}
-          <SubTitle desc={isBanner ? undefined : `${itemWord} ${items.length}개`}>{isBanner ? '컴포넌트(요소)' : '컴포넌트'}</SubTitle>
+          <SubTitle desc={isBanner ? undefined : `${itemWord} ${items.length}개`} tip={isBanner ? ("배너 소재는 ‘배너 캠페인 관리’에서 등록하고, 이 화면에서는 ‘배너 불러오기’로 선택해 구성합니다." + (bannerSingle ? " 단수형은 배너 1개만 담을 수 있어요." : "")) : undefined}>{isBanner ? '컴포넌트(요소)' : '컴포넌트'}</SubTitle>
           <div className={cn('border-y border-[var(--line2)]', isProduct && 'overflow-x-auto')}>
           {!isBanner && !isChip && !isProduct && items.length > 0 && (
             <div className="grid grid-cols-[26px_42px_minmax(0,1.5fr)_minmax(0,1fr)_28px_22px] items-center gap-1.5 border-b border-[var(--line2)] bg-[var(--th)] px-2.5 py-2.5 text-[13px] font-medium text-[var(--ink2)] whitespace-nowrap">
@@ -1652,7 +1648,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           <DndContext sensors={itemSensors} collisionDetection={closestCorners} onDragEnd={onItemDragEnd}>
           <SortableContext items={items.map((o) => o.id)} strategy={verticalListSortingStrategy}>
           <div>
-            {items.length === 0 && <p className="px-3 py-5 text-center text-[12px] text-[var(--ink4)]">아직 {itemWord}가 없어요 · &lsquo;{itemWord} 추가&rsquo;로 {canLoad ? (loadOnly ? '등록된 ' + itemWord + '에서 담으세요' : '카탈로그에서 끌어오세요') : '추가하세요'}</p>}
+            {items.length === 0 && <p className="px-3 py-5 text-center text-[12px] text-[var(--ink4)]">아직 {itemWord}가 없어요 · {isBanner ? <>&lsquo;배너 불러오기&rsquo;로 등록된 배너에서 담으세요{bannerSingle && <><br /><span className="text-[11px]">단수형은 배너 1개만 담을 수 있어요.</span></>}</> : <>&lsquo;{itemWord} 추가&rsquo;로 {canLoad ? (loadOnly ? '등록된 ' + itemWord + '에서 담으세요' : '카탈로그에서 끌어오세요') : '추가하세요'}</>}</p>}
             {items.map((o, idx) => (
               <SortableFillRow key={o.id} id={o.id}>{(h) => {
               // 배너형 — 2열 테이블 행: [배너 이미지=진짜 배너 합성 미리보기(클릭→불러오기) | 타이틀·링크(읽기전용)] + 배너 조회/삭제. 문구는 불필요, 타이틀만(2026-11-12 사용자 확정).
@@ -1803,7 +1799,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           </div>
           {/* 불러오기 모달 — 유형별 카탈로그에서 멀티 셀렉으로 담기 */}
           {loadForId && (
-            <ProductLoadModal catalog={catalog} cornerType={isStatus ? '상태 안내형' : corner.cornerType} onClose={() => setLoadForId(null)}
+            <ProductLoadModal catalog={catalog} cornerType={isStatus ? '상태 안내형' : corner.cornerType} single={isBanner && bannerSingle} onClose={() => setLoadForId(null)}
               onAdd={(ps) => { addFromCatalog(ps); if (isBanner) loadCardsToPreview(ps); onToast(`${ps.length}개 담음`); }} />
           )}
           {/* 아이콘 선택 모달 — 행 아이콘 영역 클릭 시(2026-11-05 사용자 요청) */}
@@ -2065,7 +2061,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               const on = fillMode === mode;
               // 퀵메뉴(업무진입형 카테고리 탭)는 '구좌 전체 추천'(자리째 위임) 불가(2026-11-26 사용자 요청).
               // 미션(출석·룰렛)·바코드 = 운영자 편성 + 운영자 편성+추천 둘 다 허용, '구좌 전체 추천'만 차단(껍데기는 운영자가 세팅 → 자리째 위임 불가). 2026-12-03 회의.
-              const blocked = (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (recLockToMix && mode !== '운영자 고정 + 추천') || (recChoice && !recChoiceFull && mode === '전부 추천') || (isBanner && mode === '운영자 고정 + 추천');
+              // 배너형 = '운영자 편성' + '운영자 편성 + 추천'만 허용, '구좌 전체 추천'만 차단(추천이 순번·소재를 개인화 기준·노출 개수로 채움). 2026-12-03 사용자 요청.
+              const blocked = (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (recLockToMix && mode !== '운영자 고정 + 추천') || (recChoice && !recChoiceFull && mode === '전부 추천') || (isBanner && mode === '전부 추천');
               return (
                 <button key={method} type="button" disabled={blocked} onClick={() => { if (!blocked) pickFillMode(mode); }}
                   className={cn('flex flex-col gap-1 rounded-[10px] border px-3 py-2.5 text-left transition', on ? 'border-[#6D28D9] bg-[#f6f3ff]' : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]', blocked && 'cursor-not-allowed opacity-40')}>
@@ -2103,8 +2100,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           </div>
           )}
 
-          {/* ── 운영자 지정 — '운영자 고정 + 추천'일 때만 라벨로 구분. '전부 추천'은 운영자 콘텐츠 없음. ── */}
-          {showFillMode && fillMode === '운영자 고정 + 추천' && <GroupTitle>운영자 고정 항목</GroupTitle>}
+          {/* ── '운영자 고정 + 추천'일 때 컴포넌트(요소)를 박스로 묶음. '운영자 고정 항목' 대타이틀은 제거하고 컴포넌트(요소) 타이틀만(2026-12-03 사용자 요청: 헤더 두 개만). '전부 추천'은 운영자 콘텐츠 없음. ── */}
+          <div className={cn(showFillMode && fillMode === '운영자 고정 + 추천' && 'rounded-[12px] border border-[var(--line2)] bg-white p-4')}>
           {/* 전부 추천(구좌 전체 추천) — ③에는 아이템을 노출하지 않는다. 대체 항목은 ④ 아래 ⑤ '운영자 편성 대체' 섹션으로 분리(2026-11-30 사용자 요청: ④에서 대체 선택 시 ③가 바뀌지 않고 ⑤에 카드가 생김). */}
           {forcePersonal || (showFillMode && fillMode === '전부 추천') ? null : isRecQuery ? (
           /* ── 추천 질의어 — 운영자가 풀(최대 20개)을 등록, 개인화가 고객마다 맞춤(FO 최대 2개 노출). SB [홈]유형(2026-11-26 사용자 요청). ── */
@@ -2150,14 +2147,12 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             </div>
           </div>
           ) : fillContentEl}
+          </div>
           {/* 개인화(추천) 설정 — '운영자 고정 + 추천' 또는 '전부 추천'일 때. 위 '불러오기(추가)' 블록과 붙지 않게 상단 간격. 출석체크·룰렛(미션)은 '연결할 미션'으로 채우므로 이 영역 제외(2026-11-30 사용자 요청: 이 영역 아예 없어도 됨). */}
           {fillMode !== '운영자 직접' && !forcePersonal && (
-          /* 구분선(border-t)은 위에 '운영자 고정 항목'이 있는 '운영자 고정 + 추천'에서만. '전부 추천'은 위 콘텐츠가 없어 구분선이 제목 바로 밑에 떠 보이므로 제거(2026-12-03 사용자 요청). */
-          <div className={cn('mb-4', fillMode === '운영자 고정 + 추천' ? 'mt-4 border-t border-[var(--line2)] pt-4' : 'mt-2')}>
-            <p className="mb-2.5 flex items-start gap-1.5 text-[12px] leading-relaxed text-[var(--ink3)]">
-              <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--ink4)]" />
-              <span>{fillMode === '운영자 고정 + 추천' ? <>운영자가 고정한 자리 외 나머지를 <b>추천 엔진</b>이 고객별로 채워요.</> : <>후보 코너 유형을 여러 개 담아두면 <b>추천 엔진</b>이 고객마다 노출 개수만큼 골라요. 없으면 미노출.</>}</span>
-            </p>
+          /* 개인화(추천) 설정도 '운영자 고정 항목'과 짝을 맞춰 하나의 박스로 묶음(개인화 기준·추천 개수 등). 2026-12-03 사용자 요청. */
+          <div className={cn('mb-4 mt-4 rounded-[12px] border border-[var(--line2)] bg-white p-4')}>
+            {/* 안내문구(Sparkles 설명문) 제거 — 2026-12-03 사용자 요청: 쓸데없는 설명문 다 지움. */}
             {/* 추천 정보 원장 — 어디서 고객 개인정보를 받아 추천하나(CVM/C360/데이터실). MLS 제외(2026-11-30 사용자 요청). 퀵메뉴 제외(자체 6+6 규칙). */}
             {/* 추천 정보 원장(CVM/C360/데이터실) 선택 UI 제거 — 2026-12-03 사용자 요청. 원장 분배는 CVM 협의 사항이라 빌더에서 나누지 않는다. */}
             {/* 퀵메뉴(12칸 고정 + 교체) 개인화 규칙 — 2번 고정 · 개인화 노출 최대 5(수신 6) · 후순위 교체 · 추천 0이면 전부 운영자(2026-11-30 사용자 확정). */}
@@ -2175,7 +2170,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             )}
             {/* 개인화 기준(대분류) — 복수 선택. 코너 유형(중분류)마다 다름(SKT NC_정보 분류 시트). 운영자가 복수로 제안 → CVM이 조정(2026-11-26). '옵션'→'기준' 워딩 통일(2026-12-01). */}
             {/* 개인화 기준 = 대타이틀(불릿 없음) + 표. 안내문구 없이 표만(2026-12-03 사용자). 가로 3단, 행 눌러 복수 선택. */}
-            <GroupTitle desc={`· ${persoCats.length}`}>개인화 기준</GroupTitle>
+            <SubTitle desc={`· ${persoCats.length}`}>개인화 기준</SubTitle>
             <div className="border-t border-[var(--line2)]">
               {/* 헤더 */}
               <div className="grid grid-cols-[132px_1fr_1.25fr] gap-x-3 border-b border-[var(--line2)] bg-[var(--th)] px-1 py-2.5 text-[11px] font-semibold tracking-[-0.1px] text-[var(--ink2)]">
@@ -2237,6 +2232,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               </div>
             </FormBlock>
             )}
+            {/* 단수형 배너는 노출 자리가 1개뿐이라 추천 개수(최소~최대)가 의미 없음 → 숨김(2026-12-03 사용자 요청). */}
+            {!bannerSingle && (
             <FormBlock title={fillMode === '전부 추천' ? '노출 개수' : '추천 개수'}>
               <FormRow label="최소 ~ 최대" req>
                 <div className="flex items-center gap-2 text-[13px]">
@@ -2248,6 +2245,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               </FormRow>
               <p className="mt-1.5 px-0.5 text-[11px] leading-relaxed text-[var(--ink4)]">추천 결과가 <b>최소 {persoMin}개 미만</b>이면 코너를 노출하지 않고 <b className="text-[#6D28D9]">④ 대체 노출(폴백)</b> 규칙을 따릅니다.</p>
             </FormBlock>
+            )}
             {/* '추천이 없을 때(폴백)'는 ③ 대체 노출 설정으로 분리 — 추천을 쓸 때만 뜨면 되므로(2026-11-26 사용자 요청). */}
             {isBenefitType && fillMode === '전부 추천' && (
             <div className="mt-1 flex flex-wrap items-center gap-2 rounded-[10px] border border-[#e8ddff] bg-[#faf7ff] px-3 py-2.5 text-[12px]">
@@ -2933,16 +2931,18 @@ function LoadCornerModal({ corners, targetZone, onClose, onAdd, onToast, initial
                   className={cn('flex w-full cursor-pointer items-start gap-2.5 rounded-[10px] border px-3.5 py-3 text-left transition', blocked && 'opacity-55', on ? 'border-[var(--ac)] bg-[var(--ac2)]' : focusId === c.id ? 'border-[var(--line3)] bg-[var(--th)]' : 'border-[var(--line2)] hover:border-[var(--line3)]')}>
                   <button type="button" aria-label="이 코너 선택" disabled={blocked} onClick={(e) => { e.stopPropagation(); if (blocked) { onToast('이 코너 유형은 수동(운영자 지정) 전용이라 개인화 영역에 등록할 수 없어요.'); return; } toggle(c.id); setFocusId(c.id); }}
                     className={cn('mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-[4px] border transition', blocked ? 'cursor-not-allowed border-[var(--line3)] bg-[var(--th)]' : on ? 'border-[var(--ac)] bg-[var(--ac)] text-white' : 'border-[var(--line3)] bg-white hover:border-[var(--ac)]')}>{on && !blocked && <Check className="h-3 w-3" />}</button>
-                  {/* 3뎁스 — 위: 혜택형(칩) + 운영여부 배지 · 아래: 제휴사형(중분류) 굵게 + 리스트형(배열)은 보조 (2026-11-25 사용자 요청: 중분류가 배열보다 중요). */}
+                  {/* 3뎁스 — 위: 제휴사형(중분류) 굵게 + 리스트형(배열) 보조 + 운영여부 배지(우) · 아래: 혜택형(대분류 칩) (2026-12-03 사용자 요청: 중분류 이름을 위로, 대분류 칩은 아래로). */}
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1 text-[11px] text-[var(--ink4)]">
-                      <span className={cn(cornerTypeChipClass(cornerTypeLabel(c.shellTop)), 'shrink-0')}>{cornerTypeLabel(c.shellTop)}</span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="flex min-w-0 items-baseline gap-1.5">
+                        <span className="truncate text-[14px] font-bold text-[var(--ink)]">{c.subType ?? (layoutLabel(c.shell) || c.shell || c.cornerType)}</span>
+                        {c.subType && <span className="shrink-0 text-[12px] font-medium text-[var(--ink4)]">{layoutLabel(c.shell) || c.shell}</span>}
+                        {blocked && <span className="shrink-0 text-[11px] font-semibold text-[#b3b9c0]">· 개인화 불가</span>}
+                      </span>
                       <span className={cn('ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold', c.canPersonal ? 'bg-[#F2ECFB] text-[#6D28D9]' : 'bg-[#eef0f2] text-[#697582]')}>{c.operMode}</span>
                     </span>
-                    <span className="mt-1 flex min-w-0 items-baseline gap-1.5">
-                      <span className="truncate text-[14px] font-bold text-[var(--ink)]">{c.subType ?? (layoutLabel(c.shell) || c.shell || c.cornerType)}</span>
-                      {c.subType && <span className="shrink-0 text-[12px] font-medium text-[var(--ink4)]">{layoutLabel(c.shell) || c.shell}</span>}
-                      {blocked && <span className="shrink-0 text-[11px] font-semibold text-[#b3b9c0]">· 개인화 불가</span>}
+                    <span className="mt-1.5 flex items-center gap-1 text-[11px] text-[var(--ink4)]">
+                      <span className={cn(cornerTypeChipClass(cornerTypeLabel(c.shellTop)), 'shrink-0')}>{cornerTypeLabel(c.shellTop)}</span>
                     </span>
                   </span>
                 </div>
