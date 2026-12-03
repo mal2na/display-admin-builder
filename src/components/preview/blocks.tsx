@@ -1,18 +1,6 @@
 import { Signal, Wifi, BatteryFull, ChevronRight, ChevronLeft, ChevronDown, User, Lock, GripVertical, Sparkles, ImageIcon, Share, Menu, Info } from 'lucide-react';
-import * as LucideIcons from 'lucide-react';
 import { IconGlyph, isIconRef } from '@/lib/icon-library';
 import { PresetDesignCard, hasPresetDesign } from './preset-design-card';
-
-// 빌더 아이콘 선택 모달이 넣는 'lucide:Name' 아이콘을 미리보기에서도 그린다(2026-11-05 사용자 요청: 미리보기에서 바꾸면 반영).
-function PreviewChipIcon({ src, className }: { src?: string | null; className?: string }) {
-  if (src && src.startsWith('lucide:')) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const C = (LucideIcons as any)[src.slice(7)];
-    if (C) return <C className={className} strokeWidth={1.75} fill="currentColor" />;
-  }
-  if (src && isRenderableImg(src) && !isIconRef(src)) return <PreviewImage src={src} alt="" className={className} />;
-  return <IconGlyph name={src && isIconRef(src) ? src : 'icon:general/Category'} className={className} />;
-}
 import { resolveCvmSample, cvmBindingLabel, isCvmSource } from '@/lib/display-taxonomy';
 import { PreviewImage } from './preview-image';
 import { cn } from '@/lib/utils';
@@ -49,7 +37,7 @@ export type PreviewAtom = {
   linkUrl: string | null;
   menuRole?: string; // FIXED(고정) | EDITABLE(편집가능)
 };
-export type PreviewComponent = { id: string; name: string; componentType: string; atoms: PreviewAtom[]; selectedIndex?: number; chipRows?: number; chipVariant?: string; emptyImages?: boolean };
+export type PreviewComponent = { id: string; name: string; componentType: string; atoms: PreviewAtom[]; selectedIndex?: number; chipRows?: number; chipVariant?: string; emptyImages?: boolean; chipPlain?: boolean };
 export type PreviewCorner = {
   id: string;
   name: string;
@@ -144,36 +132,38 @@ function ChipsView({ component }: { component: PreviewComponent }) {
     const isPers = (a: PreviewAtom) => (a.content ?? a.name ?? '').trim().startsWith('✦');
     // 퀵메뉴 placeholder 라벨 'Chip'/'Chip1'… → 'Menu' 워딩(2026-11-30 사용자 요청: Chip이 아니라 Menu). 실제 메뉴명은 그대로.
     const label = (a: PreviewAtom) => { const raw = (a.content ?? a.name ?? '').replace(/^✦\s*/, ''); return /^chip\d*$/i.test(raw.trim()) ? 'Menu' : raw; };
+    // 아이콘 뱃지 — 퀵메뉴 아이콘은 '이미지 등록' 대상(2026-12-03 사용자). 실제 등록 이미지(업로드/URL)만 그리고, 미등록(글리프 placeholder·null)은 '이미지 등록' 빈 아이콘(점선 박스)으로 — 좌측 디바이스 미리보기에도 동일.
+    const iconBadge = (a: PreviewAtom) => (a.imageUrl && isRenderableImg(a.imageUrl) && !isIconRef(a.imageUrl))
+      ? <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-[#eef2fa]"><PreviewImage src={a.imageUrl} alt="" className="h-6 w-6 object-cover" /></span>
+      : <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] border border-dashed border-slate-300 bg-white text-slate-400"><ImageIcon className="h-3.5 w-3.5" /></span>;
     const chip = (a: PreviewAtom) => (
       <span key={a.id} className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white py-1 pl-1 pr-3.5 text-[12px] font-medium text-slate-800 shadow-sm">
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] bg-[#eef2fa] text-[#6c7691]">
-          {/* lucide: (빌더 아이콘 선택) · 이미지 · icon: 글리프 모두 지원 — 빌더에서 아이콘 바꾸면 미리보기도 반영(2026-11-05 사용자 요청). */}
-          <PreviewChipIcon src={a.imageUrl} className="h-3.5 w-3.5" />
-        </span>
+        {iconBadge(a)}
         {label(a)}
       </span>
     );
     if (twoRows) {
-      // 퀵메뉴 12칸 모델(2026-11-30 사용자 확정) — 상단 6칸 = 추천(개인화), 하단 6칸 = 운영자 편성. 2번(index1)=항상 고정. 개인화는 상단에서 2번 제외 최대 5칸.
-      //  개인화 표시는 '보라 보더'로만(아이콘까지 꽉 채우지 않음, 2026-11-30 사용자 요청). 추천 0이면 전부 운영자.
+      // 퀵메뉴 12칸 모델(2026-11-30 사용자 확정) — 2번(index1)=고정, 앞자리=추천(개인화). 단 '운영자 편성'(chipPlain)은 고정·추천 마커 없이 2행 평면만(2026-12-03 사용자: 운영자 편성도 2줄 유지·고정 숨김).
+      const plain = component.chipPlain === true;
       const PERSO_MAX = 5;
       const persoIdx = new Set<number>();
-      for (let i = 0; i < atoms.length && i < 6 && persoIdx.size < PERSO_MAX; i++) { if (i === 1) continue; persoIdx.add(i); }
+      if (!plain) for (let i = 0; i < atoms.length && i < 6 && persoIdx.size < PERSO_MAX; i++) { if (i === 1) continue; persoIdx.add(i); }
       const chipAt = (a: PreviewAtom, i: number) => {
-        const fixed = i === 1;
-        const pers = persoIdx.has(i) && !fixed;
+        const fixed = !plain && i === 1;
+        const pers = !plain && persoIdx.has(i) && !fixed;
         return (
           <span key={a.id} className={cn('flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full py-1 pl-1 pr-3 text-[12px] font-medium text-slate-800 shadow-sm', pers ? 'border-[1.5px] border-[#6D28D9] bg-white' : 'bg-white')}>
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] bg-[#eef2fa] text-[#6c7691]">
-              <PreviewChipIcon src={a.imageUrl} className="h-3.5 w-3.5" />
-            </span>
+            {iconBadge(a)}
             {label(a)}
             {fixed && <span className="inline-flex items-center gap-0.5 rounded-full bg-[#ede9fe] px-1 py-0.5 text-[9px] font-bold text-[#6D28D9]"><Lock className="h-2 w-2" />고정</span>}
           </span>
         );
       };
-      const top = atoms.slice(0, 6);
-      const bottom = atoms.slice(6, 12);
+      // 미리보기는 상단 6 + 하단 6 = 12칸 고정(2026-12-03 사용자). 실제 항목이 12개 미만이면 빈 'Menu' 칩(아이콘 등록 빈 상태)으로 채운다.
+      const slots: PreviewAtom[] = atoms.length >= 12 ? atoms.slice(0, 12)
+        : [...atoms, ...Array.from({ length: 12 - atoms.length }, (_, k) => ({ id: `qm-pad-${k}`, name: 'Menu', atomType: 'TEXT', content: 'Menu' }) as PreviewAtom)];
+      const top = slots.slice(0, 6);
+      const bottom = slots.slice(6, 12);
       return (
         <div className="flex flex-col gap-2 overflow-x-auto pb-1">
           <div className="flex w-max items-start gap-2">{top.map((a, j) => chipAt(a, j))}</div>

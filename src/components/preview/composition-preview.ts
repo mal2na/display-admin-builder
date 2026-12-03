@@ -106,10 +106,12 @@ function blockCompRaw(b: CompositionBlock, i: number, ctx?: { base?: string; det
     // 퀵메뉴(업무 진입형)이거나 아이콘이 하나라도 있으면 아이콘+라벨 퀵칩(ChipHome). 그 외는 콘텐츠 필터 칩.
     //  아이콘이 비어 있어도 라벨에서 자동 유추해 채운다(레퍼런스 퀵칩과 동일한 모양).
     const quick = ctx?.base === '업무 진입형' || b.chips.some((c) => c.icon);
+    // 퀵메뉴(ChipHome)는 '운영자 편성 기준' — 고정·추천 마커 없는 평면 2행(chipPlain) + 아이콘은 '이미지 등록' 빈 상태(null)로(2026-12-03 사용자: 코너 추가·코너 유형 관리도 동일).
     return {
       ...base, name: quick ? 'ChipHome' : '탭', selectedIndex: 0,
       chipRows: b.chipRows ?? (quick ? 2 : 1), chipVariant: quick ? 'home' : 'contents',
-      atoms: b.chips.map((c) => atom({ name: c.label || '탭', atomType: 'TEXT', content: c.label || '탭', linkUrl: c.linkUrl ?? null, imageUrl: quick ? (c.icon ?? chipIconForLabel(c.label)) : (c.icon ?? null) })),
+      ...(quick ? { chipPlain: true } : {}),
+      atoms: b.chips.map((c) => atom({ name: c.label || '탭', atomType: 'TEXT', content: c.label || '탭', linkUrl: c.linkUrl ?? null, imageUrl: quick ? null : (c.icon ?? null) })),
     };
   }
   // 코너 유형에서 묶은 상품·혜택 아이템이 있으면 신규 등록(placeholder)에서도 그대로 렌더 —
@@ -149,8 +151,9 @@ function blockCompRaw(b: CompositionBlock, i: number, ctx?: { base?: string; det
       case '선택형':
         // 업무 진입형 카테고리형(=퀵메뉴) = ChipHome 메뉴 10개. 껍데기 미리보기 라벨 코드 'Menu'(2026-11-30 사용자 요청: Chip→Menu 워딩, 메뉴 10개).
         if (ctx.base === '업무 진입형') {
-          return { ...base, name: 'ChipHome', selectedIndex: 0, chipRows: 2, chipVariant: 'home',
-            atoms: Array.from({ length: 10 }).map(() => atom({ name: 'Menu', atomType: 'TEXT', content: 'Menu', imageUrl: chipIconForLabel('카테고리') })) };
+          // 운영자 편성 기준 — 평면 2행(chipPlain) + 아이콘 '이미지 등록' 빈 상태(null), 라벨 'Menu'(2026-12-03 사용자).
+          return { ...base, name: 'ChipHome', selectedIndex: 0, chipRows: 2, chipVariant: 'home', chipPlain: true,
+            atoms: Array.from({ length: 10 }).map(() => atom({ name: 'Menu', atomType: 'TEXT', content: 'Menu', imageUrl: null })) };
         }
         // 그 외(상품형·혜택·오퍼형 카테고리형 상단 탭) = 콘텐츠 칩. placeholder = Chip1·Chip2…(필드 코드 표기, 2026-11-05 사용자 요청).
         return { ...base, name: '탭', selectedIndex: 0, chipVariant: 'contents', atoms: ['Chip1', 'Chip2', 'Chip3', 'Chip4'].map((c) => atom({ name: c, atomType: 'TEXT', content: c })) };
@@ -243,7 +246,8 @@ function blockCompRaw(b: CompositionBlock, i: number, ctx?: { base?: string; det
           ['VIP', 'Vip'], ['영화', 'Movie'], ['구독', 'Subscribe'], ['가족', 'Family'],
           ['로밍', 'Roaming'], ['요금', 'Won'], ['멤버십', 'Benefit'], ['매장', 'Store'],
         ];
-        return { ...base, name: 'ChipHome', selectedIndex: 0, chipRows: 2, chipVariant: 'home', atoms: items.map(([label, icon]) => atom({ name: label, atomType: 'TEXT', content: label, imageUrl: `icon:general/${icon}` })) };
+        // 운영자 편성 기준 — 평면 2행(chipPlain) + 아이콘 '이미지 등록' 빈 상태(null). 라벨은 샘플 유지(2026-12-03 사용자).
+        return { ...base, name: 'ChipHome', selectedIndex: 0, chipRows: 2, chipVariant: 'home', chipPlain: true, atoms: items.map(([label]) => atom({ name: label, atomType: 'TEXT', content: label, imageUrl: null })) };
       }
       // ChipContents — 콘텐츠 필터 칩(선택 1개 강조). DS Selection="1" → 인덱스 1.
       if (chipKind === 'ChipContents') {
