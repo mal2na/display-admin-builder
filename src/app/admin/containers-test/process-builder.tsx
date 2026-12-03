@@ -1223,6 +1223,18 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const toggleRowEdit = (id: string) => setRowEdit((s) => ({ ...s, [id]: !s[id] }));
   const [loadForId, setLoadForId] = React.useState<string | null>(null); // 불러오기 모달 대상 항목 id
   const [iconForId, setIconForId] = React.useState<string | null>(null); // 아이콘 선택 모달 대상 항목 id(2026-11-05 사용자 요청)
+  // 퀵메뉴 아이콘 — '직접' 입력 행은 아이콘을 로컬(PC)에서 등록한다(2026-12-03 사용자). '불러온'(조회) 행은 메뉴 아이콘이라 수정 불가.
+  //  data: URL로 읽어 미리보기 iconBadge(isRenderableImg)가 바로 렌더하도록 한다(blob:은 isRenderableImg 통과 못 함).
+  const iconFileRef = React.useRef<HTMLInputElement | null>(null);
+  const iconUploadId = React.useRef<string | null>(null);
+  const openIconUpload = (id: string) => { iconUploadId.current = id; iconFileRef.current?.click(); };
+  const onIconFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]; const id = iconUploadId.current; e.target.value = '';
+    if (!f || !id) return;
+    const r = new FileReader();
+    r.onload = () => { setItemIcon(id, String(r.result)); onToast(`로컬 이미지 ‘${f.name}’ 등록`); };
+    r.readAsDataURL(f);
+  };
   // 삭제 — 데이터 있는 항목은 확인 모달, 빈 항목은 바로 삭제(2026-11-05 사용자 요청).
   const [removeTarget, setRemoveTarget] = React.useState<FillItem | null>(null);
   const itemHasData = (o: FillItem) => !!((o.label && o.label.trim()) || o.icon || (o.link && o.link.trim()) || o.sub);
@@ -1391,11 +1403,17 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           <button type="button" onClick={() => setItemMode(o.id, 'direct')} className={cn('flex-1 rounded-[5px] px-1 py-1 transition', !loaded ? 'bg-white text-[var(--ac)] shadow-sm ring-1 ring-[#cfd2ff]' : 'text-[var(--ink4)] hover:text-[var(--ink2)]')}>직접</button>
           <button type="button" onClick={() => setItemMode(o.id, 'load')} className={cn('flex-1 rounded-[5px] px-1 py-1 transition', loaded ? 'bg-white text-[var(--ac)] shadow-sm ring-1 ring-[#cfd2ff]' : 'text-[var(--ink4)] hover:text-[var(--ink2)]')}>조회</button>
         </div>
-        {/* 아이콘 */}
-        <button type="button" onClick={() => setIconForId(o.id)} title="아이콘 선택 (라이브러리)"
-          className={cn('grid h-8 w-8 place-items-center justify-self-center overflow-hidden rounded-[7px] transition', o.icon ? 'bg-[var(--ac2)] text-[var(--ac)] hover:ring-1 hover:ring-[var(--ac)]' : 'border border-dashed border-[var(--line3)] bg-white text-[var(--ink4)] hover:border-[var(--ac)] hover:text-[var(--ac)]')}>
-          {o.icon ? <ItemIcon src={o.icon} iconClass="h-[18px] w-[18px]" imgClass="h-5 w-5 object-contain" /> : <ImageIcon className="h-4 w-4" />}
-        </button>
+        {/* 아이콘 — '직접' 행은 클릭 시 로컬(PC)에서 이미지 등록, '불러온(조회)' 행은 메뉴 아이콘이라 수정 불가(2026-12-03 사용자). */}
+        {loaded ? (
+          <span title="불러온 메뉴의 아이콘" className={cn('grid h-8 w-8 place-items-center justify-self-center overflow-hidden rounded-[7px]', o.icon ? 'bg-[var(--ac2)] text-[var(--ac)]' : 'border border-dashed border-[var(--line3)] bg-[var(--th)] text-[var(--ink4)]')}>
+            {o.icon ? <ItemIcon src={o.icon} iconClass="h-[18px] w-[18px]" imgClass="h-5 w-5 object-contain" /> : <ImageIcon className="h-4 w-4" />}
+          </span>
+        ) : (
+          <button type="button" onClick={() => openIconUpload(o.id)} title="클릭해 로컬에서 아이콘 이미지 등록"
+            className={cn('grid h-8 w-8 place-items-center justify-self-center overflow-hidden rounded-[7px] transition', o.icon ? 'bg-[var(--ac2)] text-[var(--ac)] hover:ring-1 hover:ring-[var(--ac)]' : 'border border-dashed border-[var(--line3)] bg-white text-[var(--ink4)] hover:border-[var(--ac)] hover:text-[var(--ac)]')}>
+            {o.icon ? <ItemIcon src={o.icon} iconClass="h-[18px] w-[18px]" imgClass="h-5 w-5 object-contain" /> : <ImageIcon className="h-4 w-4" />}
+          </button>
+        )}
         {/* 메뉴명 — 직접=편집 / 조회=비활성 */}
         <input value={o.label} disabled={loaded} onChange={(e) => setItemLabel(o.id, e.target.value)} placeholder={loaded ? '메뉴 관리에서 불러옴' : '메뉴명'}
           className={cn('h-[32px] min-w-0 rounded-[6px] border border-[var(--line2)] px-2 text-[13px] focus:outline-none', loaded ? 'cursor-not-allowed bg-[var(--th)] text-[var(--ink4)]' : 'focus:border-[var(--ac)]')} />
@@ -2427,6 +2445,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             <MenuLoadModal onClose={() => setLoadForId(null)}
               onAdd={(pages) => { addFromCatalog(pages.map((p) => ({ key: p.id, title: p.name, brand: '', imageUrl: chipIconForLabel(p.name), price: null, badge: null, landing: p.url }))); onToast(`${pages.length}개 담음`); }} />
           )}
+          {/* 퀵메뉴 '직접' 행 아이콘 = 로컬(PC) 이미지 등록용 숨은 파일 입력(2026-12-03 사용자). */}
+          {isChip && <input ref={iconFileRef} type="file" accept="image/*" onChange={onIconFile} className="hidden" />}
           </div>
           {/* 개인화(추천) 설정 — '운영자 고정 + 추천' 또는 '전부 추천'일 때. 위 '불러오기(추가)' 블록과 붙지 않게 상단 간격. 출석체크·룰렛(미션)은 '연결할 미션'으로 채우므로 이 영역 제외(2026-11-30 사용자 요청). 퀵메뉴는 전용 블록(quickMenuFillEl)에서 추천 개수까지 처리하므로 이 공용 개인화 box 제외(2026-12-03 SB v0.41). */}
           {fillMode !== '운영자 직접' && !forcePersonal && !isChip && (
