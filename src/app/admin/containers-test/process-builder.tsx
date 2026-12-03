@@ -25,7 +25,7 @@ import { PreviewImage } from '@/components/preview/preview-image';
 import { compositionToPreviewCorner } from '@/components/preview/composition-preview';
 import { FieldRow } from '@/components/ops-ui';
 import { cornerTypeChipClass, layoutLabel, displayLayout, cornerFieldSpec, ZONE_META, ZONE_RANK, type Zone } from '@/lib/display-taxonomy';
-import { persoOptionsFor, ledgersForCategory, LEDGER_LABEL } from '@/lib/personalization-options';
+import { persoOptionsFor } from '@/lib/personalization-options';
 import { PRESET_SHAPE_GROUPS } from '@/lib/preset-shape-groups';
 import { presetDesignName } from '@/components/preview/preset-design-card';
 import { ChevronLeft, ChevronRight, ChevronDown, GripVertical, X, Plus, Minus, Maximize2, Copy, Pencil, ShieldCheck, EyeOff, Lock, LockOpen, Trash2, Sparkles, UserCog, Search, Link2, Check, ImageIcon, Info, AlertTriangle, Barcode, ArrowRight, LayoutGrid } from 'lucide-react';
@@ -670,10 +670,11 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 프로필형·상태 안내형 = 'CVM 추천'이 아니라 '고객정보 바인딩(@me:key)'. 무엇을 노출할지는 운영자가 정하고 값만 런타임 고객 데이터로 자동.
   //  바코드형도 추천 대상이 아니라 시스템 카드(런타임 발급) → 모두 운영자 편성 고정(CVM 추천 잠금). (2026-11-05 사용자 확정)
   //  운영/픽스 영역(비개인화)도 운영자 편성 고정 — ② 수급 방식은 개인화 영역에서만 의미(2026-11-25 사용자 요청).
-  // 출석체크·룰렛(미션)도 프로필·상태·바코드처럼 '운영자 편성 고정' — 운영자가 '연결할 미션'으로 어떤 미션을 노출할지 고르고, 값(출석·응모·참여)만 @me 바인딩. 콘텐츠 추천(구좌 전체 추천) 아님(2026-11-30 사용자 A안).
-  // 미션(출석·룰렛)은 '연결할 미션'으로 하나 들고오는 구조라 추천 불가 → 운영자 편성 고정(2026-11-30 회의 A안).
-  const src = (isProfile || isStatus || isBarcode || forcePersonal || isMission || !isPersonal) ? '운영자 편성' : srcState;
-  const srcLocked = isProfile || isStatus || isBarcode || forcePersonal || isMission;
+  // 미션(출석·룰렛)·바코드형 = 운영자 편성 + 추천 둘 다(2026-12-03 회의 DSP_04: 구 11-30 '운영자 편성 고정' 철회, operModeOf='개인화/수동'과 일치).
+  //  운영자가 '연결할 미션'·껍데기(상단 이미지·타이틀·CTA)를 세팅하고, 아이템은 운영자 편성 또는 매핑 풀→추천 택1. 값(출석·응모·바코드)만 @me 런타임 바인딩(수급 축과 별개).
+  //  프로필형·상태 안내형만 운영자 편성 고정 유지 — @me 고객정보라 추천 대상이 아님.
+  const src = (isProfile || isStatus || forcePersonal || !isPersonal) ? '운영자 편성' : srcState;
+  const srcLocked = isProfile || isStatus || forcePersonal;
   // 개인화 구성(2026-11-25 통화 결론) — 개인화 코너는 '추천 후보 코너 유형'을 여러 개 등록하고, 추천 엔진이 노출 개수(최소~최대, 1~3)만큼 골라 노출(없으면 미노출). 데모 로컬 상태.
   const [persoTypes, setPersoTypes] = React.useState<string[]>([]);
   // 개인화 옵션(대분류) 복수 선택 상태 — 옵션 목록(persoOpts)은 benefitMidKey 확정 후 아래에서 계산.
@@ -681,13 +682,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const togglePersoCat = (c: string) => setPersoCats((a) => (a.includes(c) ? a.filter((x) => x !== c) : [...a, c]));
   const [persoMin, setPersoMin] = React.useState(1);
   const [persoMax, setPersoMax] = React.useState(3);
-  // 추천 정보 원장 — 구좌 전체 추천(개인화)에서 '어디서 고객 개인정보를 받아 추천하나'를 운영자가 선택(2026-11-30 사용자 요청: CVM/C360 등).
-  const REC_LEDGERS = [
-    { key: 'CVM', label: 'CVM', desc: '추천 엔진 · Next Best Action · 중분류 Top-N' },
-    { key: 'C360', label: 'C360', desc: '고객 360 · 성향·인사이트(대가족·선호 등)' },
-    { key: 'DATALAB', label: '데이터실', desc: '세그먼트·분석 모델' },
-  ] as const;
-  const [recLedger, setRecLedger] = React.useState<string>('CVM');
+  // 추천 정보 원장(CVM/C360/데이터실) 구분 제거(2026-12-03 사용자 요청) — 어느 원장이 줄지는 CVM 협의 사항이라 빌더에선 나누지 않는다.
   const [persoPickerOpen, setPersoPickerOpen] = React.useState(false);
   const BENEFIT_TYPE_LIST = React.useMemo(() => benefitTypes(), []);
   // 채우는 방식(2026-11-25 사용자 요청: '개인화 클릭'을 없애고 콘텐츠 채우기 안의 선택지로 통합).
@@ -701,7 +696,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // fillMode 기본값 = 코너 recSource에서 파생(③ 섹션·미리보기 일치). null/운영자 편성 → 운영자 직접(내용 표시), CVM 콘텐츠 연동 → 전부 추천(빈 구좌). 새로고침해도 DB 그대로라 안 바뀜(2026-11-26 사용자 요청).
   const [fillMode, setFillMode] = React.useState<string>(() => {
     if (isQuickMenu) return '운영자 고정 + 추천';  // 퀵메뉴(카테고리 탭)는 6+6 — 구좌 전체 추천 불가
-    if (isMission) return '운영자 직접';  // 출석·룰렛(미션)=운영자 편성(연결할 미션) 고정. 구좌 전체 추천·+추천 아님(2026-11-30 회의 A안)
+    // 미션(출석·룰렛)은 운영자 편성/운영자 편성+추천 둘 다 가능(2026-12-03) → recSource에서 파생(기본 NULL=운영자 직접). 저장한 추천 선택이 새로고침해도 유지.
     if (isHome) return '전부 추천';  // 메인형(추천형) = 구좌 전체 추천 '고정'(2026-12-01 사용자 확정: 추천 전용 A안). 수급 선택·후보 선택 없음. 운영 규칙=개인화.
     const rec = corner.recSource ?? '';
     return rec === 'CVM 콘텐츠 연동' ? '전부 추천' : rec === 'CVM 데이터 연동' ? '운영자 고정 + 추천' : '운영자 직접';
@@ -800,17 +795,11 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   })();
   // 개인화 기준(대분류) — 코너 중분류에 맞는 시트 분류(SKT NC_정보 분류, 2026-11-26). 대분류만 복수 선택.
   const persoOpts = persoOptionsFor(benefitMidKey);
-  // 기본 제안값 — 코너 유형이 바뀌면 그 유형의 기준 중 현재 원장에서 받을 수 있는 것 2개를 미리 선택('운영자 제안값', 2026-12-01).
+  // 기본 제안값 — 코너 유형이 바뀌면 그 유형의 기준 중 앞 2개를 미리 선택('운영자 제안값'). 원장 구분 제거(2026-12-03 사용자 요청: CVM/C360/데이터실 분리 삭제).
   React.useEffect(() => {
-    const def = persoOptionsFor(benefitMidKey).map((o) => o.category).filter((c) => ledgersForCategory(c).includes(recLedger)).slice(0, 2);
-    setPersoCats(def);
+    setPersoCats(persoOptionsFor(benefitMidKey).map((o) => o.category).slice(0, 2));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [benefitMidKey]);
-  // 원장을 바꾸면 그 원장이 못 주는 기준은 자동 해제(모순 조합 방지, 2026-12-01).
-  React.useEffect(() => {
-    setPersoCats((cats) => cats.filter((c) => ledgersForCategory(c).includes(recLedger)));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recLedger]);
   // 상태 안내형(업무 진입형)은 '상태 카드' 전용 카탈로그에서 가져온다 — 메뉴 카탈로그와 구분(2026-11-05 사용자 요청).
   const catalog = (isStatus ? catalogByType['상태 안내형'] : isProfile ? catalogByType['프로필형']
     : (benefitMidKey ? catalogByType['혜택형·' + benefitMidKey] : undefined) ?? catalogByType[corner.cornerType]) ?? [];
@@ -1260,15 +1249,16 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 onToast(`카테고리 ${picks.length}개 · 컴포넌트 ${itemN}개 담음`);
               }} />
           )}
-          {/* ── 코너 속성 / 아이템 탭 — 등록을 나눠서(2026-11-05 사용자 요청). 코너 속성이 없으면(배너형 등) 아이템만 노출. 카드 1장 유형(프로필·상태)은 탭 없음. ── */}
-          {(hasCornerTitle || hasButtonText || availOptions.length > 0) && !cardOnly && (
+          {/* ── 코너 속성 / 아이템 탭 — 등록을 나눠서(2026-11-05 사용자 요청). 코너 속성이 없으면(배너형 등) 아이템만 노출. 카드 1장 유형(프로필·상태)은 탭 없음.
+               컴포넌트가 0이면(출석체크·룰렛 등 연결할 미션으로만 구성 → 컴포넌트 탭이 빈 경우) 세그먼티드 컨트롤을 숨기고 코너 카드만 노출(2026-12-03 사용자 요청). ── */}
+          {(hasCornerTitle || hasButtonText || availOptions.length > 0) && !cardOnly && items.length > 0 && (
             <div className="mb-3 mt-1 flex gap-1.5 rounded-[8px] border border-[var(--line2)] bg-[var(--th)] p-1 text-[12px] font-semibold">
               <button type="button" onClick={() => setFillTab('코너')} className={cn('flex-1 rounded-[6px] border px-3 py-1.5 text-center transition', fillTab === '코너' ? 'border-[var(--line3)] bg-white text-[var(--ac)] shadow-sm' : 'border-transparent text-[var(--ink3)] hover:text-[var(--ink2)]')}>코너 카드</button>
               <button type="button" onClick={() => setFillTab('아이템')} className={cn('flex-1 rounded-[6px] border px-3 py-1.5 text-center transition', fillTab === '아이템' ? 'border-[var(--line3)] bg-white text-[var(--ac)] shadow-sm' : 'border-transparent text-[var(--ink3)] hover:text-[var(--ink2)]')}>컴포넌트 <span className="font-normal opacity-70">· {items.length}</span></button>
             </div>
           )}
           {/* ── 코너 카드 — SB(BO-AIM-DSP-PG557) 폼블록: 배너 설정 · 코너 타이틀 · 버튼 설정 · 카테고리. 2026-11-12 사용자 요청(작업자 SB 정렬). 카드 1장 유형(상태 안내형)은 타이틀 없이 '카드 가져오기'만(2026-11-12 사용자 요청). ── */}
-          {(hasCornerTitle || hasButtonText || availOptions.length > 0) && fillTab === '코너' && !cardOnly && (
+          {(hasCornerTitle || hasButtonText || availOptions.length > 0) && (fillTab === '코너' || items.length === 0) && !cardOnly && (
             <div className="mb-1">
               {/* 상단 이미지 → 추천 맥락 헤더 → 코너 타이틀 순(CN-DSP-0001 정의: 이미지가 맨 위, 2026-11-25 사용자 요청). */}
               {/* 배너 설정 — 배너 옵션이 있는 유형만 */}
@@ -2041,7 +2031,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             ] as const).map(({ method, mode, label, sub }) => {
               const on = fillMode === mode;
               // 퀵메뉴(업무진입형 카테고리 탭)는 '구좌 전체 추천'(자리째 위임) 불가(2026-11-26 사용자 요청).
-              const blocked = (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (isBarcode && mode !== '운영자 직접') || (isMission && mode !== '운영자 직접') || (isBanner && mode === '운영자 고정 + 추천');
+              // 미션(출석·룰렛)·바코드 = 운영자 편성 + 운영자 편성+추천 둘 다 허용, '구좌 전체 추천'만 차단(껍데기는 운영자가 세팅 → 자리째 위임 불가). 2026-12-03 회의.
+              const blocked = (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (isBarcode && mode === '전부 추천') || (isMission && mode === '전부 추천') || (isBanner && mode === '운영자 고정 + 추천');
               return (
                 <button key={method} type="button" disabled={blocked} onClick={() => { if (!blocked) pickFillMode(mode); }}
                   className={cn('flex flex-col gap-1 rounded-[10px] border px-3 py-2.5 text-left transition', on ? 'border-[#6D28D9] bg-[#f6f3ff]' : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]', blocked && 'cursor-not-allowed opacity-40')}>
@@ -2132,26 +2123,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               <span>{fillMode === '운영자 고정 + 추천' ? <>운영자가 고정한 자리 외 나머지를 <b>추천 엔진</b>이 고객별로 채워요.</> : <>후보 코너 유형을 여러 개 담아두면 <b>추천 엔진</b>이 고객마다 노출 개수만큼 골라요. 없으면 미노출.</>}</span>
             </p>
             {/* 추천 정보 원장 — 어디서 고객 개인정보를 받아 추천하나(CVM/C360/데이터실). MLS 제외(2026-11-30 사용자 요청). 퀵메뉴 제외(자체 6+6 규칙). */}
-            {!isQuickMenu && (
-            <FormBlock title="추천 정보 원장">
-              <div className="px-0.5 py-1">
-                <p className="mb-2 text-[11px] leading-relaxed text-[var(--ink4)]">추천에 쓸 <b className="text-[#6D28D9]">고객 개인정보를 어느 원장</b>에서 받아올지 선택하세요.</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {REC_LEDGERS.map(({ key, label, desc }) => {
-                    const on = recLedger === key;
-                    return (
-                      <button key={key} type="button" onClick={() => setRecLedger(key)} title={desc}
-                        className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold transition', on ? 'border-[#6D28D9] bg-[#6D28D9] text-white' : 'border-[var(--line2)] bg-white text-[var(--ink2)] hover:border-[#c9b8ec] hover:text-[#6D28D9]')}>
-                        {on ? <Check className="h-3 w-3 shrink-0" /> : <Plus className="h-3 w-3 shrink-0 opacity-50" />}
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="mt-2 text-[11px] leading-relaxed text-[var(--ink4)]">{REC_LEDGERS.find((l) => l.key === recLedger)?.desc}</p>
-              </div>
-            </FormBlock>
-            )}
+            {/* 추천 정보 원장(CVM/C360/데이터실) 선택 UI 제거 — 2026-12-03 사용자 요청. 원장 분배는 CVM 협의 사항이라 빌더에서 나누지 않는다. */}
             {/* 퀵메뉴(12칸 고정 + 교체) 개인화 규칙 — 2번 고정 · 개인화 노출 최대 5(수신 6) · 후순위 교체 · 추천 0이면 전부 운영자(2026-11-30 사용자 확정). */}
             {isQuickMenu && (
             <div className="mb-3 rounded-[8px] border border-[#e8ddff] bg-white px-3 py-2.5 text-[12px] leading-relaxed text-[var(--ink2)]">
@@ -2169,41 +2141,40 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             <FormBlock title={`개인화 기준 · ${persoCats.length}`}>
               <div className="px-0.5 py-1">
                 <p className="mb-2 text-[11px] leading-relaxed text-[var(--ink4)]">이 코너 유형에 맞는 <b className="text-[#6D28D9]">개인화 기준(대분류)</b>을 <b>복수 선택</b>하세요. 운영자 제안값이며 CVM 협의로 조정됩니다.</p>
-                {/* 선택형 리스트 — 대분류 + 세부 항목(items)을 모두 펼쳐 표기(툴팁 아님, 2026-12-03 사용자 요청). 선택한 원장(recLedger)이 못 주는 기준은 비활성(모순 조합 방지, 2026-12-01). */}
-                <div className="flex flex-col gap-1.5">
-                  {persoOpts.map(({ category, items }) => {
-                    const owners = ledgersForCategory(category);
-                    // 원장 선택 UI가 없는 퀵메뉴는 게이팅 미적용(잠글 원장 토글이 없으므로 전부 선택 가능).
-                    const allowed = isQuickMenu || owners.includes(recLedger);
+                {/* 개인화 기준 표 — 시트 열 그대로 가로 3단(개인화 옵션 · 세부 개인화 항목 · 구체적인 데이터 예시). 행(대분류)을 눌러 복수 선택. 코너 유형(중분류)마다 옵션이 다름(2026-12-03 사용자 요청). */}
+                <div className="overflow-hidden rounded-[8px] border border-[var(--line2)]">
+                  {/* 헤더 */}
+                  <div className="grid grid-cols-[84px_1fr_1.2fr] gap-x-2 border-b border-[var(--line2)] bg-[var(--th)] px-2.5 py-1.5 text-[10px] font-semibold text-[var(--ink4)]">
+                    <span>개인화 옵션</span><span>세부 개인화 항목</span><span>구체적인 데이터 예시</span>
+                  </div>
+                  {persoOpts.map(({ category, items }, i) => {
                     const on = persoCats.includes(category);
-                    const ownerNames = owners.map((o) => LEDGER_LABEL[o] ?? o).join('·');
                     return (
-                      <button key={category} type="button" disabled={!allowed}
-                        onClick={() => allowed && togglePersoCat(category)}
-                        title={allowed ? undefined : `${ownerNames} 원장에서 제공 — 위에서 원장을 바꾸면 선택할 수 있어요`}
-                        className={cn('flex w-full items-start gap-2 rounded-[8px] border px-2.5 py-2 text-left transition',
-                          !allowed ? 'cursor-not-allowed border-dashed border-[var(--line2)] bg-[var(--th)] opacity-70'
-                          : on ? 'border-[#6D28D9] bg-[#f5f1fd]'
-                          : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]')}>
-                        <span className={cn('mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-[4px] border',
-                          !allowed ? 'border-[var(--line2)] bg-white text-[var(--ink5)]'
-                          : on ? 'border-[#6D28D9] bg-[#6D28D9] text-white'
-                          : 'border-[var(--line3)] bg-white text-transparent')}>
-                          {!allowed ? <Lock className="h-2.5 w-2.5 opacity-60" /> : on ? <Check className="h-3 w-3" /> : <Plus className="h-2.5 w-2.5 text-[var(--ink5)]" />}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className={cn('flex items-center gap-1.5 text-[12px] font-semibold', !allowed ? 'text-[var(--ink5)]' : on ? 'text-[#6D28D9]' : 'text-[var(--ink2)]')}>
-                            {category}
-                            {!allowed && <span className="text-[10px] font-medium opacity-70">· {ownerNames}</span>}
+                      <button key={category} type="button" onClick={() => togglePersoCat(category)}
+                        className={cn('grid w-full grid-cols-[84px_1fr_1.2fr] gap-x-2 px-2.5 py-1.5 text-left transition',
+                          i > 0 && 'border-t border-[var(--line1)]',
+                          on ? 'bg-[#f5f1fd]' : 'bg-white hover:bg-[var(--th)]')}>
+                        {/* 개인화 옵션(대분류) — 체크 + 이름 */}
+                        <span className={cn('flex items-start gap-1 text-[11px] font-semibold leading-[15px] [word-break:keep-all]', on ? 'text-[#6D28D9]' : 'text-[var(--ink2)]')}>
+                          <span className={cn('mt-[1px] grid h-3.5 w-3.5 shrink-0 place-items-center rounded-[3px] border', on ? 'border-[#6D28D9] bg-[#6D28D9] text-white' : 'border-[var(--line3)] bg-white text-transparent')}>
+                            {on ? <Check className="h-2.5 w-2.5" /> : <Plus className="h-2 w-2 text-[var(--ink5)]" />}
                           </span>
-                          <span className="mt-0.5 block text-[11px] leading-relaxed text-[var(--ink4)]">{items.join(', ')}</span>
+                          {category.replace(' 기반', '')}
+                        </span>
+                        {/* 세부 개인화 항목 — 항목별 한 줄 */}
+                        <span className="flex flex-col gap-0.5 text-[11px] leading-[15px] text-[var(--ink2)] [word-break:keep-all]">
+                          {items.map((it) => <span key={it.label}>{it.label}</span>)}
+                        </span>
+                        {/* 구체적인 데이터 예시 — 항목별 한 줄(세부 항목과 행 정렬) */}
+                        <span className="flex flex-col gap-0.5 text-[11px] leading-[15px] text-[var(--ink4)] [word-break:keep-all]">
+                          {items.map((it) => <span key={it.label}>{it.ex}</span>)}
                         </span>
                       </button>
                     );
                   })}
                 </div>
                 {persoCats.length > 0 && (
-                  <p className="mt-2 text-[11px] leading-relaxed text-[var(--ink4)]">선택한 기준의 세부 항목은 <b className="text-[#6D28D9]">{LEDGER_LABEL[recLedger] ?? recLedger}</b>에 <b className="text-[#6D28D9]">제안값</b>으로 전달됩니다.</p>
+                  <p className="mt-2 text-[11px] leading-relaxed text-[var(--ink4)]">선택한 기준은 <b className="text-[#6D28D9]">추천 제안값</b>으로 전달되며, 실제 사용 원장은 CVM 협의로 정해집니다.</p>
                 )}
               </div>
             </FormBlock>

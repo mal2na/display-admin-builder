@@ -1762,6 +1762,11 @@ async function patchVariantDemo() {
     } catch { /* noop */ }
   }
 
+  // ── 룰렛 중분류 재분류(미션형→이벤트형) 정규화 — 2026-12-03 회의. 코너 유형 관리(이벤트형 > 룰렛형)와 빌더 배치 코너 명칭을 일치시킨다. ──
+  //   구 명칭('미션형 · 룰렛형')으로 배치된 코너는 이름·typeLabel을 '이벤트형 · 룰렛형'으로 교체(isRoulette/isMission 판정은 '룰렛' 포함으로 유지).
+  await prisma.corner.updateMany({ where: { name: '미션형 · 룰렛형' }, data: { name: '이벤트형 · 룰렛형' } });
+  await prisma.corner.updateMany({ where: { typeLabel: '미션형 · 룰렛형' }, data: { typeLabel: '이벤트형 · 룰렛형' } });
+
   // ── 하단 CTA(더보기/전체보기) 라벨 표준화 ──
   //   코너 유형의 기본 라벨이 대표 코너명('영화 전체보기')을 물고 있어, 그 유형을 불러오면 상품 코너에도
   //   '영화 전체보기'가 새는 문제. 유형 기본값·스냅샷·기존 인스턴스를 전부 일반 CTA '전체보기'로 통일.
