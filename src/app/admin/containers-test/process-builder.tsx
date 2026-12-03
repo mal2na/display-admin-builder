@@ -1272,19 +1272,23 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     const loaded = o.mode === 'load';
     const { locked, showPriority, h } = opts;
     return (
-      <div className="grid grid-cols-[96px_58px_42px_minmax(60px,1fr)_auto_minmax(72px,1.05fr)_20px] items-center gap-1.5 px-2.5 py-2">
+      <div className="grid grid-cols-[96px_58px_42px_minmax(60px,1fr)_auto_minmax(72px,1.05fr)_20px] items-center gap-1.5 border-b border-[var(--line2)] px-2.5 py-2">
         {/* 1열 — 고정(잠금+배지) / 추가(번호+필수·후보 토글) / 운영자 편성(번호+그립) */}
         {locked ? (
           <span className="flex items-center gap-1 text-[var(--ink4)]"><Lock className="h-3.5 w-3.5" /><span className="rounded-[4px] bg-[#f6f3ff] px-1.5 py-0.5 text-[11px] font-bold text-[#6D28D9]">고정</span></span>
         ) : (
           <span className="flex items-center gap-1">
             <span ref={h?.setRef} {...(h?.props ?? {})} className="flex cursor-grab touch-none items-center gap-0.5 text-[var(--ink4)]"><b className="text-[12px] tabular-nums text-[var(--ink2)]">{no}</b><GripVertical className="h-3.5 w-3.5" /></span>
-            {showPriority && (
-              <div className="flex gap-0.5 rounded-[6px] border border-[var(--line2)] bg-[var(--th)] p-[2px] text-[10px] font-semibold">
-                <button type="button" onClick={() => setItemPriority(o.id, '필수')} className={cn('rounded-[4px] px-1 py-0.5 transition', (o.priority ?? '필수') === '필수' ? 'bg-white text-[var(--ac)] shadow-sm ring-1 ring-[#cfd2ff]' : 'text-[var(--ink4)]')}>필수</button>
-                <button type="button" onClick={() => setItemPriority(o.id, '후보')} className={cn('rounded-[4px] px-1 py-0.5 transition', o.priority === '후보' ? 'bg-white text-[var(--ac)] shadow-sm ring-1 ring-[#cfd2ff]' : 'text-[var(--ink4)]')}>후보</button>
-              </div>
-            )}
+            {showPriority && ((no ?? 99) >= 7 ? (
+              // 7번째 자리부터는 무조건 후보(앞 6자리만 고정·추천·필수) — 2026-12-03 사용자. 세그먼트 아닌 단일 칩, 비활성.
+              <span className="rounded-full border border-[var(--line2)] bg-[var(--th)] px-2 py-[3px] text-[11px] font-semibold text-[var(--ink4)]">후보</span>
+            ) : (
+              // 필수 ↔ 후보 단일 칩(세그먼트 아님) — 클릭하면 토글, 둘 중 하나만 노출(2026-12-03 사용자).
+              <button type="button" onClick={() => setItemPriority(o.id, (o.priority ?? '필수') === '필수' ? '후보' : '필수')}
+                className={cn('rounded-full border px-2 py-[3px] text-[11px] font-semibold transition', (o.priority ?? '필수') === '필수' ? 'border-[#cfd2ff] bg-[var(--ac2)] text-[var(--ac)]' : 'border-[var(--line2)] bg-[var(--th)] text-[var(--ink3)] hover:text-[var(--ink2)]')}>
+                {o.priority ?? '필수'}
+              </button>
+            ))}
           </span>
         )}
         {/* 이동 경로 — 직접 | 조회 */}
@@ -1358,45 +1362,78 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
         <div className="flex items-start gap-1.5 rounded-[8px] bg-[#fff8ef] px-3 py-2 text-[12px] leading-relaxed text-[#b67a12]">
           <span className="mt-0.5">⚠</span><span><b>고정 퀵메뉴</b>는 항상 2번째 자리에 노출됩니다. <b>추천 메뉴</b>가 앞자리를 먼저 채우고, <b>추가 퀵메뉴</b>는 남은 자리에 <b>우선순위대로</b> 노출됩니다.</span>
         </div>
-        {/* 추천 개수 */}
-        <div>
-          <SubTitle desc="고객마다 개인 맞춤으로 노출">추천 개수</SubTitle>
-          <div className="flex items-center gap-2 px-0.5 text-[13px]">
-            <span className="text-[var(--ink3)]">최소</span>
-            <Stepper value={persoMin} min={0} max={persoMax} onChange={(v) => setPersoMin(v)} />
-            <span className="text-[var(--ink4)]">~</span>
-            <span className="text-[var(--ink3)]">최대</span>
-            <Stepper value={persoMax} min={persoMin} max={5} onChange={(v) => setPersoMax(v)} />
-            <span className="ml-1 text-[12px] text-[var(--ink4)]">자리 추천</span>
+        {/* 고정 + 추가 퀵메뉴 — 하나의 박스로 묶음, 테이블 최하단 보더 포함(2026-12-03 사용자 요청). */}
+        <div className="space-y-5 rounded-[12px] border border-[var(--line2)] bg-white p-4">
+          {/* 고정 퀵메뉴 */}
+          <div>
+            <SubTitle desc="추천과 관계없이 항상 2번째 자리에 노출됩니다">고정 퀵메뉴 설정</SubTitle>
+            <div className="border-t border-[var(--line2)]">
+              {chipColHeader('구분')}
+              {fixed ? ChipRow(fixed, null, { locked: true }) : (
+                <button type="button" onClick={addItem} className="flex w-full items-center justify-center gap-1 border-b border-[var(--line2)] px-3 py-4 text-[12px] font-semibold text-[var(--ac)] hover:bg-[var(--th)]"><Plus className="h-3.5 w-3.5" /> 고정 메뉴 추가</button>
+              )}
+            </div>
+          </div>
+          {/* 추가 퀵메뉴 */}
+          <div>
+            <SubTitle desc={`추천이 채우고 남은 자리에 우선순위대로 · 최대 ${EXTRA_MAX}개`}>추가 퀵메뉴 설정</SubTitle>
+            <div className="border-t border-[var(--line2)]">
+              {chipColHeader('우선순위')}
+              <DndContext sensors={itemSensors} collisionDetection={closestCorners} onDragEnd={onItemDragEnd}>
+                <SortableContext items={extras.map((o) => o.id)} strategy={verticalListSortingStrategy}>
+                  <div>
+                    {extras.length === 0 && <p className="border-b border-[var(--line2)] px-3 py-5 text-center text-[12px] text-[var(--ink4)]">아직 추가 메뉴가 없어요 · ‘메뉴 추가’로 등록하세요</p>}
+                    {extras.map((o, idx) => <SortableFillRow key={o.id} id={o.id}>{(h) => ChipRow(o, idx + 1, { showPriority: true, h })}</SortableFillRow>)}
+                  </div>
+                </SortableContext>
+              </DndContext>
+            </div>
+            <p className="mt-1.5 px-0.5 text-[11px] leading-relaxed text-[var(--ink4)]">추가 항목은 <b>추천 메뉴를 받아오지 못할 경우</b> 노출됩니다.</p>
+            <div className="mt-2 flex justify-end">
+              <button type="button" disabled={items.length >= QM_MAX} onClick={addItem} className="inline-flex items-center gap-1 rounded-[8px] border border-[#cfd2ff] bg-[var(--ac2)] px-4 py-2 text-[12px] font-bold text-[var(--ac)] hover:bg-[#e6e8ff] disabled:cursor-not-allowed disabled:border-[var(--line2)] disabled:bg-[var(--th)] disabled:text-[var(--ink4)]"><Plus className="h-3.5 w-3.5" /> 메뉴 추가 ({extras.length}/{EXTRA_MAX})</button>
+            </div>
           </div>
         </div>
-        {/* 고정 퀵메뉴 */}
-        <div>
-          <SubTitle desc="추천과 관계없이 항상 2번째 자리에 노출됩니다">고정 퀵메뉴 설정</SubTitle>
+        {/* 개인화 설정 박스 — 개인화 기준 + 추천 개수(테이블 헤더). 하나의 박스로 묶음(2026-12-03 사용자 요청). */}
+        <div className="space-y-5 rounded-[12px] border border-[var(--line2)] bg-white p-4">
+          {/* 개인화 기준(대분류) — 복수 선택. 코너 유형(중분류)마다 다름. */}
+          <SubTitle desc={`· ${persoCats.length}`}>개인화 기준</SubTitle>
           <div className="border-t border-[var(--line2)]">
-            {chipColHeader('구분')}
-            {fixed ? ChipRow(fixed, null, { locked: true }) : (
-              <button type="button" onClick={addItem} className="flex w-full items-center justify-center gap-1 px-3 py-4 text-[12px] font-semibold text-[var(--ac)] hover:bg-[var(--th)]"><Plus className="h-3.5 w-3.5" /> 고정 메뉴 추가</button>
-            )}
+            <div className="grid grid-cols-[132px_1fr_1.25fr] gap-x-3 border-b border-[var(--line2)] bg-[var(--th)] px-1 py-2.5 text-[14px] font-semibold tracking-[-0.1px] text-[var(--ink2)]">
+              <span>개인화 옵션</span><span>세부 개인화 항목</span><span>구체적인 데이터 예시</span>
+            </div>
+            {persoOpts.map(({ category, items: pitems }) => {
+              const on = persoCats.includes(category);
+              return (
+                <button key={category} type="button" onClick={() => togglePersoCat(category)}
+                  className="group grid w-full grid-cols-[132px_1fr_1.25fr] gap-x-3 border-b border-[var(--line2)] bg-white px-1 py-3 text-left transition hover:bg-[var(--th)]">
+                  <span className={cn('flex items-start gap-2 text-[14px] font-semibold leading-[20px] [word-break:keep-all]', on ? 'text-[#6D28D9]' : 'text-[var(--ink2)]')}>
+                    <span className={cn('grid h-[18px] w-[18px] shrink-0 place-items-center rounded-[5px] border transition', on ? 'border-[#6D28D9] bg-[#6D28D9] text-white' : 'border-[var(--line3)] bg-white text-transparent group-hover:border-[#c9b8ec]')}>
+                      {on && <Check className="h-3 w-3" />}
+                    </span>
+                    {category.replace(' 기반', '')}
+                  </span>
+                  <span className="flex flex-col gap-1 text-[14px] leading-[20px] text-[var(--ink2)] [word-break:keep-all]">
+                    {pitems.map((it) => <span key={it.label}>{it.label}</span>)}
+                  </span>
+                  <span className="flex flex-col gap-1 text-[14px] leading-[20px] text-[var(--ink4)] [word-break:keep-all]">
+                    {pitems.map((it) => <span key={it.label}>{it.ex}</span>)}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-        </div>
-        {/* 추가 퀵메뉴 */}
-        <div>
-          <SubTitle desc={`추천이 채우고 남은 자리에 우선순위대로 · 최대 ${EXTRA_MAX}개`}>추가 퀵메뉴 설정</SubTitle>
+          {/* 추천 개수 — '추천 개수'를 테이블 헤더로(별도 타이틀 제거, 2026-12-03 사용자 요청) */}
           <div className="border-t border-[var(--line2)]">
-            {chipColHeader('우선순위')}
-            <DndContext sensors={itemSensors} collisionDetection={closestCorners} onDragEnd={onItemDragEnd}>
-              <SortableContext items={extras.map((o) => o.id)} strategy={verticalListSortingStrategy}>
-                <div>
-                  {extras.length === 0 && <p className="px-3 py-5 text-center text-[12px] text-[var(--ink4)]">아직 추가 메뉴가 없어요 · ‘메뉴 추가’로 등록하세요</p>}
-                  {extras.map((o, idx) => <SortableFillRow key={o.id} id={o.id}>{(h) => ChipRow(o, idx + 1, { showPriority: true, h })}</SortableFillRow>)}
-                </div>
-              </SortableContext>
-            </DndContext>
-          </div>
-          <p className="mt-1.5 px-0.5 text-[11px] leading-relaxed text-[var(--ink4)]">추가 항목은 <b>추천 메뉴를 받아오지 못할 경우</b> 노출됩니다.</p>
-          <div className="mt-2 flex justify-end">
-            <button type="button" disabled={items.length >= QM_MAX} onClick={addItem} className="inline-flex items-center gap-1 rounded-[8px] border border-[#cfd2ff] bg-[var(--ac2)] px-4 py-2 text-[12px] font-bold text-[var(--ac)] hover:bg-[#e6e8ff] disabled:cursor-not-allowed disabled:border-[var(--line2)] disabled:bg-[var(--th)] disabled:text-[var(--ink4)]"><Plus className="h-3.5 w-3.5" /> 메뉴 추가 ({extras.length}/{EXTRA_MAX})</button>
+            <div className="border-b border-[var(--line2)] bg-[var(--th)] px-3 py-2.5 text-[14px] font-medium text-[var(--ink2)]">추천 개수</div>
+            <div className="flex items-center gap-2 border-b border-[var(--line2)] bg-white px-3 py-3 text-[14px]">
+              <span className="text-[var(--ink3)]">최소</span>
+              <Stepper value={persoMin} min={0} max={persoMax} onChange={(v) => setPersoMin(v)} />
+              <span className="text-[var(--ink4)]">~</span>
+              <span className="text-[var(--ink3)]">최대</span>
+              <Stepper value={persoMax} min={persoMin} max={5} onChange={(v) => setPersoMax(v)} />
+              <span className="ml-1 text-[13px] text-[var(--ink4)]">자리 추천 · 고객마다 개인 맞춤으로 노출</span>
+            </div>
           </div>
         </div>
       </div>
