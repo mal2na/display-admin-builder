@@ -22,7 +22,7 @@ import { MainHomeOfferCard } from '@/components/preview/main-home-card';
 import { benefitTypes, canPersonalize, sbPreviewSrc, cornerAttrSpec } from '@/lib/benefit-corner-types';
 import { BenefitCornerPreview } from '@/app/admin/corner-types/benefit-corner-preview';
 import { PreviewImage } from '@/components/preview/preview-image';
-import { compositionToPreviewCorner } from '@/components/preview/composition-preview';
+import { compositionToPreviewCorner, chipIconForLabel } from '@/components/preview/composition-preview';
 import { FieldRow } from '@/components/ops-ui';
 import { cornerTypeChipClass, layoutLabel, displayLayout, cornerFieldSpec, ZONE_META, ZONE_RANK, type Zone } from '@/lib/display-taxonomy';
 import { persoOptionsFor } from '@/lib/personalization-options';
@@ -62,6 +62,7 @@ function Tip({ text }: { text: string }) {
 }
 import type { ProcessData, PTemplate, PCorner, LibCorner } from './process-data';
 import type { ProductOption } from '../corner-types/corner-type-manager';
+import { seedCategories, isPageExposed, type MenuPage } from '@/lib/menu/model';
 
 const EXPOSE_OPTS = ['항상 노출', '조건 노출', '로그인 시 노출', '비로그인 시 노출', '미노출'];
 
@@ -609,12 +610,96 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single }: { cat
   );
 }
 
+// 퀵메뉴(업무 진입형) 전용 불러오기 모달 — 판매 카탈로그가 아니라 '메뉴 관리(전체메뉴)'의 분류→그룹→페이지에서 고른다(2026-12-03 사용자 요청).
+//  ProductLoadModal과 껍데기(좌 분류 / 우 검색·멀티선택 / 하단 담기)는 동일하되, 데이터가 메뉴 트리이고 FO 노출 가능한 페이지만 선택할 수 있다.
+function MenuLoadModal({ onClose, onAdd }: { onClose: () => void; onAdd: (pages: MenuPage[]) => void }) {
+  const cats = React.useMemo(() => seedCategories(), []);
+  const [active, setActive] = React.useState(cats[0]?.id ?? '');
+  const [q, setQ] = React.useState('');
+  // 메뉴는 한 번에 하나만 불러온다 — 라디오 단일 선택(2026-12-03 사용자 요청). 한 행에 하나의 메뉴.
+  const [selected, setSelected] = React.useState<string | null>(null);
+  const query = q.trim().toLowerCase();
+  const cat = cats.find((c) => c.id === active) ?? cats[0];
+  // 페이지(id) → 페이지 객체, 선택·담기용.
+  const pageById = React.useMemo(() => { const m = new Map<string, MenuPage>(); for (const c of cats) for (const g of c.groups) for (const p of g.pages) m.set(p.id, p); return m; }, [cats]);
+  const pick = (k: string) => setSelected((prev) => (prev === k ? null : k)); // 라디오 — 같은 항목 재클릭 시 해제
+  const selectedInCat = (cid: string) => { const c = cats.find((x) => x.id === cid); if (!c || !selected) return false; return c.groups.some((g) => g.pages.some((p) => p.id === selected)); };
+  const submit = () => { const p = selected ? pageById.get(selected) : null; onAdd(p ? [p] : []); };
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+      <div className="flex h-[72vh] w-full max-w-[760px] flex-col overflow-hidden rounded-[14px] bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2 border-b border-[var(--line2)] px-4 py-3">
+          <Search className="h-4 w-4 text-[var(--ac)]" />
+          <h2 className="text-[14px] font-bold text-[var(--ink)]">메뉴 불러오기</h2>
+          <span className="text-[12px] text-[var(--ink4)]">메뉴 관리(전체메뉴)에 등록된 페이지에서 선택</span>
+          <button type="button" onClick={onClose} className="ml-auto rounded-[6px] p-1 text-[var(--ink3)] hover:bg-[var(--th)]" aria-label="닫기"><X className="h-4 w-4" /></button>
+        </div>
+        <div className="flex min-h-0 flex-1">
+          {/* 좌: 메뉴 분류(마이·혜택·상품·고객지원) */}
+          <div className="w-[190px] shrink-0 overflow-y-auto border-r border-[var(--line2)] p-2">
+            {cats.map((c) => (
+                <button key={c.id} type="button" onClick={() => setActive(c.id)}
+                  className={cn('mb-0.5 flex w-full items-center gap-1.5 rounded-[8px] px-2.5 py-2 text-left text-[13px]', active === c.id ? 'bg-[var(--ac2)] font-semibold text-[var(--ac)]' : 'text-[var(--ink2)] hover:bg-[var(--th)]')}>
+                  <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                  {selectedInCat(c.id) && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ac)]" />}
+                </button>
+            ))}
+          </div>
+          {/* 우: 검색 + 그룹별 페이지 멀티선택(FO 노출 가능한 페이지만) */}
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="border-b border-[var(--line2)] p-2.5">
+              <div className="flex items-center gap-2 rounded-[8px] border border-[var(--line3)] bg-white px-3">
+                <Search className="h-4 w-4 text-[var(--ink4)]" />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="페이지명 검색…" className="h-9 flex-1 bg-transparent text-sm outline-none" autoFocus />
+              </div>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-2">
+              {(cat?.groups ?? []).map((g) => {
+                const pages = g.pages.filter((p) => !query || p.name.toLowerCase().includes(query));
+                if (!pages.length) return null;
+                return (
+                  <div key={g.id} className="mb-1.5">
+                    <p className="px-1 pb-1 pt-1.5 text-[12px] font-semibold text-[var(--ink3)]">{g.name}</p>
+                    {pages.map((p) => {
+                      const exposed = isPageExposed(cat, g, p); // 서비스 차단·미노출 페이지는 선택 불가
+                      const on = selected === p.id;
+                      return (
+                        <button key={p.id} type="button" disabled={!exposed} onClick={() => pick(p.id)}
+                          className={cn('flex w-full items-center gap-3 rounded-[8px] px-2 py-2 text-left', !exposed ? 'cursor-not-allowed opacity-45' : on ? 'bg-[var(--ac2)]' : 'hover:bg-[var(--th)]')}>
+                          <span className={cn('grid h-4 w-4 shrink-0 place-items-center rounded-full border', on ? 'border-[var(--ac)]' : 'border-[var(--line3)]')}>{on && <span className="h-2 w-2 rounded-full bg-[var(--ac)]" />}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13px] font-semibold text-[var(--ink)]">{p.name}</span>
+                            <span className="block truncate text-[11px] text-[var(--ink4)]">{p.url}</span>
+                          </span>
+                          {!exposed && <span className="shrink-0 rounded-[4px] bg-[var(--th)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink4)]">{p.blocked ? '서비스 차단' : '미노출'}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+              {!(cat?.groups ?? []).some((g) => g.pages.some((p) => !query || p.name.toLowerCase().includes(query))) && (
+                <p className="py-10 text-center text-[13px] text-[var(--ink4)]">검색 결과가 없습니다.</p>
+              )}
+            </div>
+          </div>
+        </div>
+        <div className="border-t border-[var(--line2)] p-3">
+          <button type="button" disabled={!selected} onClick={submit}
+            className="h-[44px] w-full rounded-[10px] bg-[var(--ac)] text-[14px] font-bold text-white hover:bg-[var(--ac-h)] disabled:opacity-50">이 메뉴 담기</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ③ 컴포넌트 리스트 행 — dnd-kit 정렬 래퍼(드래그 핸들만 활성화, 2026-11-06 사용자 요청: 우측 패널 순서 변경).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function SortableFillRow({ id, children }: { id: string; children: (h: { setRef: (el: HTMLElement | null) => void; props: any }) => React.ReactNode }) {
+function SortableFillRow({ id, noBorder, children }: { id: string; noBorder?: boolean; children: (h: { setRef: (el: HTMLElement | null) => void; props: any }) => React.ReactNode }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id });
+  // noBorder = 자식(ChipRow)이 스스로 border-b를 그린다 → 래퍼는 보더 생략(이중 보더 방지, 2026-12-03 사용자: 퀵메뉴 한 줄씩).
   return (
-    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn('border-b border-[var(--line2)] bg-white last:border-b-0', isDragging && 'relative z-10 opacity-80 shadow-lg')}>
+    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn('bg-white', !noBorder && 'border-b border-[var(--line2)] last:border-b-0', isDragging && 'relative z-10 opacity-80 shadow-lg')}>
       {children({ setRef: setActivatorNodeRef, props: { ...attributes, ...listeners } })}
     </div>
   );
@@ -1007,8 +1092,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (comp.atoms ?? []).forEach((a: any, j: number) => {
           const label = (a.content || a.name || '').trim();
-          // 링크는 placeholder로 비워두지 말고 세트로 채운다 — 링크값 없으면 라벨 기반 딥링크로(2026-11-05 사용자 요청).
-          if (label && !PV_PLACEHOLDER.test(label)) out.push({ id: `pv-chip-${i}-${j}`, label, icon: a.imageUrl ?? null, link: a.linkUrl || `/menu/${slugLink(label)}`, mode: 'load' });
+          // 아이콘은 기본 비움(null) — 퀵메뉴 아이콘은 '이미지 등록' 빈 상태(점선 박스)로 시작한다(2026-12-03 사용자). 링크는 라벨 기반 딥링크로 세트.
+          if (label && !PV_PLACEHOLDER.test(label)) out.push({ id: `pv-chip-${i}-${j}`, label, icon: null, link: a.linkUrl || `/menu/${slugLink(label)}`, mode: 'load' });
         });
         return;
       }
@@ -1038,6 +1123,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     // 배너형 — '깡통(껍데기) 불러오기'라 ③ 콘텐츠 설정은 비어서 시작한다(2026-11-19 사용자 요청). 배너 소재는 '배너 캠페인'에서 등록하고,
     //  운영자가 '배너 불러오기/조회'로 직접 담는다(미팅 2026-11-17: 배너 이미지·링크는 조회 전용, 어드민은 선택만). 처음부터 데이터가 차 있으면 안 됨.
     if (isBanner) return [];
+    // 퀵메뉴(업무 진입형 카테고리형) — 운영자 편성 12칸 '고정'으로 시작한다(2026-12-03 사용자 요청).
+    //  12칸이 미리 차 있어 '메뉴 추가' 버튼은 비활성이 기본, 행을 삭제하면 활성화된다. 아이콘은 빈 상태(이미지 등록)·행은 조회(불러오기) 기본.
+    if (isChip) return Array.from({ length: 12 }, (_, i) => ({ id: `qm-${i}`, label: '', mode: 'load' as const }));
     // 혜택형도 '껍데기(깡통) 불러오기' — ③ 컴포넌트는 비워서 시작하고, 운영자가 '등록된 혜택에서 불러오기'(모달)로 직접 담는다(2026-11-26 사용자 요청: 껍데기인데 컴포넌트가 다 차있는 게 이상). 카테고리형(칩 기반)은 제외.
     if (isBenefitType && !isCategory) return [];
     // 카테고리형 — 활성 카테고리(칩)에 해당하는 카탈로그 항목으로 시드. 카테고리를 바꾸면 그 카테고리 리스트로 교체된다(2026-11-09 사용자 요청: 카페·베이커리·외식 전환 시 변경).
@@ -1202,11 +1290,18 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     const fillMax = Math.max(0, cvmMaxN);
     const fillMin = Math.max(0, Math.min(cvmMinN, fillMax));
     if (isChip) {
-      // 퀵메뉴(선택형) — 칩 = 운영자 고정만. CVM 보충은 아래 점선 박스로.
-      const chipAtoms = ancs.map((o, i) => ({ id: `anc-${i}-${o.id}`, name: o.label || `고정${i + 1}`, atomType: 'TEXT', content: o.label || `고정 ${i + 1}`, imageUrl: o.icon ?? null, altText: null, linkUrl: o.link ?? null }));
+      // 퀵메뉴(선택형) — 항상 2행(12칸) 유지. 운영자 편성(chipPlain)은 고정·추천 마커 없이 평면 2행, 운영자 편성+추천(isData)은 2번째 고정·앞자리 추천(2026-12-03 사용자: 운영자 편성도 2줄 유지·고정 숨김).
+      // 초기 플레이스홀더 라벨은 'Menu'로(빈 라벨에 '고정 N' 쓰지 않음, 2026-12-03 사용자).
+      // 고정·추천 마커(2번째 고정)는 '운영자 편성 + 추천' 모드에서만. isData(개인화 여부)와 무관하게 fillMode가 기준이다(퀵메뉴는 isPersonal 아니어도 mix UI, 2026-12-03 사용자).
+      const mixMode = fillMode === '운영자 고정 + 추천';
+      const chipPlain = !mixMode;
+      // 운영자 편성+추천은 고정 퀵메뉴(items[0])가 '2번째 자리' 고정이다 → 미리보기 2번째 칸(index 1)에 오도록 자리 재배치.
+      //  추가 퀵메뉴(items[1..])는 1·3·4… 순서로 채운다: [추가1, 고정, 추가2, 추가3 …]. ChipHome이 index 1을 '고정' 배지로 그린다(2026-12-03 사용자).
+      const ordered = (mixMode && ancs.length >= 2) ? [ancs[1], ancs[0], ...ancs.slice(2)] : ancs;
+      const chipAtoms = ordered.map((o, i) => ({ id: `anc-${i}-${o.id}`, name: o.label || 'Menu', atomType: 'TEXT', content: o.label || 'Menu', imageUrl: o.icon ?? null, altText: null, linkUrl: o.link ?? null }));
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const comps = (pv?.components ?? []).map((c: any) => c.componentType === '선택형' ? { ...c, atoms: chipAtoms } : c);
-      onPreviewPatch({ components: comps.length ? comps : [{ id: 'sel-anchor', name: '칩옵션', componentType: '선택형', atoms: chipAtoms }], cvmFillCount: fillMax, cvmFillMin: fillMin });
+      const comps = (pv?.components ?? []).map((c: any) => c.componentType === '선택형' ? { ...c, atoms: chipAtoms, chipRows: 2, chipPlain } : c);
+      onPreviewPatch({ components: comps.length ? comps : [{ id: 'sel-anchor', name: '칩옵션', componentType: '선택형', chipRows: 2, chipPlain, atoms: chipAtoms }], cvmFillCount: fillMax, cvmFillMin: fillMin });
       return;
     }
     // 상품형·혜택·오퍼형 등 리스트 — 코너 유형 관리와 동일한 카드 UI. 운영자 고정만 실카드, CVM 보충은 점선 박스.
@@ -1275,17 +1370,17 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       <div className="grid grid-cols-[96px_58px_42px_minmax(60px,1fr)_auto_minmax(72px,1.05fr)_20px] items-center gap-1.5 border-b border-[var(--line2)] px-2.5 py-2">
         {/* 1열 — 고정(잠금+배지) / 추가(번호+필수·후보 토글) / 운영자 편성(번호+그립) */}
         {locked ? (
-          <span className="flex items-center gap-1 text-[var(--ink4)]"><Lock className="h-3.5 w-3.5" /><span className="rounded-[4px] bg-[#f6f3ff] px-1.5 py-0.5 text-[11px] font-bold text-[#6D28D9]">고정</span></span>
+          <span className="flex items-center gap-1 text-[var(--ink4)]"><Lock className="h-3.5 w-3.5" /><span className="rounded-[4px] bg-[#f6f3ff] px-1.5 py-0.5 text-[11px] font-bold text-[#6D28D9]">2번 고정</span></span>
         ) : (
           <span className="flex items-center gap-1">
             <span ref={h?.setRef} {...(h?.props ?? {})} className="flex cursor-grab touch-none items-center gap-0.5 text-[var(--ink4)]"><b className="text-[12px] tabular-nums text-[var(--ink2)]">{no}</b><GripVertical className="h-3.5 w-3.5" /></span>
             {showPriority && ((no ?? 99) >= 7 ? (
-              // 7번째 자리부터는 무조건 후보(앞 6자리만 고정·추천·필수) — 2026-12-03 사용자. 세그먼트 아닌 단일 칩, 비활성.
-              <span className="rounded-full border border-[var(--line2)] bg-[var(--th)] px-2 py-[3px] text-[11px] font-semibold text-[var(--ink4)]">후보</span>
+              // 7번째 자리부터는 무조건 후보(앞 6자리만 고정·추천·필수) — 2026-12-03 사용자. 사각 chip(DS badge r6), 비활성.
+              <span className="rounded-[6px] border border-[var(--line2)] bg-[var(--th)] px-2 py-0.5 text-[11px] font-semibold leading-[18px] text-[var(--ink4)]">후보</span>
             ) : (
-              // 필수 ↔ 후보 단일 칩(세그먼트 아님) — 클릭하면 토글, 둘 중 하나만 노출(2026-12-03 사용자).
+              // 필수 ↔ 후보 — 세그먼트 아닌 단일 사각 chip(DS badge r6, 알약 아님, 2026-12-03 사용자). 클릭하면 토글.
               <button type="button" onClick={() => setItemPriority(o.id, (o.priority ?? '필수') === '필수' ? '후보' : '필수')}
-                className={cn('rounded-full border px-2 py-[3px] text-[11px] font-semibold transition', (o.priority ?? '필수') === '필수' ? 'border-[#cfd2ff] bg-[var(--ac2)] text-[var(--ac)]' : 'border-[var(--line2)] bg-[var(--th)] text-[var(--ink3)] hover:text-[var(--ink2)]')}>
+                className={cn('rounded-[6px] border px-2 py-0.5 text-[11px] font-semibold leading-[18px] transition', (o.priority ?? '필수') === '필수' ? 'border-[#cfd2ff] bg-[var(--ac2)] text-[var(--ac)]' : 'border-[var(--line2)] bg-[var(--th)] text-[var(--ink3)] hover:text-[var(--ink2)]')}>
                 {o.priority ?? '필수'}
               </button>
             ))}
@@ -1332,17 +1427,14 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       // 운영자 편성 — 등록 순서대로, 최대 12개
       return (
         <div>
-          <div className="mb-3 flex items-start gap-1.5 rounded-[8px] bg-[#fff8ef] px-3 py-2 text-[12px] leading-relaxed text-[#b67a12]">
-            <span className="mt-0.5">⚠</span><span>운영자가 등록한 메뉴를 <b>등록 순서대로</b> 노출합니다. 최대 <b>{QM_MAX}개</b>까지 등록할 수 있습니다.</span>
-          </div>
-          <SubTitle>퀵메뉴 설정</SubTitle>
+          <SubTitle tip={`운영자가 등록한 메뉴를 등록 순서대로 노출합니다. 최대 ${QM_MAX}개까지 등록할 수 있습니다.`}>퀵메뉴 설정</SubTitle>
           <div className="border-t border-[var(--line2)]">
             {chipColHeader('우선순위')}
             <DndContext sensors={itemSensors} collisionDetection={closestCorners} onDragEnd={onItemDragEnd}>
               <SortableContext items={items.map((o) => o.id)} strategy={verticalListSortingStrategy}>
                 <div>
                   {items.length === 0 && <p className="px-3 py-5 text-center text-[12px] text-[var(--ink4)]">아직 메뉴가 없어요 · ‘메뉴 추가’로 등록하세요</p>}
-                  {items.map((o, idx) => <SortableFillRow key={o.id} id={o.id}>{(h) => ChipRow(o, idx + 1, { h })}</SortableFillRow>)}
+                  {items.map((o, idx) => <SortableFillRow key={o.id} id={o.id} noBorder>{(h) => ChipRow(o, idx + 1, { h })}</SortableFillRow>)}
                 </div>
               </SortableContext>
             </DndContext>
@@ -1359,9 +1451,6 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     const EXTRA_MAX = QM_MAX - 1;
     return (
       <div className="space-y-5">
-        <div className="flex items-start gap-1.5 rounded-[8px] bg-[#fff8ef] px-3 py-2 text-[12px] leading-relaxed text-[#b67a12]">
-          <span className="mt-0.5">⚠</span><span><b>고정 퀵메뉴</b>는 항상 2번째 자리에 노출됩니다. <b>추천 메뉴</b>가 앞자리를 먼저 채우고, <b>추가 퀵메뉴</b>는 남은 자리에 <b>우선순위대로</b> 노출됩니다.</span>
-        </div>
         {/* 고정 + 추가 퀵메뉴 — 하나의 박스로 묶음, 테이블 최하단 보더 포함(2026-12-03 사용자 요청). */}
         <div className="space-y-5 rounded-[12px] border border-[var(--line2)] bg-white p-4">
           {/* 고정 퀵메뉴 */}
@@ -1383,7 +1472,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 <SortableContext items={extras.map((o) => o.id)} strategy={verticalListSortingStrategy}>
                   <div>
                     {extras.length === 0 && <p className="border-b border-[var(--line2)] px-3 py-5 text-center text-[12px] text-[var(--ink4)]">아직 추가 메뉴가 없어요 · ‘메뉴 추가’로 등록하세요</p>}
-                    {extras.map((o, idx) => <SortableFillRow key={o.id} id={o.id}>{(h) => ChipRow(o, idx + 1, { showPriority: true, h })}</SortableFillRow>)}
+                    {extras.map((o, idx) => <SortableFillRow key={o.id} id={o.id} noBorder>{(h) => ChipRow(o, idx + 1, { showPriority: true, h })}</SortableFillRow>)}
                   </div>
                 </SortableContext>
               </DndContext>
@@ -2333,6 +2422,11 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             </div>
           </div>
           ) : isChip ? quickMenuFillEl : fillContentEl}
+          {/* 퀵메뉴 '불러오기'(열기방식 조회) → 메뉴 관리(전체메뉴) 리스트 모달. 판매 카탈로그가 아니라 메뉴 트리에서 고른다(2026-12-03 사용자 요청). */}
+          {isChip && loadForId && (
+            <MenuLoadModal onClose={() => setLoadForId(null)}
+              onAdd={(pages) => { addFromCatalog(pages.map((p) => ({ key: p.id, title: p.name, brand: '', imageUrl: chipIconForLabel(p.name), price: null, badge: null, landing: p.url }))); onToast(`${pages.length}개 담음`); }} />
+          )}
           </div>
           {/* 개인화(추천) 설정 — '운영자 고정 + 추천' 또는 '전부 추천'일 때. 위 '불러오기(추가)' 블록과 붙지 않게 상단 간격. 출석체크·룰렛(미션)은 '연결할 미션'으로 채우므로 이 영역 제외(2026-11-30 사용자 요청). 퀵메뉴는 전용 블록(quickMenuFillEl)에서 추천 개수까지 처리하므로 이 공용 개인화 box 제외(2026-12-03 SB v0.41). */}
           {fillMode !== '운영자 직접' && !forcePersonal && !isChip && (
@@ -2491,15 +2585,16 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       )}
 
       {/* ③ 대체 노출 설정(폴백) — 추천을 쓸 때(CVM 수급 또는 전부 추천)만 노출. 코너 콘텐츠 설정(②) '아래'(2026-11-25·2026-11-26 사용자 요청). 홈형은 전용 ②/③에서 처리. */}
-      {!isHome && (isCvmSrc || fillMode === '전부 추천') && (() => {
+      {/* 퀵메뉴형 + 운영자 편성+추천은 ④ 폴백 생략(추가 퀵메뉴가 자체 폴백) — 다른 코너는 유지(2026-12-03 사용자). */}
+      {!isHome && (isCvmSrc || fillMode === '전부 추천') && !(isChip && fillMode === '운영자 고정 + 추천') && (() => {
         const emptyWord = '추천이 비면';
         return (
         <Sec n={nFallback} title="대체 노출 설정 (폴백)" hint="추천이 없을 때 대체 노출을 설정합니다">
-          <div className="space-y-1.5">
+          <div className="grid grid-cols-2 gap-2">
             {(['운영자 편성으로 대체', '미노출'] as const).map((f) => {
               const on = fb === f;
               return (
-                <button key={f} type="button" onClick={() => { setFb(f); onFallbackChange(f); onPreviewFallback(true); }} className={cn('flex w-full items-start gap-2 rounded-[8px] border px-2.5 py-2 text-left text-[12px]', on ? 'border-[#f2c47a] bg-[#fff8ef]' : 'border-[var(--line2)] bg-white opacity-80')}>
+                <button key={f} type="button" onClick={() => { setFb(f); onFallbackChange(f); onPreviewFallback(true); }} className={cn('flex h-full w-full items-start gap-2 rounded-[8px] border px-2.5 py-2 text-left text-[12px]', on ? 'border-[#f2c47a] bg-[#fff8ef]' : 'border-[var(--line2)] bg-white opacity-80')}>
                   <span className={cn('mt-0.5 grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border', on ? 'border-[#e59a2a] bg-[#e59a2a]' : 'border-[var(--line3)]')}>{on && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
                   <span className="min-w-0 flex-1">
                     <b className="text-[var(--ink)]">{f === '미노출' ? '미노출 (기본)' : '운영자 편성으로 대체'}</b>
@@ -3450,7 +3545,17 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
           }
           // 퀵메뉴(업무 진입형 카테고리 탭)는 '보충 모델'이 아니라 12칸 고정+교체 모델 → 'CVM 추천 n~m칸' 보충 박스 미표시(2026-11-30 사용자 확정). 혜택형만 보충 박스.
           const isQuickMenuPv = c.cornerType === '업무 진입형' && /카테고리|칩/.test(`${c.layoutDetail ?? ''} ${c.layout ?? ''}`);
-          return <CornerBlock corner={(c.recSource === 'CVM 데이터 연동' && !isQuickMenuPv)
+          if (isQuickMenuPv) {
+            // 항상 2행(12칸) 유지. 운영자 편성(chipPlain)은 고정·추천 마커 없이 평면, 운영자 편성+추천은 2번째 '고정'·앞자리 추천. recSource로 판정 → 미편집 상태에서도 반영(2026-12-03 사용자: 운영자 편성도 2줄·고정 숨김).
+            const recMode = !!c.recSource && c.recSource !== '운영자 편성';
+            // 아이콘 = 운영자가 '메뉴 불러오기'로 담으면 그 메뉴 아이콘(chipIconForLabel, /assets/quickchip/*)을 같이 가져와 노출한다(2026-12-03 사용자 "아이콘도 같이 가져와야해").
+            //  불러오지 않은 빈 칸은 애초에 아이콘이 null이라 '이미지 등록' 빈 박스로 뜨므로(시드 칩도 imageUrl 없음), 더 이상 quickchip 경로를 스트립하지 않는다.
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            // 퀵메뉴는 빌더 ③에서 pushDataPreview가 fillMode에 맞춰 chipPlain(평면 vs 2번째 고정)을 이미 심어둔다 → 그 값을 존중하고, 없을 때만 recSource 기반(!recMode)으로 폴백(2026-12-03 사용자: 운영자+추천은 2번 고정 노출).
+            const comps = (c.preview?.components ?? []).map((cc: any) => cc.componentType === '선택형' ? { ...cc, chipRows: 2, chipPlain: cc.chipPlain ?? !recMode } : cc);
+            return <CornerBlock corner={{ ...c.preview, components: comps, cvmFillCount: 0 }} />;
+          }
+          return <CornerBlock corner={(c.recSource === 'CVM 데이터 연동')
             ? { ...c.preview, cvmFillCount: (c.preview?.cvmFillCount ?? 0) || 5, cvmFillMin: (c.preview?.cvmFillMin ?? 0) || 3 }
             : { ...c.preview, cvmFillCount: 0 }} />;
         })()}

@@ -1,5 +1,4 @@
 import type { PreviewCorner } from '@/components/preview/blocks';
-import { chipIconForLabel } from '@/components/preview/composition-preview';
 
 // 실제 Corner(+banner·cornerComponents·atoms include) → 미리보기 PreviewCorner.
 //  목록 카드 썸네일과 상세 미리보기가 '같은 실제 코너'를 렌더하도록 공용으로 쓴다(썸네일=상세 일치).
@@ -27,12 +26,13 @@ export function cornerToPreviewCorner(c: any): PreviewCorner {
       return {
         id: cc.component.id, name: cc.component.name, componentType: cc.component.componentType,
         selectedIndex: cc.component.selectedIndex, chipRows: isChip ? (cc.component.chipRows ?? 2) : cc.component.chipRows,
-        ...(isChip ? { chipVariant: 'home' as const } : {}),
+        // 퀵메뉴(ChipHome)는 '운영자 편성 기준' — 고정·추천 마커 없는 평면 2행(chipPlain, 2026-12-03 사용자).
+        ...(isChip ? { chipVariant: 'home' as const, chipPlain: true } : {}),
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         atoms: cc.component.componentAtoms.map((ca: any) => ({
           id: ca.atom.id, name: ca.atom.name, atomType: ca.atom.atomType, content: ca.atom.content,
-          // 퀵메뉴 칩: 아이콘 미저장 시 라벨에서 자동 유추(레퍼런스 퀵칩 아이콘 뱃지).
-          imageUrl: isChip && ca.atom.atomType === 'TEXT' ? (ca.atom.imageUrl ?? chipIconForLabel(ca.atom.content ?? ca.atom.name)) : ca.atom.imageUrl,
+          // 퀵메뉴 칩 아이콘은 '이미지 등록' 빈 상태(null) — 실제 등록 이미지만 노출(2026-12-03 사용자: 코너 유형 관리도 운영자 편성 기준).
+          imageUrl: isChip && ca.atom.atomType === 'TEXT' ? null : ca.atom.imageUrl,
           altText: ca.atom.altText, linkUrl: ca.atom.linkUrl, menuRole: ca.menuRole,
           // 문구 베리에이션(타겟별 CVM 택1) — JSON 파싱. 코너 유형 상세 미리보기에서 함께 보여주기 위해 포함(2026-10-06).
           contentVariants: (() => { try { const v = JSON.parse(ca.atom.contentVariants ?? ''); return Array.isArray(v) && v.length ? v : undefined; } catch { return undefined; } })(),
