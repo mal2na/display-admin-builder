@@ -730,7 +730,11 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 채우는 방식(fillMode) → 수급(recSource) 매핑. ② 라디오 선택이 코너 recSource에 반영돼야 미리보기가 'CVM 구좌'로 바뀐다(2026-11-26 사용자 요청: 개인화면 뚫린 구좌).
   const FILL_TO_REC: Record<string, string> = { '운영자 직접': '운영자 편성', '운영자 고정 + 추천': 'CVM 데이터 연동', '전부 추천': 'CVM 콘텐츠 연동' };
   // 모드 전환(운영자 편성 ↔ 운영자 편성+추천)은 미리보기를 바꾸지 않는다 — 추천 맥락 헤더는 여기서 자동 토글하지 않고, 아래 Y/N 토글(ctxHeaderOn)로만 제어(2026-11-26 사용자 요청: 클릭할 때마다 좌측 이미지가 변하면 안 됨).
-  const pickFillMode = (m: string) => { setFillMode(m); onPersonalChange(m !== '운영자 직접'); const rec = FILL_TO_REC[m] ?? '운영자 편성'; setSrc(rec); onRecSourceChange(rec); };
+  const pickFillMode = (m: string) => {
+    // 배너형 고정 — 수급 방식을 바꾸면 운영자 편성에서 담아둔 배너(컴포넌트)를 '유지하지 않고' 비워서 기본 셸 미리보기로 되돌린다(2026-12-03 사용자 요청: 배너형 고정 규칙).
+    if (corner.cornerType === '배너형' && m !== fillMode) { setItemsByKey({ __flat__: [] }); onPreviewPatch({ components: [] }); }
+    setFillMode(m); onPersonalChange(m !== '운영자 직접'); const rec = FILL_TO_REC[m] ?? '운영자 편성'; setSrc(rec); onRecSourceChange(rec);
+  };
 
   // ── 홈형 추천카드(DSP_05 CN-DSP-0100) — 개인화(CVM NBA 3개) / 운영(수동 입력). 운영일 때 아래 폼값을 미리보기(HomeCardPreview)에 반영(2026-11-30 사용자 스펙). ──
   const homePv = corner.preview?.home;
@@ -1144,7 +1148,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
         // 이동링크 = 배너 등 캠페인의 랜딩값을 그대로(없으면 카테고리 경로). 사이즈/브랜드는 보조 표기로(2026-11-05 사용자 요청).
         label: p.title, icon: p.imageUrl ?? null, link: p.landing ?? `/${(p.category ?? 'menu')}/${p.key}`, sub: p.size ?? p.brand ?? undefined, mode: 'load',
       }));
-      return idx < 0 ? [...xs, ...mapped] : [...xs.slice(0, idx), ...mapped, ...xs.slice(idx + 1)];
+      const next = idx < 0 ? [...xs, ...mapped] : [...xs.slice(0, idx), ...mapped, ...xs.slice(idx + 1)];
+      // 배너형 상한 — 단수형 1개·복수형 10개(2026-12-03 사용자 요청). 초과분은 담지 않는다.
+      return corner.cornerType === '배너형' ? next.slice(0, bannerSingle ? 1 : 10) : next;
     });
     setLoadForId(null);
   };
@@ -1258,6 +1264,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const cornerTypeId = cornerTypeDisplayId(corner.cornerType);
 
   // 운영자 편성 fill 콘텐츠(코너 카드 그룹 + 아이템 리스트) — ③(운영자 편성)과 ⑤(운영자 편성 대체)에서 공용. 전부 추천 시 ③엔 미노출하고, ④ '운영자 편성으로 대체' 선택 시 ⑤에서 풀 편집(2026-11-30 사용자 요청: 5번도 3번처럼 풀 콘텐츠).
+  // 배너형 + 운영자 편성+추천 = 운영자가 데이터를 채우지 않고 추천이 자리째 채움 → ③ 컴포넌트(요소) 리스트·불러오기 없음(2026-12-03 사용자 요청: 컴포넌트 요소 지워도 됨). 셸 미리보기는 좌측 디바이스에서.
   const fillContentEl = (<>
           {fillForFallback && (
             <div className="mb-3 flex items-start gap-1.5 rounded-[8px] bg-[#fff8ef] px-3 py-2 text-[12px] leading-relaxed text-[#b67a12]">
@@ -1846,11 +1853,15 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {isChip ? (
             <button type="button" onClick={addItem} className="mt-2 flex w-full items-center justify-center gap-1 rounded-[8px] border border-[#cfd2ff] bg-[var(--ac2)] py-2 text-[12px] font-bold text-[var(--ac)] hover:bg-[#e6e8ff]"><Plus className="h-3.5 w-3.5" /> 추가</button>
           ) : isBanner ? (
-            (bannerSingle && items.length > 0) ? null : (
+            /* 불러온 뒤에도 버튼을 숨기지 않고 '비활성화'로 둔다(2026-12-03 사용자 요청). 단수형=1개, 복수형=10개까지 담고 그 뒤 비활성. */
+            (() => { const bMax = bannerSingle ? 1 : 10; const bFull = items.length >= bMax; return (
               <div className="mt-3 flex justify-end">
-                <button type="button" onClick={() => setLoadForId(APPEND_LOAD)} className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--line3)] bg-white px-4 py-2 text-[13px] font-bold text-[var(--ink)] hover:border-[var(--ac)] hover:text-[var(--ac)]"><Search className="h-3.5 w-3.5" /> 배너 불러오기</button>
+                <button type="button" disabled={bFull} onClick={() => setLoadForId(APPEND_LOAD)}
+                  className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--line3)] bg-white px-4 py-2 text-[13px] font-bold text-[var(--ink)] hover:border-[var(--ac)] hover:text-[var(--ac)] disabled:cursor-not-allowed disabled:border-[var(--line2)] disabled:bg-[var(--th)] disabled:text-[var(--ink4)] disabled:hover:border-[var(--line2)] disabled:hover:text-[var(--ink4)]">
+                  <Search className="h-3.5 w-3.5" /> 배너 불러오기{bannerSingle ? '' : ` (${items.length}/${bMax})`}
+                </button>
               </div>
-            )
+            ); })()
           ) : canLoad ? (
             <button type="button" onClick={() => setLoadForId(APPEND_LOAD)} className="mt-2 flex w-full items-center justify-center gap-1 rounded-[8px] border border-[#cfd2ff] bg-[var(--ac2)] py-2 text-[12px] font-bold text-[var(--ac)] hover:bg-[#e6e8ff]"><Search className="h-3.5 w-3.5" /> {isBanner ? '배너 캠페인에서 불러오기' : ('등록된 ' + itemWord + '에서 불러오기')}</button>
           ) : null}
@@ -2100,10 +2111,10 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           </div>
           )}
 
-          {/* ── '운영자 고정 + 추천'일 때 컴포넌트(요소)를 박스로 묶음. '운영자 고정 항목' 대타이틀은 제거하고 컴포넌트(요소) 타이틀만(2026-12-03 사용자 요청: 헤더 두 개만). '전부 추천'은 운영자 콘텐츠 없음. ── */}
-          <div className={cn(showFillMode && fillMode === '운영자 고정 + 추천' && 'rounded-[12px] border border-[var(--line2)] bg-white p-4')}>
+          {/* ── 컴포넌트(요소) 영역 — 개인화 기준 위 박스(네모)는 제거(2026-12-03 사용자 요청). 타이틀만 두고 바깥 박스 없음. '전부 추천'은 운영자 콘텐츠 없음. ── */}
+          <div>
           {/* 전부 추천(구좌 전체 추천) — ③에는 아이템을 노출하지 않는다. 대체 항목은 ④ 아래 ⑤ '운영자 편성 대체' 섹션으로 분리(2026-11-30 사용자 요청: ④에서 대체 선택 시 ③가 바뀌지 않고 ⑤에 카드가 생김). */}
-          {forcePersonal || (showFillMode && fillMode === '전부 추천') ? null : isRecQuery ? (
+          {forcePersonal || (showFillMode && fillMode === '전부 추천') || (isBanner && fillMode === '운영자 고정 + 추천') ? null : isRecQuery ? (
           /* ── 추천 질의어 — 운영자가 풀(최대 20개)을 등록, 개인화가 고객마다 맞춤(FO 최대 2개 노출). SB [홈]유형(2026-11-26 사용자 요청). ── */
           <div>
             <p className="mb-3 flex items-start gap-1.5 rounded-[8px] bg-[#f5f1ff] px-3 py-2 text-[12px] leading-relaxed text-[#6D28D9]">
@@ -2239,7 +2250,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 <div className="flex items-center gap-2 text-[13px]">
                   <Stepper value={persoMin} min={1} max={persoMax} onChange={(v) => setPersoMin(v)} />
                   <span className="text-[var(--ink4)]">~</span>
-                  <Stepper value={persoMax} min={persoMin} max={5} onChange={(v) => setPersoMax(v)} />
+                  <Stepper value={persoMax} min={persoMin} max={isBanner ? 10 : 5} onChange={(v) => setPersoMax(v)} />
                   <span className="ml-1 text-[12px] text-[var(--ink4)]">{fillMode === '전부 추천' ? '개 노출' : '자리 추천'}</span>
                 </div>
               </FormRow>
@@ -2310,14 +2321,14 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
         return (
         <Sec n={nFallback} title="대체 노출 설정 (폴백)" hint="추천이 없을 때 대체 노출을 설정합니다">
           <div className="space-y-1.5">
-            {(['미노출', '운영자 편성으로 대체'] as const).map((f) => {
+            {(['운영자 편성으로 대체', '미노출'] as const).map((f) => {
               const on = fb === f;
               return (
                 <button key={f} type="button" onClick={() => { setFb(f); onFallbackChange(f); onPreviewFallback(true); }} className={cn('flex w-full items-start gap-2 rounded-[8px] border px-2.5 py-2 text-left text-[12px]', on ? 'border-[#f2c47a] bg-[#fff8ef]' : 'border-[var(--line2)] bg-white opacity-80')}>
                   <span className={cn('mt-0.5 grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border', on ? 'border-[#e59a2a] bg-[#e59a2a]' : 'border-[var(--line3)]')}>{on && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
                   <span className="min-w-0 flex-1">
                     <b className="text-[var(--ink)]">{f === '미노출' ? '미노출 (기본)' : '운영자 편성으로 대체'}</b>
-                    <span className="block text-[var(--ink4)]">{f === '미노출' ? `${emptyWord} 이 코너는 노출되지 않아요.` : (fillMode === '전부 추천' ? `${emptyWord} 아래 ‘운영자 편성 대체’에 등록한 카드를 대신 노출해요.` : `${emptyWord} 위 ‘대체 항목’에 등록한 운영자 편성을 대신 노출해요.`)}</span>
+                    <span className="block text-[var(--ink4)]">{f === '미노출' ? `${emptyWord} 이 코너는 노출되지 않아요.` : ((fillMode === '전부 추천' || isBanner) ? `${emptyWord} 아래 ‘운영자 편성 대체’에 등록한 카드를 대신 노출해요.` : `${emptyWord} 위 ‘대체 항목’에 등록한 운영자 편성을 대신 노출해요.`)}</span>
                   </span>
                 </button>
               );
@@ -2328,7 +2339,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       })()}
 
       {/* ⑤ 운영자 편성 대체 — 구좌 전체 추천이 비었을 때 노출할 카드를 운영자가 직접 등록. ④에서 '운영자 편성으로 대체'를 고르면 ③(구좌 전체 추천)를 바꾸지 않고 여기 ⑤에 카드가 생긴다(2026-11-30 사용자 요청). items 상태 공유 → 미리보기 폴백에 반영. */}
-      {!isHome && showFillMode && fillMode === '전부 추천' && fb === '운영자 편성으로 대체' && (
+      {!isHome && showFillMode && fb === '운영자 편성으로 대체' && (fillMode === '전부 추천' || (isBanner && fillMode === '운영자 고정 + 추천')) && (
         <Sec n={nFallback + 1} title="운영자 편성 대체" hint="추천이 비면 노출할 콘텐츠를 운영자 편성으로 등록합니다">
           <p className="mb-3 flex items-start gap-1.5 rounded-[8px] bg-[#fff8ef] px-3 py-2 text-[12px] leading-relaxed text-[#b67a12]">
             <UserCog className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -3217,6 +3228,25 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
           // 추천질의형(홈 AI 질의 칩) — 전용 렌더(SB DSP_06 [홈]유형). layoutDetail/name으로 판정.
           const isRecQuery = /추천\s*질의/.test(`${c.layoutDetail ?? ''} ${c.name}`);
           if (isRecQuery && c.preview) return <RecQueryCard corner={c.preview} />;
+          // 배너형 — 불러오기 전(빈 구좌)엔 코너 유형 관리와 '동일한' 셸 UI(BannerShellPreview), 운영자가 배너를 담으면(조회·불러오기) 그 실제 배너를 미리보기에 반영(2026-12-03 사용자 요청). CornerBlock(배너 캠페인 관리 등)은 불변.
+          if (c.cornerType === '배너형') {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const bComps = (c.preview?.components ?? []).filter((x: any) => x.componentType === '배너형');
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const hasRealBanner = bComps.some((x: any) => {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              const img = (x.atoms ?? []).find((a: any) => a.atomType === 'IMAGE' || a.atomType === 'ICON');
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              const txt = (x.atoms ?? []).find((a: any) => a.atomType === 'TEXT');
+              const src = (img?.imageUrl ?? img?.content ?? '') as string;
+              const title = ((txt?.content ?? '') as string).trim();
+              return (!!src && /(^data:|^https?:|\/banner-)/i.test(src)) || (!!title && !/^(배너|배너 타이틀|Title|SubTitle)$/i.test(title));
+            });
+            // 운영자 편성+추천(recFilled) = 추천이 자리를 채우므로 기본 미리보기는 '셸' — 담긴 배너(운영자 편성 대체 ⑤)는 '폴백' 미리보기에서만 실배너로(replaced). 운영자 편성(직접)이면 항상 실배너(2026-12-03 사용자 요청).
+            const recFilled = !!c.recSource && c.recSource !== '운영자 편성';
+            if (hasRealBanner && (!recFilled || replaced)) return <CornerBlock corner={{ ...c.preview, cvmFillCount: 0 }} />;
+            return <BannerShellPreview multi={/스와이프|복수/.test(`${c.shell ?? ''} ${c.layout ?? ''} ${c.layoutDetail ?? ''}`)} size="md" />;
+          }
           const isBenefit = c.cornerType === '혜택형' || c.cornerType === '혜택·오퍼형';
           const design = benefitDesignKey(c.sbImage) ?? (isBenefit ? (() => {
             const l = c.layoutDetail ?? c.layout ?? '';
