@@ -1424,16 +1424,16 @@ async function main() {
       hbOrder += 1;
     }
 
-    // ── 전 케이스 기본 배치(2026-12-03 사용자 요청) — 코너 유형 관리 혜택형 10종(benefitTypes SSOT)을 '혜택 로그인' 템플릿에 모두 얹는다. ──
+    // ── 전 케이스 기본 배치(2026-12-03 사용자 요청) — 코너 유형 관리 혜택형 10종(benefitTypes SSOT)을 '혜택 로그인'·'혜택 비로그인' 템플릿에 모두 얹는다. ──
     //  메인형(홈형)만 제외. 모달 '코너 추가'(createBenefitCornerInstance)와 동일 shape(cornerType=benefitMap.base '혜택·오퍼형', name/typeLabel='중분류 · 레이아웃', SB 프리뷰).
-    //  내용은 껍데기(빌더에서 채움). 위 HYETAEK 레거시 배치(혜택형 · 세로형 등)는 benefitNames에 없어 pruneBenefitTemplates가 자동 제거 → 중복 없음.
-    for (const t of benefitTypes()) {
+    //  내용은 껍데기(빌더에서 채움). 로그인/비로그인은 독립 인스턴스(한쪽 편집이 다른 쪽에 안 번지게). 위 HYETAEK 레거시 배치는 benefitNames에 없어 pruneBenefitTemplates가 자동 제거 → 중복 없음.
+    const makeBenefitCorner = async (t: { mid: string; layout: string }) => {
       const m = benefitMap(t.mid, t.layout);
       const cn = await corner(
         {
           name: `${t.mid} · ${t.layout}`,
           typeLabel: `${t.mid} · ${t.layout}`, // 코너 유형 관리 15종 매핑 이름 — 코너 구성↔코너유형관리 일치
-          cornerType: m.base as CornerType,     // '혜택·오퍼형'
+          cornerType: m.base as CornerType,     // '혜택·오퍼형'(바코드형은 '바코드형')
           layoutDetail: m.detail,
           bigBanner: /배너/.test(m.detail),
           maxItems: m.items ?? undefined,
@@ -1442,7 +1442,13 @@ async function main() {
         [],
       );
       await prisma.corner.update({ where: { id: cn.id }, data: { sampleImageUrl: sbPreviewSrc(t.mid, t.layout) } });
-      await prisma.templateCorner.create({ data: { templateId: template.id, cornerId: cn.id, order: hbOrder } });
+      return cn;
+    };
+    for (const t of benefitTypes()) {
+      const cnLogin = await makeBenefitCorner(t);
+      await prisma.templateCorner.create({ data: { templateId: template.id, cornerId: cnLogin.id, order: hbOrder } });
+      const cnGuest = await makeBenefitCorner(t);
+      await prisma.templateCorner.create({ data: { templateId: beBase.id, cornerId: cnGuest.id, order: hbOrder } });
       hbOrder += 1;
     }
   }
