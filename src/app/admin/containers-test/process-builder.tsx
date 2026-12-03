@@ -819,6 +819,10 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     // 배너형 고정 — 수급 방식을 바꾸면 운영자 편성에서 담아둔 배너(컴포넌트)를 '유지하지 않고' 비워서 기본 셸 미리보기로 되돌린다(2026-12-03 사용자 요청: 배너형 고정 규칙).
     if (corner.cornerType === '배너형' && m !== fillMode) { setItemsByKey({ __flat__: [] }); onPreviewPatch({ components: [] }); }
     setFillMode(m); onPersonalChange(m !== '운영자 직접'); const rec = FILL_TO_REC[m] ?? '운영자 편성'; setSrc(rec); onRecSourceChange(rec);
+    // 추천 맥락 헤더 디폴트를 '수급 전환 즉시' 반영(effect[ fillMode ] 타이밍에 의존하지 않음). '운영자 편성 + 추천'만 Y, 나머지는 끈다(2026-12-03 사용자 확정).
+    const ctxOn = m === '운영자 고정 + 추천' && !isQuickMenu && corner.cornerType !== '배너형';
+    setCtxHeaderOn(ctxOn);
+    onPreviewPatch({ contextHeader: ctxOn, contextHeaderText: ctxOn ? (ctxHeaderText || null) : null });
   };
 
   // ── 홈형 추천카드(DSP_05 CN-DSP-0100) — 개인화(CVM NBA 3개) / 운영(수동 입력). 운영일 때 아래 폼값을 미리보기(HomeCardPreview)에 반영(2026-11-30 사용자 스펙). ──
@@ -1077,6 +1081,12 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 상태 안내형 = '상태 카드'를 뭉텅이로 가져오기 전용(값·보조문구는 런타임 고객 데이터 @me, 2026-11-05 사용자 요청).
   //  칩형을 제외한 모든 아이템 리스트 유형은 '불러오기 전용'(행=변경, 직접 입력 없음).
   const loadOnly = !isChip;
+  // 폴백 '운영자 편성으로 대체' 시 운영자 편성 콘텐츠를 ⑤ 섹션에 띄우는 유형.
+  //  전부 추천(구좌 전체 추천)은 모두, 운영자 편성+추천은 비-퀵메뉴·비-미션(제휴사형 리스트형 등)도 ⑤로.
+  //  이 코너들은 ③에 운영자 고정 리스트가 없어(개인화 기준만), 대체 콘텐츠를 넣을 곳이 ⑤뿐이다.
+  //  퀵메뉴는 '추가 퀵메뉴'가 자체 폴백, 미션(출석·룰렛)은 매핑 풀에서 추천이 대체(2026-12-03 사용자 요청: 제휴사형 리스트형은 운영자 편성으로 대체 누르면 5번에 떠야 함).
+  const fillMixToFifth = fillMode === '운영자 고정 + 추천' && !isChip && !isMission;
+  const fallbackToFifth = showFillMode && (fillMode === '전부 추천' || fillMixToFifth);
   const itemWord = corner.cornerType === '콘텐츠 안내형' ? '영화' : isStatus ? '상태' : isProfile ? '고객정보' : corner.cornerType === '업무 진입형' ? '메뉴' : isBanner ? '배너' : isBenefitList ? '혜택' : '항목';
   const loadFields = corner.cornerType === '콘텐츠 안내형' ? '이미지·제목·평점·예매율' : (isStatus || isProfile) ? '값 자동(@me)' : isBanner ? '배너 이미지·문구·랜딩' : '로고·혜택 문구·브랜드';
   // 좌측 미리보기에 '실제로 보이는' 항목을 ③채우기 기본값으로 — 채워진 코너는 그 코너의 콘텐츠와 1:1 일치(2026-11-05 사용자 요청).
@@ -1126,8 +1136,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     // 퀵메뉴(업무 진입형 카테고리형) — 운영자 편성 12칸 '고정'으로 시작한다(2026-12-03 사용자 요청).
     //  12칸이 미리 차 있어 '메뉴 추가' 버튼은 비활성이 기본, 행을 삭제하면 활성화된다. 아이콘은 빈 상태(이미지 등록)·행은 조회(불러오기) 기본.
     if (isChip) return Array.from({ length: 12 }, (_, i) => ({ id: `qm-${i}`, label: '', mode: 'load' as const }));
-    // 혜택형도 '껍데기(깡통) 불러오기' — ③ 컴포넌트는 비워서 시작하고, 운영자가 '등록된 혜택에서 불러오기'(모달)로 직접 담는다(2026-11-26 사용자 요청: 껍데기인데 컴포넌트가 다 차있는 게 이상). 카테고리형(칩 기반)은 제외.
-    if (isBenefitType && !isCategory) return [];
+    // 혜택형도 '껍데기(깡통) 불러오기' — ③ 컴포넌트는 비워서 시작하고, 운영자가 '등록된 혜택에서 불러오기'(모달)로 직접 담는다(2026-11-26 사용자 요청: 껍데기인데 컴포넌트가 다 차있는 게 이상).
+    //  카테고리 탭을 실제로 켠 경우(chipMode)만 제외 — 그땐 아래 카테고리별 시드가 처리. 카테고리형 '정의'만 가진 코너(세로형(카테고리형) 등)라도 카테고리 설정이 OFF(flat)면 빈 상태로 시작(2026-12-03 사용자 요청: 데이터 안 들어있는 상태로 제공).
+    if (isBenefitType && !chipMode) return [];
     // 카테고리형 — 활성 카테고리(칩)에 해당하는 카탈로그 항목으로 시드. 카테고리를 바꾸면 그 카테고리 리스트로 교체된다(2026-11-09 사용자 요청: 카페·베이커리·외식 전환 시 변경).
     if (chipMode && isCategory && catalog.length) {
       const activeCat = chips[chipIdx];
@@ -1575,14 +1586,14 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           )}
           {/* ── 코너 속성 / 아이템 탭 — 등록을 나눠서(2026-11-05 사용자 요청). 코너 속성이 없으면(배너형 등) 아이템만 노출. 카드 1장 유형(프로필·상태)은 탭 없음.
                컴포넌트가 0이면(출석체크·룰렛 등 연결할 미션으로만 구성 → 컴포넌트 탭이 빈 경우) 세그먼티드 컨트롤을 숨기고 코너 카드만 노출(2026-12-03 사용자 요청). ── */}
-          {(hasCornerTitle || hasButtonText || availOptions.length > 0) && !cardOnly && items.length > 0 && (
+          {(hasCornerTitle || hasButtonText || availOptions.length > 0) && !cardOnly && !isMission && (
             <div className="mb-3 mt-1 flex gap-1.5 rounded-[8px] border border-[var(--line2)] bg-[var(--th)] p-1 text-[12px] font-semibold">
               <button type="button" onClick={() => setFillTab('코너')} className={cn('flex-1 rounded-[6px] border px-3 py-1.5 text-center transition', fillTab === '코너' ? 'border-[var(--line3)] bg-white text-[var(--ac)] shadow-sm' : 'border-transparent text-[var(--ink3)] hover:text-[var(--ink2)]')}>코너 카드</button>
               <button type="button" onClick={() => setFillTab('아이템')} className={cn('flex-1 rounded-[6px] border px-3 py-1.5 text-center transition', fillTab === '아이템' ? 'border-[var(--line3)] bg-white text-[var(--ac)] shadow-sm' : 'border-transparent text-[var(--ink3)] hover:text-[var(--ink2)]')}>컴포넌트 <span className="font-normal opacity-70">· {items.length}</span></button>
             </div>
           )}
           {/* ── 코너 카드 — SB(BO-AIM-DSP-PG557) 폼블록: 배너 설정 · 코너 타이틀 · 버튼 설정 · 카테고리. 2026-11-12 사용자 요청(작업자 SB 정렬). 카드 1장 유형(상태 안내형)은 타이틀 없이 '카드 가져오기'만(2026-11-12 사용자 요청). ── */}
-          {(hasCornerTitle || hasButtonText || availOptions.length > 0) && (fillTab === '코너' || items.length === 0) && !cardOnly && (
+          {(hasCornerTitle || hasButtonText || availOptions.length > 0) && (fillTab === '코너' || isMission) && !cardOnly && (
             <div className="mb-1">
               {/* 상단 이미지 → 추천 맥락 헤더 → 코너 타이틀 순(CN-DSP-0001 정의: 이미지가 맨 위, 2026-11-25 사용자 요청). */}
               {/* 배너 설정 — 배너 옵션이 있는 유형만 */}
@@ -1797,13 +1808,33 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {/* ── 아이템 탭(또는 코너 속성이 없는 유형)에서만 아이템 리스트 노출 ── */}
           {!cardOnly && !isBarcode && (!(hasCornerTitle || hasButtonText || availOptions.length > 0) || fillTab === '아이템') && (
           <>
+          {/* 카테고리 설정 + 컴포넌트를 하나의 박스로 묶는다(2026-12-03 사용자 요청: 개인화 기준 박스처럼 하나로). 내부는 카테고리 설정 ─ (간격) ─ 컴포넌트. */}
+          <div className="rounded-[12px] border border-[var(--line2)] bg-white p-4">
           {/* 탭(카테고리) 설정 — 컴포넌트 탭으로 이동(2026-11-25 사용자 요청: 코너 카드 아님). 사용 여부 + 카테고리 선택(불러오기) + 메뉴 테이블. */}
           {(isCategory || availOptions.includes('칩')) && (
-            <FormBlock table title="카테고리 설정" desc="카테고리 구분(탭)">
+            <FormBlock table title="카테고리 탭 설정" desc="카테고리 구분(탭)">
               <FormRow label="사용 여부" req>
                 <RadioRow options={['Y', 'N'] as const} value={catOn ? 'Y' : 'N'} onChange={(v) => { const on = v === 'Y'; setCatOn(on); onOptionsChange({ ...optOn, ['칩']: on }, ctaLabelVal); }} />
               </FormRow>
-              {/* 메뉴 테이블(이동경로·아이콘·열기방식·경로상세)은 업무진입형 '메뉴'에만 필요. 카테고리형은 탭이 컴포넌트 리스트에 바로 이어지므로 이동경로 불필요 — 칩 관리는 아래 '카테고리' 블록에서(2026-11-25 사용자 요청). */}
+              {/* 카테고리형(상품형·혜택·오퍼형) — SB PG558 9-1/11-2: 사용 여부 Y면 '카테고리 선택'(불러오기 + 항목명 칩). 칩을 눌러 카테고리별 컴포넌트 내용을 구성(2026-12-03 사용자 요청: 카테고리 UI를 SB 폼으로. 기존 별도 칩 박스는 제거하고 이 폼블록으로 통합). */}
+              {catOn && isCategory && (
+                <FormRow label="카테고리 선택" req>
+                  <div className="flex flex-col gap-1 pt-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button type="button" onClick={() => setChipLoadOpen(true)} className="inline-flex h-[28px] items-center gap-1 rounded-[6px] border border-[var(--line2)] bg-white px-2.5 text-[12px] font-medium text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)]"><Search className="h-3 w-3" /> 불러오기</button>
+                      {chips.map((c, i) => (
+                        <span key={i} onClick={() => setActiveChip(i)}
+                          className={cn('inline-flex cursor-pointer items-center gap-1 rounded-[6px] border px-2 py-1 text-[12px] font-medium', i === chipIdx ? 'border-[var(--ac)] bg-[var(--ac2)] text-[var(--ac)]' : 'border-[var(--line3)] bg-white text-[var(--ink2)]')}>
+                          {c}
+                          <button type="button" onClick={(e) => { e.stopPropagation(); setChips((cs) => cs.filter((_, j) => j !== i)); }} className="text-[var(--ink4)] hover:text-[var(--bad)]"><X className="h-3 w-3" /></button>
+                        </span>
+                      ))}
+                    </div>
+                    {chips.length > 0 && <p className="text-[11px] text-[var(--ink4)]">칩을 눌러 카테고리별 <b>컴포넌트 내용</b>을 구성해요</p>}
+                  </div>
+                </FormRow>
+              )}
+              {/* 메뉴 테이블(이동경로·아이콘·열기방식·경로상세)은 업무진입형 '메뉴'에만 필요. 카테고리형은 탭이 컴포넌트 리스트에 바로 이어지므로 이동경로 불필요(2026-11-25 사용자 요청). */}
               {catOn && !isCategory && (<>
                 <FormRow label="카테고리 선택" req>
                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -1878,28 +1909,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             </FormBlock>
           )}
           {/* 인디케이터(스와이프) 폼 제거 — 리스트 코너에서 인디케이터 사용 안 함(2026-11-25 Slack 확정). */}
-          {/* 카테고리형 — 상단 카테고리 칩 관리(불러오기). 칩 선택 시 아래 컴포넌트 리스트가 그 카테고리로 전환(카테고리별 데이터 세팅, 2026-11-06 사용자 요청).
-              사용 여부(catOn)=N이면 아예 노출하지 않는다(2026-11-25 사용자 요청). */}
-          {isCategory && catOn && (
-            <div className="mb-3 rounded-[8px] border border-[var(--line3)] bg-white p-2.5">
-              <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
-                <span className="text-[12px] font-bold text-[var(--ink2)]">카테고리</span>
-                <span className="rounded-full bg-[var(--th)] px-1.5 text-[11px] font-bold text-[var(--ink3)]">{chips.length}</span>
-                <span className="text-[11px] font-normal text-[var(--ink4)]">· 칩을 눌러 카테고리별 컴포넌트를 구성해요</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {chips.map((c, i) => (
-                  <span key={i} onClick={() => setActiveChip(i)}
-                    className={cn('inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] font-medium', i === chipIdx ? 'border-[var(--ac)] bg-[var(--ac2)] text-[var(--ac)]' : 'border-[var(--line3)] bg-white text-[var(--ink2)]')}>
-                    {c}
-                    <button type="button" onClick={(e) => { e.stopPropagation(); setChips((cs) => cs.filter((_, j) => j !== i)); }} className="text-[var(--ink4)] hover:text-[var(--bad)]"><X className="h-3 w-3" /></button>
-                  </span>
-                ))}
-                <button type="button" onClick={() => setChipLoadOpen(true)} className="inline-flex items-center gap-0.5 rounded-full border border-dashed border-[#cfd2ff] px-2.5 py-1 text-[12px] font-semibold text-[var(--ac)]"><Plus className="h-3 w-3" /> 카테고리 불러오기</button>
-              </div>
-              {chips.length === 0 && <p className="mt-1.5 text-[11px] text-[var(--ink4)]">먼저 카테고리를 불러온 뒤, 칩마다 아래에서 컴포넌트를 등록하세요.</p>}
-            </div>
-          )}
+          {/* 카테고리형 칩 관리(카테고리 선택·불러오기)는 위 '카테고리 탭 설정' 폼블록으로 통합 — SB PG558대로(2026-12-03 사용자 요청: 카테고리 UI를 SB 폼으로). 별도 칩 박스 제거. */}
           {/* 배너 안내문구(노란 경고 박스) 제거 → 아래 '컴포넌트(요소)' 타이틀의 ⓘ 툴팁으로 이동(2026-12-03 사용자 요청). */}
           {/* ── 아이템 — 실제 노출 항목 리스트. SB(상품 전시 수정) 표 규격: 회색 헤더 + 단일 보더 컨테이너 + 행 구분선(행은 인라인 편집 유지). ── */}
           {chipMode && (
@@ -1908,6 +1918,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               <span className="text-[var(--ink4)]">— 위 {isCategory ? '카테고리' : '칩'}를 눌러 따로 구성</span>
             </div>
           )}
+          {/* 카테고리 설정 블록과 컴포넌트 영역이 붙어 보이지 않게 간격(2026-12-03 사용자 요청: 카테고리 설정이랑 컴포넌트 UI가 너무 붙어 있어). */}
+          {(isCategory || availOptions.includes('칩')) && <div aria-hidden className="h-6" />}
           {/* 컴포넌트 라벨 + 양 옆 없는 테이블(border-y). 비배너형은 컬럼 헤더(순서·이미지·컴포넌트 타이틀·이동 링크·불러오기·삭제). 2026-11-11 사용자 요청. */}
           <SubTitle desc={isBanner ? undefined : `${itemWord} ${items.length}개`} tip={isBanner ? ("배너 소재는 ‘배너 캠페인 관리’에서 등록하고, 이 화면에서는 ‘배너 불러오기’로 선택해 구성합니다." + (bannerSingle ? " 단수형은 배너 1개만 담을 수 있어요." : "")) : undefined}>{isBanner ? '컴포넌트(요소)' : '컴포넌트'}</SubTitle>
           <div className={cn('border-y border-[var(--line2)]', isProduct && 'overflow-x-auto')}>
@@ -2145,8 +2157,12 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               </div>
             ); })()
           ) : canLoad ? (
-            <button type="button" onClick={() => setLoadForId(APPEND_LOAD)} className="mt-2 flex w-full items-center justify-center gap-1 rounded-[8px] border border-[#cfd2ff] bg-[var(--ac2)] py-2 text-[12px] font-bold text-[var(--ac)] hover:bg-[#e6e8ff]"><Search className="h-3.5 w-3.5" /> {isBanner ? '배너 캠페인에서 불러오기' : ('등록된 ' + itemWord + '에서 불러오기')}</button>
+            /* 불러오기 버튼 — 우측 정렬 · 색 없는 보더 버튼(2026-12-03 사용자 요청: '혜택 불러오기'로 줄이고 우측 보더 버튼). */
+            <div className="mt-2 flex justify-end">
+              <button type="button" onClick={() => setLoadForId(APPEND_LOAD)} className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--line3)] bg-white px-4 py-2 text-[13px] font-bold text-[var(--ink)] hover:border-[var(--ac)] hover:text-[var(--ac)]"><Search className="h-3.5 w-3.5" /> {itemWord} 불러오기</button>
+            </div>
           ) : null}
+          </div>
           </>
           )}
           {/* CVM 데이터 연동 요청(요청 중분류·나머지 요청 개수·CVM 미제공 목록) UI 제거 — 채우는 방식(운영자 고정+추천)으로 대체(2026-11-25 사용자 요청). */}
@@ -2448,8 +2464,10 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {/* 퀵메뉴 '직접' 행 아이콘 = 로컬(PC) 이미지 등록용 숨은 파일 입력(2026-12-03 사용자). */}
           {isChip && <input ref={iconFileRef} type="file" accept="image/*" onChange={onIconFile} className="hidden" />}
           </div>
-          {/* 개인화(추천) 설정 — '운영자 고정 + 추천' 또는 '전부 추천'일 때. 위 '불러오기(추가)' 블록과 붙지 않게 상단 간격. 출석체크·룰렛(미션)은 '연결할 미션'으로 채우므로 이 영역 제외(2026-11-30 사용자 요청). 퀵메뉴는 전용 블록(quickMenuFillEl)에서 추천 개수까지 처리하므로 이 공용 개인화 box 제외(2026-12-03 SB v0.41). */}
-          {fillMode !== '운영자 직접' && !forcePersonal && !isChip && (
+          {/* 개인화(추천) 설정 — '운영자 고정 + 추천' 또는 '전부 추천'일 때. 위 '불러오기(추가)' 블록과 붙지 않게 상단 간격. 출석체크·룰렛(미션)은 '연결할 미션'으로 채우므로 이 영역 제외(2026-11-30 사용자 요청). 퀵메뉴는 전용 블록(quickMenuFillEl)에서 추천 개수까지 처리하므로 이 공용 개인화 box 제외(2026-12-03 SB v0.41).
+              코너 카드/컴포넌트 탭이 있으면 '컴포넌트' 탭에서만(= 컴포넌트 리스트 아래) 노출하고 '코너 카드' 탭에는 숨긴다(2026-12-03 사용자 요청: 개인화 기준·추천 개수는 코너 카드에 안 뜨고 컴포넌트 밑으로). 탭이 없는 유형은 항상 노출. */}
+          {/* '전부 추천'(구좌 전체 추천)은 코너 카드/컴포넌트 탭과 무관하게 개인화 박스(후보 코너 유형·추천 개수)를 항상 노출 — 탭 게이트에 가려 '코너 여러 개 선택' UI가 사라지던 버그(2026-12-03 사용자 요청). 운영자 편성+추천만 '컴포넌트' 탭에서(운영자 고정 리스트 아래). */}
+          {fillMode !== '운영자 직접' && !forcePersonal && !isChip && (fillMode === '전부 추천' || !((hasCornerTitle || hasButtonText || availOptions.length > 0) && !cardOnly && !isMission && fillTab === '코너')) && (
           /* 개인화(추천) 설정도 '운영자 고정 항목'과 짝을 맞춰 하나의 박스로 묶음(개인화 기준·추천 개수 등). 2026-12-03 사용자 요청. */
           <div className={cn('mb-4 mt-4 rounded-[12px] border border-[var(--line2)] bg-white p-4')}>
             {/* 안내문구(Sparkles 설명문) 제거 — 2026-12-03 사용자 요청: 쓸데없는 설명문 다 지움. */}
@@ -2473,7 +2491,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             <SubTitle desc={`· ${persoCats.length}`}>개인화 기준</SubTitle>
             <div className="border-t border-[var(--line2)]">
               {/* 헤더 */}
-              <div className="grid grid-cols-[132px_1fr_1.25fr] gap-x-3 border-b border-[var(--line2)] bg-[var(--th)] px-1 py-2.5 text-[11px] font-semibold tracking-[-0.1px] text-[var(--ink2)]">
+              <div className="grid grid-cols-[132px_1fr_1.25fr] gap-x-3 border-b border-[var(--line2)] bg-[var(--th)] px-1 py-2.5 text-[14px] font-semibold tracking-[-0.1px] text-[var(--ink2)]">
                 <span>개인화 옵션</span><span>세부 개인화 항목</span><span>구체적인 데이터 예시</span>
               </div>
               {persoOpts.map(({ category, items }) => {
@@ -2482,18 +2500,18 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   <button key={category} type="button" onClick={() => togglePersoCat(category)}
                     className="group grid w-full grid-cols-[132px_1fr_1.25fr] gap-x-3 border-b border-[var(--line2)] bg-white px-1 py-3 text-left transition hover:bg-[var(--th)]">
                     {/* 개인화 옵션(대분류) — 체크 + 이름 (체크박스는 첫 줄과 정렬) */}
-                    <span className={cn('flex items-start gap-2 text-[12px] font-semibold leading-[18px] [word-break:keep-all]', on ? 'text-[#6D28D9]' : 'text-[var(--ink2)]')}>
+                    <span className={cn('flex items-start gap-2 text-[14px] font-semibold leading-[20px] [word-break:keep-all]', on ? 'text-[#6D28D9]' : 'text-[var(--ink2)]')}>
                       <span className={cn('grid h-[18px] w-[18px] shrink-0 place-items-center rounded-[5px] border transition', on ? 'border-[#6D28D9] bg-[#6D28D9] text-white' : 'border-[var(--line3)] bg-white text-transparent group-hover:border-[#c9b8ec]')}>
                         {on && <Check className="h-3 w-3" />}
                       </span>
                       {category.replace(' 기반', '')}
                     </span>
                     {/* 세부 개인화 항목 — 항목별 한 줄 */}
-                    <span className="flex flex-col gap-1 text-[12px] leading-[18px] text-[var(--ink2)] [word-break:keep-all]">
+                    <span className="flex flex-col gap-1 text-[14px] leading-[20px] text-[var(--ink2)] [word-break:keep-all]">
                       {items.map((it) => <span key={it.label}>{it.label}</span>)}
                     </span>
                     {/* 구체적인 데이터 예시 — 항목별 한 줄(세부 항목과 행 정렬) */}
-                    <span className="flex flex-col gap-1 text-[12px] leading-[18px] text-[var(--ink4)] [word-break:keep-all]">
+                    <span className="flex flex-col gap-1 text-[14px] leading-[20px] text-[var(--ink4)] [word-break:keep-all]">
                       {items.map((it) => <span key={it.label}>{it.ex}</span>)}
                     </span>
                   </button>
@@ -2546,17 +2564,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               <p className="mt-1.5 px-0.5 text-[11px] leading-relaxed text-[var(--ink4)]">추천 결과가 <b>최소 {persoMin}개 미만</b>이면 코너를 노출하지 않고 <b className="text-[#6D28D9]">④ 대체 노출(폴백)</b> 규칙을 따릅니다.</p>
             </FormBlock>
             )}
-            {/* '추천이 없을 때(폴백)'는 ③ 대체 노출 설정으로 분리 — 추천을 쓸 때만 뜨면 되므로(2026-11-26 사용자 요청). */}
-            {isBenefitType && fillMode === '전부 추천' && (
-            <div className="mt-1 flex flex-wrap items-center gap-2 rounded-[10px] border border-[#e8ddff] bg-[#faf7ff] px-3 py-2.5 text-[12px]">
-              <span className="flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 font-semibold text-[#6D28D9] shadow-sm">후보 {persoTypes.length}개 유형</span>
-              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#b79ae8]" />
-              <span className="flex items-center gap-1 rounded-full bg-[#6D28D9] px-2.5 py-1 font-semibold text-white"><Sparkles className="h-3 w-3" />개인화 기준 {persoCats.length}개</span>
-              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#b79ae8]" />
-              <span className="flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 font-semibold text-[#6D28D9] shadow-sm">최소 {persoMin}~최대 {persoMax}개 노출</span>
-              <span className="ml-auto shrink-0 text-[11px] text-[var(--ink4)]">{fb === '운영자 편성으로 대체' ? '없으면 운영자 대체' : '없으면 미노출'}</span>
-            </div>
-            )}
+            {/* 노출 개수 요약(보라색 '후보 → 개인화 기준 → 노출' 파이프라인 pill) 제거 — UI가 복잡하다는 사용자 요청(2026-12-03). 값은 위 스테퍼·개인화 기준·후보 코너 유형에서 이미 보인다. */}
             {persoPickerOpen && (
               /* 후보 유형 불러오기 = '코너 추가'와 동일한 모달(LoadCornerModal). 개인화 가능 + '현재 코너와 같은 유형'만(혜택=혜택형만, 상품=상품형만, 2026-11-30 사용자 요청). LibCorner.id = `benefit-${typeId}` → 선택 결과를 후보 typeId로 환원. */
               <LoadCornerModal
@@ -2618,7 +2626,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   <span className={cn('mt-0.5 grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border', on ? 'border-[#e59a2a] bg-[#e59a2a]' : 'border-[var(--line3)]')}>{on && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
                   <span className="min-w-0 flex-1">
                     <b className="text-[var(--ink)]">{f === '미노출' ? '미노출 (기본)' : '운영자 편성으로 대체'}</b>
-                    <span className="block text-[var(--ink4)]">{f === '미노출' ? `${emptyWord} 이 코너는 노출되지 않아요.` : ((fillMode === '전부 추천' || isBanner) ? `${emptyWord} 아래 ‘운영자 편성 대체’에 등록한 카드를 대신 노출해요.` : `${emptyWord} 위 ‘대체 항목’에 등록한 운영자 편성을 대신 노출해요.`)}</span>
+                    <span className="block text-[var(--ink4)]">{f === '미노출' ? `${emptyWord} 이 코너는 노출되지 않아요.` : (fallbackToFifth ? `${emptyWord} 아래 ‘운영자 편성 대체’에 등록한 카드를 대신 노출해요.` : `${emptyWord} 위 ‘대체 항목’에 등록한 운영자 편성을 대신 노출해요.`)}</span>
                   </span>
                 </button>
               );
@@ -2629,7 +2637,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       })()}
 
       {/* ⑤ 운영자 편성 대체 — 구좌 전체 추천이 비었을 때 노출할 카드를 운영자가 직접 등록. ④에서 '운영자 편성으로 대체'를 고르면 ③(구좌 전체 추천)를 바꾸지 않고 여기 ⑤에 카드가 생긴다(2026-11-30 사용자 요청). items 상태 공유 → 미리보기 폴백에 반영. */}
-      {!isHome && showFillMode && fb === '운영자 편성으로 대체' && (fillMode === '전부 추천' || (isBanner && fillMode === '운영자 고정 + 추천')) && (
+      {!isHome && fb === '운영자 편성으로 대체' && fallbackToFifth && (
         <Sec n={nFallback + 1} title="운영자 편성 대체" hint="추천이 비면 노출할 콘텐츠를 운영자 편성으로 등록합니다">
           <p className="mb-3 flex items-start gap-1.5 rounded-[8px] bg-[#fff8ef] px-3 py-2 text-[12px] leading-relaxed text-[#b67a12]">
             <UserCog className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -3552,12 +3560,14 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
             // 코너 추가 미리보기 = 코너 추가 모달(BenefitCornerPreview)과 '동일한' 풀 패키지 — 배너·추천 맥락 헤더·추가 인포·하단 CTA 모두 포함(2026-11-27 사용자 요청: 모달이랑 동일하게, 배너·버튼 지우지 말 것).
             //  모든 코너에 일관 적용하므로 '선택'해도 배너가 뿅 나타나지 않음(선택 전후 동일). 운영자 편성 ↔ 운영자 편성+추천도 동일(구좌 전체 추천만 빈 구좌).
             // [룰] 추천 맥락 헤더 — 추천이 들어가는 모드(운영자 편성 + 추천 · 구좌 전체 추천) 모두에서 '디폴트 Y'. 운영자 편성은 미노출(2026-12-03 사용자 확정).
-            const isRecMode = c.recSource === 'CVM 데이터 연동' || c.recSource === 'CVM 콘텐츠 연동';
+            // [룰 확정 2026-12-03] 추천 맥락 헤더는 '운영자 편성 + 추천'(recSource='CVM 데이터 연동')에서만 노출, 디폴트 Y. '운영자 편성'·'구좌 전체 추천'은 컬럼·미리보기 모두 없음.
+            //  recSource로 판정(pickFillMode가 동기 반영) → fillMode 토글 effect 타이밍과 무관하게 항상 일치. 운영자 편성으로 바꾸면 맥락 헤더가 즉시 사라진다(과거: c.preview.contextHeader 잔존값이 남아 안 사라지던 버그).
+            const ctxAllowed = c.recSource === 'CVM 데이터 연동';
             // ③ 폼 입력·토글을 좌측 미리보기에 '다 반영'한다 — 각 값은 c.preview(입력값)를 따르고, 미설정(undefined)일 때만 풀 패키지 기본값 적용(2026-11-27 사용자 요청: 배너 끄면 꺼지고·코너 타이틀/서브 CTA 타이핑하면 보여야).
             const fullPreview = {
               ...c.preview,  // mainTitle(코너 타이틀)·subTitle(서브 CTA 버튼 텍스트) 등 입력값 그대로 사용
               bigBanner: c.preview.bigBanner ?? false,         // 상단 이미지: 기본 OFF(N) · Y로 켜면 ON(2026-11-30 사용자 요청: 모든 코너 디폴트 N)
-              contextHeader: isRecMode && c.preview.contextHeader !== false, // 추천 맥락 헤더: 추천 모드면 디폴트 Y, 명시적으로 N일 때만 숨김([룰] 2026-12-03)
+              contextHeader: ctxAllowed ? (c.preview.contextHeader ?? true) : false, // 운영자 편성+추천만: 저장값 존중(미설정이면 Y). 그 외는 무조건 미노출.
               information: !!c.preview.information,              // 추가 인포메이션: 토글 Y일 때만(기본 N, 2026-11-30 사용자 요청)
               moreButtonUse: !!c.preview.moreButtonUse,          // 하단 CTA: 기본 OFF
             };
