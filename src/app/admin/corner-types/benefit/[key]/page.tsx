@@ -253,8 +253,8 @@ export default function BenefitCornerTypeDetailPage({ params }: { params: { key:
               <Row2
                 l1="사용 여부" v1={<span className="text-[#1a1a1a]">{t.unused ? 'N' : 'Y'}</span>}
                 l2="운영 규칙" v2={<span className="text-[#454f59]">{operModeOf(t.mid, t.layout)}</span>} />
-              <RowFull label="노출 규격"><span className="text-[14px] leading-relaxed text-[#1a1a1a] [word-break:keep-all]">{benefitGuide(t.mid, t.layout)}</span></RowFull>
-              <RowFull label="원장 정보"><span className="text-[14px] text-[#1a1a1a] [word-break:keep-all]">{t.source}</span></RowFull>
+              <RowFull label="노출 규격"><span className="whitespace-pre-line text-[14px] leading-relaxed text-[#1a1a1a] [word-break:keep-all]">{benefitGuide(t.mid, t.layout)}</span></RowFull>
+              <RowFull label="원장 정보"><span className="whitespace-pre-line text-[14px] leading-relaxed text-[#1a1a1a] [word-break:keep-all]">{t.source}</span></RowFull>
               <RowFull label="등록일"><span className="text-[#454f59]">2026.11.23 10:21</span></RowFull>
              </div>
             </div>
