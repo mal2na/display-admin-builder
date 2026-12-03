@@ -1,5 +1,6 @@
 // 코너 유형 관리(프리셋) — 신규 프리셋(2026/11) 기준. 혜택형 top(5중분류) · 상품형=별도 1뎁스 · 구분미정=보류.
-//  2026-11-24 SB DSP_03 확정: 제휴사·이벤트·미션(리스트/출석체크/룰렛)·혜택프로그램·이용지원(리스트/캐러셀). 바코드형=안씀 보존.
+//  2026-11-24 SB DSP_03 확정: 제휴사·이벤트(리스트/룰렛)·미션(리스트/출석체크)·혜택프로그램·이용지원(리스트/캐러셀). 바코드형=안씀 보존.
+//  2026-12-03 회의: 룰렛=미션이 아니라 이벤트(프로모션 참여방식) → 룰렛을 이벤트형 하위로 이동(key='mission-roulette'는 URL·저장 안정 위해 유지).
 //  이미지 = public/assets/preset-images/<CN-DSP-id>.png · 중분류=파일명 · 레이아웃=이미지 실측.
 export type PresetShapeGroup = { key: string; label: string; note: string; source: string; presetIds: string[]; unused?: boolean };
 
@@ -34,9 +35,9 @@ export const PRESET_SHAPE_GROUPS: PresetShapeGroup[] = [
   },
   {
     key: 'mission-roulette',
-    label: '혜택형 > 미션형 > 룰렛형',
-    note: '미션형 · 룰렛형 (1개)',
-    source: '[TBD] 어드민 > 내부 미션유형 (룰렛)',
+    label: '혜택형 > 이벤트형 > 룰렛형',
+    note: '이벤트형 · 룰렛형 (1개)',
+    source: '[TBD] 어드민 > 이벤트(프로모션) > 룰렛 참여방식 (룰렛 매핑 이벤트 전체 풀을 CVM에 넘겨 택1, 룰렛 구분자 개발 협의중)',
     presetIds: ['CN-DSP-0026'],
   },
   {
