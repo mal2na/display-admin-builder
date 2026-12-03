@@ -69,7 +69,7 @@ const EXPOSE_OPTS = ['항상 노출', '조건 노출', '로그인 시 노출', '
 const ProductCatalogCtx = React.createContext<Record<string, ProductOption[]>>({});
 // ③ 채우기 아이템(칩형 메뉴 등) — 아이콘·텍스트·링크를 '불러오기(메뉴에서 한 번에)' 또는 '직접입력'으로 채운다(2026-11-05 사용자 요청).
 // linkType — 이동 링크를 '내부(앱 내 노출)'로 띄울지 '외부(아웃링크, 외부 브라우저)'로 띄울지. 과금 팝업 호출 기준(2026-11-10 회의: 내부=비과금·외부=과금, 미등록 링크는 과금). 기본 외부.
-type FillItem = { id: string; label: string; icon?: string | null; link?: string; linkType?: 'internal' | 'external'; sub?: string; mode: 'direct' | 'load' };
+type FillItem = { id: string; label: string; icon?: string | null; link?: string; linkType?: 'internal' | 'external'; sub?: string; mode: 'direct' | 'load'; priority?: '필수' | '후보' };
 const EMPTY_ITEMS: FillItem[] = [];
 const APPEND_LOAD = '__append__'; // '메뉴 추가' = 카탈로그에서 골라 현재 메뉴에 덧붙이기(2026-10-28 사용자 요청)
 // 라벨 → 딥링크 슬러그(링크를 비워두지 않고 세트로 채우기용, 2026-11-05 사용자 요청). 한글/영숫자 유지, 나머지는 '-'.
@@ -1128,6 +1128,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     onPreviewPatch({ mainTitle: t || 'CornerTitle' });
   };
   const setItemMode = (id: string, mode: FillItem['mode']) => updateItems((xs) => xs.map((x) => (x.id === id ? { ...x, mode } : x)));
+  const setItemPriority = (id: string, priority: '필수' | '후보') => editItems(id, { priority });  // 퀵메뉴 추가 항목 우선순위(SB v0.41 34034-142325, 2026-12-03)
   const setItemIcon = (id: string, icon: string) => editItems(id, { icon });
   // 링크로 연결된(불러오기) 항목은 기본 읽기 전용 → '수정'을 눌러야 편집 가능(2026-11-10 사용자 요청). 실수로 원장/캠페인 값을 건드리지 않게.
   const [rowEdit, setRowEdit] = React.useState<Record<string, boolean>>({});
@@ -1265,6 +1266,143 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
 
   // 운영자 편성 fill 콘텐츠(코너 카드 그룹 + 아이템 리스트) — ③(운영자 편성)과 ⑤(운영자 편성 대체)에서 공용. 전부 추천 시 ③엔 미노출하고, ④ '운영자 편성으로 대체' 선택 시 ⑤에서 풀 편집(2026-11-30 사용자 요청: 5번도 3번처럼 풀 콘텐츠).
   // 배너형 + 운영자 편성+추천 = 운영자가 데이터를 채우지 않고 추천이 자리째 채움 → ③ 컴포넌트(요소) 리스트·불러오기 없음(2026-12-03 사용자 요청: 컴포넌트 요소 지워도 됨). 셸 미리보기는 좌측 디바이스에서.
+  // 퀵메뉴(업무 진입형) 행 — 고정/추가/운영자 편성 공용. SB v0.41(34034-142325) 내용 반영, UI는 우리 스타일(2026-12-03 사용자 요청).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const ChipRow = (o: FillItem, no: number | null, opts: { locked?: boolean; showPriority?: boolean; h?: any } = {}) => {
+    const loaded = o.mode === 'load';
+    const { locked, showPriority, h } = opts;
+    return (
+      <div className="grid grid-cols-[96px_58px_42px_minmax(60px,1fr)_auto_minmax(72px,1.05fr)_20px] items-center gap-1.5 px-2.5 py-2">
+        {/* 1열 — 고정(잠금+배지) / 추가(번호+필수·후보 토글) / 운영자 편성(번호+그립) */}
+        {locked ? (
+          <span className="flex items-center gap-1 text-[var(--ink4)]"><Lock className="h-3.5 w-3.5" /><span className="rounded-[4px] bg-[#f6f3ff] px-1.5 py-0.5 text-[11px] font-bold text-[#6D28D9]">고정</span></span>
+        ) : (
+          <span className="flex items-center gap-1">
+            <span ref={h?.setRef} {...(h?.props ?? {})} className="flex cursor-grab touch-none items-center gap-0.5 text-[var(--ink4)]"><b className="text-[12px] tabular-nums text-[var(--ink2)]">{no}</b><GripVertical className="h-3.5 w-3.5" /></span>
+            {showPriority && (
+              <div className="flex gap-0.5 rounded-[6px] border border-[var(--line2)] bg-[var(--th)] p-[2px] text-[10px] font-semibold">
+                <button type="button" onClick={() => setItemPriority(o.id, '필수')} className={cn('rounded-[4px] px-1 py-0.5 transition', (o.priority ?? '필수') === '필수' ? 'bg-white text-[var(--ac)] shadow-sm ring-1 ring-[#cfd2ff]' : 'text-[var(--ink4)]')}>필수</button>
+                <button type="button" onClick={() => setItemPriority(o.id, '후보')} className={cn('rounded-[4px] px-1 py-0.5 transition', o.priority === '후보' ? 'bg-white text-[var(--ac)] shadow-sm ring-1 ring-[#cfd2ff]' : 'text-[var(--ink4)]')}>후보</button>
+              </div>
+            )}
+          </span>
+        )}
+        {/* 이동 경로 — 직접 | 조회 */}
+        <div className="flex gap-0.5 rounded-[7px] border border-[var(--line2)] bg-[var(--th)] p-[2px] text-[10px] font-semibold">
+          <button type="button" onClick={() => setItemMode(o.id, 'direct')} className={cn('flex-1 rounded-[5px] px-1 py-1 transition', !loaded ? 'bg-white text-[var(--ac)] shadow-sm ring-1 ring-[#cfd2ff]' : 'text-[var(--ink4)] hover:text-[var(--ink2)]')}>직접</button>
+          <button type="button" onClick={() => setItemMode(o.id, 'load')} className={cn('flex-1 rounded-[5px] px-1 py-1 transition', loaded ? 'bg-white text-[var(--ac)] shadow-sm ring-1 ring-[#cfd2ff]' : 'text-[var(--ink4)] hover:text-[var(--ink2)]')}>조회</button>
+        </div>
+        {/* 아이콘 */}
+        <button type="button" onClick={() => setIconForId(o.id)} title="아이콘 선택 (라이브러리)"
+          className={cn('grid h-8 w-8 place-items-center justify-self-center overflow-hidden rounded-[7px] transition', o.icon ? 'bg-[var(--ac2)] text-[var(--ac)] hover:ring-1 hover:ring-[var(--ac)]' : 'border border-dashed border-[var(--line3)] bg-white text-[var(--ink4)] hover:border-[var(--ac)] hover:text-[var(--ac)]')}>
+          {o.icon ? <ItemIcon src={o.icon} iconClass="h-[18px] w-[18px]" imgClass="h-5 w-5 object-contain" /> : <ImageIcon className="h-4 w-4" />}
+        </button>
+        {/* 메뉴명 — 직접=편집 / 조회=비활성 */}
+        <input value={o.label} disabled={loaded} onChange={(e) => setItemLabel(o.id, e.target.value)} placeholder={loaded ? '메뉴 관리에서 불러옴' : '메뉴명'}
+          className={cn('h-[32px] min-w-0 rounded-[6px] border border-[var(--line2)] px-2 text-[13px] focus:outline-none', loaded ? 'cursor-not-allowed bg-[var(--th)] text-[var(--ink4)]' : 'focus:border-[var(--ac)]')} />
+        {/* 열기 방식 — 직접: 내부/외부 / 조회: 불러오기 */}
+        <div className="flex justify-center">
+          {!loaded ? <LinkTypeRadio o={o} /> : <button type="button" onClick={() => setLoadForId(o.id)} title="메뉴 관리에서 불러오기" className="flex shrink-0 items-center gap-1 rounded-[7px] border border-[#cfd2ff] bg-[var(--ac2)] px-2 py-1.5 text-[11px] font-semibold text-[var(--ac)] hover:bg-[#e6e8ff]"><Search className="h-3 w-3" /> 불러오기</button>}
+        </div>
+        {/* 경로 상세 */}
+        <div className={cn('flex h-[32px] min-w-0 items-center gap-1 rounded-[6px] border border-[var(--line2)] px-2', loaded && 'bg-[var(--th)]')} title="경로 상세(이동 링크)">
+          <Link2 className={cn('h-3.5 w-3.5 shrink-0', loaded ? 'text-[var(--ink5)]' : 'text-[var(--ink4)]')} />
+          <input value={o.link ?? ''} disabled={loaded} onChange={(e) => setItemLink(o.id, e.target.value)} placeholder={loaded ? '불러온 링크' : '/menu/...'}
+            className={cn('h-full min-w-0 flex-1 bg-transparent text-[12px] focus:outline-none', loaded && 'cursor-not-allowed text-[var(--ink4)]')} />
+        </div>
+        {/* 삭제 — 고정 행은 삭제 없음 */}
+        {locked ? <span /> : <button type="button" onClick={() => tryRemove(o)} className="grid h-6 w-6 place-items-center justify-self-center rounded-[6px] text-[var(--ink4)] hover:bg-[#fff0f1] hover:text-[var(--bad)]"><X className="h-3.5 w-3.5" /></button>}
+      </div>
+    );
+  };
+  const chipColHeader = (first: string) => (
+    <div className="grid grid-cols-[96px_58px_42px_minmax(60px,1fr)_auto_minmax(72px,1.05fr)_20px] items-center gap-1.5 border-b border-[var(--line2)] bg-[var(--th)] px-2.5 py-2.5 text-[13px] font-medium text-[var(--ink2)] whitespace-nowrap">
+      <span>{first}</span><span className="text-center">이동 경로</span><span className="text-center">아이콘</span><span>메뉴명</span><span className="text-center">열기 방식</span><span>경로 상세</span><span />
+    </div>
+  );
+  // 퀵메뉴(업무 진입형) 전용 ③ — SB v0.41(34034-142325): 운영자 편성=단일 리스트(최대 12), 운영자 편성+추천=추천 개수 + 고정 퀵메뉴(1, 항상 2번째) + 추가 퀵메뉴(최대 11, 필수/후보). UI는 우리 스타일(2026-12-03 사용자 요청).
+  const QM_MAX = 12;
+  const quickMenuFillEl = (() => {
+    const mix = fillMode === '운영자 고정 + 추천';
+    if (!mix) {
+      // 운영자 편성 — 등록 순서대로, 최대 12개
+      return (
+        <div>
+          <div className="mb-3 flex items-start gap-1.5 rounded-[8px] bg-[#fff8ef] px-3 py-2 text-[12px] leading-relaxed text-[#b67a12]">
+            <span className="mt-0.5">⚠</span><span>운영자가 등록한 메뉴를 <b>등록 순서대로</b> 노출합니다. 최대 <b>{QM_MAX}개</b>까지 등록할 수 있습니다.</span>
+          </div>
+          <SubTitle>퀵메뉴 설정</SubTitle>
+          <div className="border-t border-[var(--line2)]">
+            {chipColHeader('우선순위')}
+            <DndContext sensors={itemSensors} collisionDetection={closestCorners} onDragEnd={onItemDragEnd}>
+              <SortableContext items={items.map((o) => o.id)} strategy={verticalListSortingStrategy}>
+                <div>
+                  {items.length === 0 && <p className="px-3 py-5 text-center text-[12px] text-[var(--ink4)]">아직 메뉴가 없어요 · ‘메뉴 추가’로 등록하세요</p>}
+                  {items.map((o, idx) => <SortableFillRow key={o.id} id={o.id}>{(h) => ChipRow(o, idx + 1, { h })}</SortableFillRow>)}
+                </div>
+              </SortableContext>
+            </DndContext>
+          </div>
+          <div className="mt-2 flex justify-end">
+            <button type="button" disabled={items.length >= QM_MAX} onClick={addItem} className="inline-flex items-center gap-1 rounded-[8px] border border-[#cfd2ff] bg-[var(--ac2)] px-4 py-2 text-[12px] font-bold text-[var(--ac)] hover:bg-[#e6e8ff] disabled:cursor-not-allowed disabled:border-[var(--line2)] disabled:bg-[var(--th)] disabled:text-[var(--ink4)]"><Plus className="h-3.5 w-3.5" /> 메뉴 추가 ({items.length}/{QM_MAX})</button>
+          </div>
+        </div>
+      );
+    }
+    // 운영자 편성 + 추천 — 추천 개수 + 고정(1, 2번째) + 추가(최대 11, 필수/후보)
+    const fixed = items[0];
+    const extras = items.slice(1);
+    const EXTRA_MAX = QM_MAX - 1;
+    return (
+      <div className="space-y-5">
+        <div className="flex items-start gap-1.5 rounded-[8px] bg-[#fff8ef] px-3 py-2 text-[12px] leading-relaxed text-[#b67a12]">
+          <span className="mt-0.5">⚠</span><span><b>고정 퀵메뉴</b>는 항상 2번째 자리에 노출됩니다. <b>추천 메뉴</b>가 앞자리를 먼저 채우고, <b>추가 퀵메뉴</b>는 남은 자리에 <b>우선순위대로</b> 노출됩니다.</span>
+        </div>
+        {/* 추천 개수 */}
+        <div>
+          <SubTitle desc="고객마다 개인 맞춤으로 노출">추천 개수</SubTitle>
+          <div className="flex items-center gap-2 px-0.5 text-[13px]">
+            <span className="text-[var(--ink3)]">최소</span>
+            <Stepper value={persoMin} min={0} max={persoMax} onChange={(v) => setPersoMin(v)} />
+            <span className="text-[var(--ink4)]">~</span>
+            <span className="text-[var(--ink3)]">최대</span>
+            <Stepper value={persoMax} min={persoMin} max={5} onChange={(v) => setPersoMax(v)} />
+            <span className="ml-1 text-[12px] text-[var(--ink4)]">자리 추천</span>
+          </div>
+        </div>
+        {/* 고정 퀵메뉴 */}
+        <div>
+          <SubTitle desc="추천과 관계없이 항상 2번째 자리에 노출됩니다">고정 퀵메뉴 설정</SubTitle>
+          <div className="border-t border-[var(--line2)]">
+            {chipColHeader('구분')}
+            {fixed ? ChipRow(fixed, null, { locked: true }) : (
+              <button type="button" onClick={addItem} className="flex w-full items-center justify-center gap-1 px-3 py-4 text-[12px] font-semibold text-[var(--ac)] hover:bg-[var(--th)]"><Plus className="h-3.5 w-3.5" /> 고정 메뉴 추가</button>
+            )}
+          </div>
+        </div>
+        {/* 추가 퀵메뉴 */}
+        <div>
+          <SubTitle desc={`추천이 채우고 남은 자리에 우선순위대로 · 최대 ${EXTRA_MAX}개`}>추가 퀵메뉴 설정</SubTitle>
+          <div className="border-t border-[var(--line2)]">
+            {chipColHeader('우선순위')}
+            <DndContext sensors={itemSensors} collisionDetection={closestCorners} onDragEnd={onItemDragEnd}>
+              <SortableContext items={extras.map((o) => o.id)} strategy={verticalListSortingStrategy}>
+                <div>
+                  {extras.length === 0 && <p className="px-3 py-5 text-center text-[12px] text-[var(--ink4)]">아직 추가 메뉴가 없어요 · ‘메뉴 추가’로 등록하세요</p>}
+                  {extras.map((o, idx) => <SortableFillRow key={o.id} id={o.id}>{(h) => ChipRow(o, idx + 1, { showPriority: true, h })}</SortableFillRow>)}
+                </div>
+              </SortableContext>
+            </DndContext>
+          </div>
+          <p className="mt-1.5 px-0.5 text-[11px] leading-relaxed text-[var(--ink4)]">추가 항목은 <b>추천 메뉴를 받아오지 못할 경우</b> 노출됩니다.</p>
+          <div className="mt-2 flex justify-end">
+            <button type="button" disabled={items.length >= QM_MAX} onClick={addItem} className="inline-flex items-center gap-1 rounded-[8px] border border-[#cfd2ff] bg-[var(--ac2)] px-4 py-2 text-[12px] font-bold text-[var(--ac)] hover:bg-[#e6e8ff] disabled:cursor-not-allowed disabled:border-[var(--line2)] disabled:bg-[var(--th)] disabled:text-[var(--ink4)]"><Plus className="h-3.5 w-3.5" /> 메뉴 추가 ({extras.length}/{EXTRA_MAX})</button>
+          </div>
+        </div>
+      </div>
+    );
+  })();
+
   const fillContentEl = (<>
           {fillForFallback && (
             <div className="mb-3 flex items-start gap-1.5 rounded-[8px] bg-[#fff8ef] px-3 py-2 text-[12px] leading-relaxed text-[#b67a12]">
@@ -2157,10 +2295,10 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               </div>
             </div>
           </div>
-          ) : fillContentEl}
+          ) : isChip ? quickMenuFillEl : fillContentEl}
           </div>
-          {/* 개인화(추천) 설정 — '운영자 고정 + 추천' 또는 '전부 추천'일 때. 위 '불러오기(추가)' 블록과 붙지 않게 상단 간격. 출석체크·룰렛(미션)은 '연결할 미션'으로 채우므로 이 영역 제외(2026-11-30 사용자 요청: 이 영역 아예 없어도 됨). */}
-          {fillMode !== '운영자 직접' && !forcePersonal && (
+          {/* 개인화(추천) 설정 — '운영자 고정 + 추천' 또는 '전부 추천'일 때. 위 '불러오기(추가)' 블록과 붙지 않게 상단 간격. 출석체크·룰렛(미션)은 '연결할 미션'으로 채우므로 이 영역 제외(2026-11-30 사용자 요청). 퀵메뉴는 전용 블록(quickMenuFillEl)에서 추천 개수까지 처리하므로 이 공용 개인화 box 제외(2026-12-03 SB v0.41). */}
+          {fillMode !== '운영자 직접' && !forcePersonal && !isChip && (
           /* 개인화(추천) 설정도 '운영자 고정 항목'과 짝을 맞춰 하나의 박스로 묶음(개인화 기준·추천 개수 등). 2026-12-03 사용자 요청. */
           <div className={cn('mb-4 mt-4 rounded-[12px] border border-[var(--line2)] bg-white p-4')}>
             {/* 안내문구(Sparkles 설명문) 제거 — 2026-12-03 사용자 요청: 쓸데없는 설명문 다 지움. */}
