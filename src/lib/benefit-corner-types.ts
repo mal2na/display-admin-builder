@@ -44,14 +44,15 @@ export function benefitTypeByKey(key: string): BenefitType | undefined {
 
 // ── 운영여부(개인화/수동) — 유형이 어느 영역에 들어갈 수 있나(2026-11-25 사용자 요청).
 //  개인화 = 개인화 영역 + 운영 영역 둘 다 가능 / 수동 = 운영(운영자 지정) 영역만, 개인화 영역 불가.
-//  이용지원형 = 수동만. 미션 출석체크·룰렛 = 개인화(전용). 그 외 = 개인화/수동.
+//  이용지원형·바코드형 = 수동만. 추천형(홈) = 개인화. 그 외(출석체크·룰렛 포함) = 개인화/수동.
 export type OperMode = '개인화/수동' | '개인화' | '수동';
 export function operModeOf(mid: string, layout: string): OperMode {
   if (mid === '이용지원형') return '수동';
-  // 바코드형 = 멤버십 바코드(시스템 카드, 값 런타임 발급) → 추천 대상 아님, 운영자 편성 고정(2026-11-26 회의).
-  if (mid === '바코드형') return '수동';
+  // 바코드형 = 제휴사 혜택 + 멤버십 바코드 묶음 카드(SB 30599-303970). 2026-12-03 회의: 혜택(제휴사)은 이용이력·가입·실시간상황 기반 추천 가능,
+  //  바코드 값만 멤버십 런타임 발급 → 운영자 편성 + 추천(개인화/수동). (구 2026-11-26 '수동 전용, 추천 대상 아님' 철회.)
+  if (mid === '바코드형') return '개인화/수동';
   if (mid === '추천형') return '개인화';  // 메인형 추천형 — SB 코너 유형 관리(29226) CYM 운영 규칙 = 개인화
-  if (layout === '출석체크형' || layout === '룰렛형') return '개인화';
+  // 출석체크·룰렛 = 상단 이미지·코너 타이틀·CTA를 운영자가 세팅 + 개인 참여 데이터(출석 게이지·돌림판)는 런타임 → 운영자 편성 + 추천(개인화/수동). '개인화 전용' 아님(2026-12-03 회의 DSP_04 재검토).
   return '개인화/수동';
 }
 // 개인화 영역에 들어갈 수 있는가(= 운영여부에 '개인화' 포함). 수동 전용이면 false.
@@ -59,24 +60,45 @@ export function canPersonalize(mid: string, layout: string): boolean {
   return operModeOf(mid, layout) !== '수동';
 }
 
-// 유형별 노출 규격(가이드) — SB 프리셋 정책 기준. 인디케이터·아이템 개수·옵션 규칙(2026-11-24).
+// 유형별 노출 규격(가이드) — SB 프리셋 정책 기준(2026-11-24). 2026-12-03 회의·검토:
+//  중분류별로 수급(누가 채우나)·아이템 성격 분기. 표기 규칙(2026-12-03 사용자):
+//   - 불릿(•) + 한 문장 한 줄 + 중간점(·) 없음
+//   - 'CVM' 표기는 빼고 '추천'으로 단순화(운영팀 용어)
+//   - 상단 이미지·카테고리 탭·하단 CTA 같은 옵션 나열은 코너 속성 정보 표에 있으니 노출 규격에선 제외
+//   - 수급 라인에 원장(소스 시스템)을 믹스: "운영자 편성 또는 프로모션 관리에서 N개 추천" 식
 export function benefitGuide(mid: string, layout: string): string {
-  // 바코드형(독립 중분류)은 레이아웃이 리스트형이어도 바코드 안내로(2026-11-26).
-  if (mid === '바코드형') return '제휴사 리스트 + 멤버십 바코드(값은 런타임 발급 · 원타임). 상단 이미지·추천 맥락 헤더는 옵션.';
-  switch (layout) {
-    case '리스트형':
-      return '세로 리스트. 아이템 기본 3개-최대 4개 이하 권장. 상단 이미지, 카테고리, CTA는 옵션.';
-    case '캐러셀형':
-      return '가로 스크롤 카드. 아이템 3~5개.'; // 혜택프로그램·이용지원 캐러셀 공통(SB 29527-70899·69648)
-    case '바코드형':
-      return '아이템 1개 + 멤버십 바코드(값은 런타임 발급). 상단 이미지·추천 맥락 헤더는 옵션.';
-    case '출석체크형':
-      return '출석 누적 게이지(예: 출석 N일차, 출석 불규칙).'; // SB 29527-70301 노출 규격 단축(2026-12-01 사용자)
-    case '룰렛형':
-      return '룰렛 돌림판 + 당첨 보상.'; // SB 29527-70619 노출 규격 단축(2026-12-01 사용자)
-    default:
-      return '세로 리스트. 상단 이미지·카테고리·CTA는 옵션.';
+  // 바코드형(독립 중분류) — 제휴 브랜드 혜택 + 멤버십 바코드 묶음 카드(2026-11-26·12-03 회의).
+  if (mid === '바코드형') return '• 제휴 브랜드 혜택과 멤버십 바코드를 묶어 노출하는 카드\n• 바코드 값은 회원 인증으로 런타임 발급(원타임)\n• 수급은 운영자 편성 또는 제휴사 카테고리 관리에서 N개 추천';
+  // 출석체크·룰렛 — 단일 구좌 특수 카드. 운영자가 하나를 찍지 않고 매핑 풀 전체를 넘겨 고객별 추천(2026-12-03).
+  if (layout === '출석체크형')
+    return '• 출석 누적 게이지(예: 출석 N일차, 출석 불규칙)\n• 수급은 운영자 편성 또는 내부 미션유형(출석체크) 전체 풀을 넘겨 고객별 추천\n• 추천이 비면 미노출 또는 운영 기본 카드 노출 중 택1';
+  if (layout === '룰렛형')
+    return '• 룰렛 돌림판 + 당첨 보상\n• 수급은 운영자 편성 또는 프로모션(이벤트)의 룰렛 매핑 전체 풀을 넘겨 고객별 추천\n• 추천이 비면 미노출 또는 운영 기본 카드 노출 중 택1';
+  // 리스트형 — 중분류별 수급(원장 믹스)·아이템 성격 분기(2026-12-03).
+  if (layout === '리스트형') {
+    switch (mid) {
+      case '제휴사형':
+        return '• 세로 리스트로 제휴 브랜드 혜택을 노출\n• 아이템 기본 3개, 최대 4개 권장\n• 수급은 운영자 편성 또는 제휴사 카테고리 관리에서 N개 추천';
+      case '이벤트형':
+        return '• 세로 리스트로 진행 중 이벤트를 노출\n• 아이템 기본 3개, 최대 4개 권장\n• 수급은 운영자 편성 또는 프로모션(이벤트)에서 N개 추천';
+      case '미션형':
+        return '• 세로 리스트로 참여 가능한 미션을 노출\n• 아이템 우측에 참여 버튼\n• 수급은 운영자 편성 또는 내부 미션유형에서 N개 추천';
+      case '혜택프로그램형':
+        return '• 세로 리스트로 혜택 프로그램을 노출\n• 수급은 운영자 편성 또는 내부 프로그램에서 N개 추천';
+      case '이용지원형':
+        return '• 세로 리스트로 앱 내 지원 기능(데이터 선물, 요금 분할납부, 일시정지 등) 진입 링크를 노출\n• 아이템 1개 기준\n• 수급은 운영자 편성 전용(앱 내 지원 기능 페이지, 메뉴 링크 등록, 수동 운영)';
+    }
+    return '• 세로 리스트';
   }
+  // 캐러셀형 — 혜택프로그램(상품 카드·가격) vs 이용지원(안내·가격 없음).
+  if (layout === '캐러셀형') {
+    if (mid === '이용지원형')
+      return '• 가로 스크롤 카드로 앱 내 지원 기능 진입 링크를 노출\n• 가격 없음(안내)\n• 수급은 운영자 편성 전용(앱 내 지원 기능 페이지, 메뉴 링크 등록, 수동 운영)';
+    return '• 가로 스크롤 상품 카드로 혜택 프로그램을 노출(호텔, 공연 등 가격 표시)\n• 아이템 3개에서 5개\n• 수급은 운영자 편성 또는 내부 프로그램에서 N개 추천';
+  }
+  // 바코드형 레이아웃 키(레거시) — mid 바코드형에서 위에서 처리됨. 방어적 기본값.
+  if (layout === '바코드형') return '• 아이템 1개 + 멤버십 바코드(값은 런타임 발급)';
+  return '• 세로 리스트';
 }
 
 // ── SB DSP_03 Figma 프레임 export 이미지 맵(2026-11-24) — `${mid} > ${layout}` → public/assets/sb-preview/<key>.png.
@@ -86,7 +108,7 @@ export const SB_PREVIEW: Record<string, string> = {
   '이벤트형 > 리스트형': '/assets/sb-preview/event.png',           // node 27920
   '미션형 > 리스트형': '/assets/sb-preview/mission.png',           // node 28036
   '미션형 > 출석체크형': '/assets/sb-preview/attendance.png',       // node 28693
-  '미션형 > 룰렛형': '/assets/sb-preview/roulette.png',             // node 28813
+  '이벤트형 > 룰렛형': '/assets/sb-preview/roulette.png',           // node 28813 (룰렛=이벤트형으로 이동 2026-12-03 회의)
   '혜택프로그램형 > 리스트형': '/assets/sb-preview/program.png',     // node 28274
   '혜택프로그램형 > 캐러셀형': '/assets/sb-preview/program-carousel.png', // node 28312
   '바코드형 > 리스트형': '/assets/sb-preview/program-barcode.png', // node 28912:21916 (바코드형=독립 중분류로 분리 2026-11-26)
@@ -111,9 +133,9 @@ export function benefitMap(mid: string, layout: string): { base: string; detail:
     case '바코드형 > 리스트형': return { base: '바코드형', detail: '세로형+배너', comp: '혜택형', barcode: true, items: 1, price: false };
     // 미션형 리스트형: 배너+카테고리 + 아이템 1 + 우측 버튼(Label).
     case '미션형 > 리스트형': return { base: '혜택·오퍼형', detail: '세로형(카테고리형)+배너', comp: '혜택형', items: 1, itemButton: true, price: false };
-    // 미션형 출석체크형(통합)·룰렛형 — 기존 CornerBlock에 없는 레이아웃 → 전용 껍데기 목업(진행바·룰렛 위젯).
+    // 미션형 출석체크형(통합)·이벤트형 룰렛형 — 기존 CornerBlock에 없는 레이아웃 → 전용 껍데기 목업(진행바·룰렛 위젯).
     case '미션형 > 출석체크형': return { base: '혜택·오퍼형', detail: '세로형', comp: '혜택형', render: 'special', price: false };
-    case '미션형 > 룰렛형': return { base: '혜택·오퍼형', detail: '세로형', comp: '혜택형', render: 'special', price: false };
+    case '이벤트형 > 룰렛형': return { base: '혜택·오퍼형', detail: '세로형', comp: '혜택형', render: 'special', price: false };
     // 이벤트형 리스트형: 배너 옵션 + 카테고리(0045), 가격 없음(혜택 문구).
     case '이벤트형 > 리스트형': return { base: '혜택·오퍼형', detail: '세로형(카테고리형)+배너', comp: '혜택형', price: false };
     // 혜택프로그램 리스트형: 세로 리스트(배너·카테고리 옵션) + 스와이프 인디케이터(구 세로형+캐러셀 통합).
@@ -152,8 +174,8 @@ export function fullsetSlots(mid: string, layout: string): Slot[] {
     // 출석체크형(통합) — 누적 출석 게이지 + 마일스톤 보상.
     case '미션형 > 출석체크형':
       return [title, buttonText, { kind: 'progress', label: '출석 진행바(게이지)', note: '누적 출석(불규칙) + 보상 마일스톤' }, { kind: 'reward', label: '보상 아이템', note: '보상명 + 조건 + 받기 버튼' }];
-    // 룰렛형(신규) — 돌림판 + 당첨 보상.
-    case '미션형 > 룰렛형':
+    // 룰렛형(이벤트형) — 돌림판 + 당첨 보상.
+    case '이벤트형 > 룰렛형':
       return [title, buttonText, { kind: 'roulette', label: '룰렛 돌림판', note: '당첨 결과 런타임 발급' }, { kind: 'reward', label: '당첨 보상', note: '보상명 + 조건 + 받기 버튼' }];
     case '이벤트형 > 세로형':
       return [title, buttonText, { kind: 'items', label: '이벤트 아이템', note: '어드민 프로모션' }];
@@ -196,11 +218,11 @@ export function hasLandingLink(_mid: string): boolean {
 }
 
 // 카드 상단 '추천 헤더' — 유형·레이아웃마다 워딩이 다름(SB ✅Release 상세, 7종 대조).
-//  추천 맥락 헤더: 이벤트형 · 혜택프로그램형(리스트형).
+//  추천 맥락 헤더: 이벤트형(리스트형) · 혜택프로그램형(리스트형).
 //  추천 안내 문구: 제휴사형 · 출석체크형 · 혜택프로그램형(캐러셀형).
-//  없음(null): 미션형(리스트형) · 룰렛형 · 이용지원.
+//  없음(null): 미션형(리스트형) · 룰렛형(이벤트형으로 이동했어도 헤더 없음 유지) · 이용지원.
 export function contextHeaderLabel(mid: string, layout: string): string | null {
-  if (mid === '이벤트형') return '추천 맥락 헤더';
+  if (mid === '이벤트형') return layout === '룰렛형' ? null : '추천 맥락 헤더';
   if (mid === '혜택프로그램형') return layout === '리스트형' ? '추천 맥락 헤더' : '추천 안내 문구';
   if (mid === '제휴사형') return '추천 안내 문구';
   if (layout === '출석체크형') return '추천 안내 문구';
@@ -275,7 +297,7 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
     };
   }
 
-  // ── 미션형 룰렛형 — SB ✅Release 29527-70619. 랜딩 링크 버튼·추천 맥락 헤더·추가 인포메이션·카테고리 탭 없음. 하단 CTA = 필수(2026-12-01 사용자).
+  // ── 이벤트형 룰렛형 — SB ✅Release 29527-70619. 랜딩 링크 버튼·추천 맥락 헤더·추가 인포메이션·카테고리 탭 없음. 하단 CTA = 필수(2026-12-01 사용자).
   //   카드: 상단 이미지(단독) / 코너 타이틀·하단 CTA(둘 다 필수). 컴포넌트: 컴포넌트 내용(필수).
   if (isRoulette) {
     return {

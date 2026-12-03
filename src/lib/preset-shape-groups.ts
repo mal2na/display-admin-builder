@@ -1,5 +1,6 @@
 // 코너 유형 관리(프리셋) — 신규 프리셋(2026/11) 기준. 혜택형 top(5중분류) · 상품형=별도 1뎁스 · 구분미정=보류.
-//  2026-11-24 SB DSP_03 확정: 제휴사·이벤트·미션(리스트/출석체크/룰렛)·혜택프로그램·이용지원(리스트/캐러셀). 바코드형=안씀 보존.
+//  2026-11-24 SB DSP_03 확정: 제휴사·이벤트(리스트/룰렛)·미션(리스트/출석체크)·혜택프로그램·이용지원(리스트/캐러셀). 바코드형=안씀 보존.
+//  2026-12-03 회의: 룰렛=미션이 아니라 이벤트(프로모션 참여방식) → 룰렛을 이벤트형 하위로 이동(key='mission-roulette'는 URL·저장 안정 위해 유지).
 //  이미지 = public/assets/preset-images/<CN-DSP-id>.png · 중분류=파일명 · 레이아웃=이미지 실측.
 export type PresetShapeGroup = { key: string; label: string; note: string; source: string; presetIds: string[]; unused?: boolean };
 
@@ -15,14 +16,14 @@ export const PRESET_SHAPE_GROUPS: PresetShapeGroup[] = [
     key: 'event-list',
     label: '혜택형 > 이벤트형 > 리스트형',
     note: '이벤트형 · 리스트형 (5개)',
-    source: '어드민 · 프로모션 관리',
+    source: '[TBD] 어드민 > 프로모션 관리(이벤트 유형)',
     presetIds: ['CN-DSP-0040', 'CN-DSP-0041', 'CN-DSP-0042', 'CN-DSP-0045', 'CN-DSP-0062'],
   },
   {
     key: 'mission-list',
     label: '혜택형 > 미션형 > 리스트형',
     note: '미션형 · 리스트형 (2개)',
-    source: '[TBD] 어드민 > 내부 미션유형 (AS-IS 출석체크 · 혜택여행 스탬프 · 바로적립 · 참여적립 · 쇼핑적립 · 돈 버는 교통 · 돈 버는 설문)',
+    source: '[TBD] 어드민 > 내부 미션유형 (AS-IS 출석체크, 혜택여행 스탬프, 바로적립, 참여적립, 쇼핑적립, 돈 버는 교통, 돈 버는 설문)',
     presetIds: ['CN-DSP-0002', 'CN-DSP-0043'],
   },
   {
@@ -34,23 +35,23 @@ export const PRESET_SHAPE_GROUPS: PresetShapeGroup[] = [
   },
   {
     key: 'mission-roulette',
-    label: '혜택형 > 미션형 > 룰렛형',
-    note: '미션형 · 룰렛형 (1개)',
-    source: '[TBD] 어드민 > 내부 미션유형 (룰렛)',
+    label: '혜택형 > 이벤트형 > 룰렛형',
+    note: '이벤트형 · 룰렛형 (1개)',
+    source: '[TBD] 어드민 > 이벤트(프로모션) > 룰렛 참여방식 (룰렛 매핑 이벤트 전체 풀을 CVM에 넘겨 택1, 룰렛 구분자 개발 협의중)',
     presetIds: ['CN-DSP-0026'],
   },
   {
     key: 'program-list',
     label: '혜택형 > 혜택프로그램형 > 리스트형',
     note: '혜택프로그램형 · 리스트형 (14개)',
-    source: '[TBD] 어드민 > 내부 프로그램 (T 멤버십 · T day · VIP PICK · 글로벌여행 · 클럽 멤버십 · T 장기고객 · 열린 멤버십 · 기프티콘)',
+    source: '[TBD] 어드민 > 혜택 프로그램 (T 멤버십, T day, VIP PICK, 글로벌여행, 클럽 멤버십, T 장기고객, 열린 멤버십, 기프티콘)',
     presetIds: ['CN-DSP-0007', 'CN-DSP-0024', 'CN-DSP-0025', 'CN-DSP-0044', 'CN-DSP-0046', 'CN-DSP-0047', 'CN-DSP-0048', 'CN-DSP-0049', 'CN-DSP-0050', 'CN-DSP-0051', 'CN-DSP-0052', 'CN-DSP-0054', 'CN-DSP-0055', 'CN-DSP-0060'],
   },
   {
     key: 'program-carousel',
     label: '혜택형 > 혜택프로그램형 > 캐러셀형',
     note: '혜택프로그램형 · 캐러셀형 (2개)',
-    source: '[TBD] 어드민 > 내부 프로그램 (T 멤버십 · T day · VIP PICK · 글로벌여행 · 클럽 멤버십 · T 장기고객 · 열린 멤버십 · 기프티콘)',
+    source: '[TBD] 어드민 > 혜택 프로그램 (T 멤버십, T day, VIP PICK, 글로벌여행, 클럽 멤버십, T 장기고객, 열린 멤버십, 기프티콘)',
     presetIds: ['CN-DSP-0035', 'CN-DSP-0036'],
   },
   {
@@ -67,14 +68,14 @@ export const PRESET_SHAPE_GROUPS: PresetShapeGroup[] = [
     key: 'support-list',
     label: '혜택형 > 이용지원형 > 리스트형',
     note: '이용지원형 · 리스트형 (6개)',
-    source: '[TBD] 운영상 홈/전시에 노출 필요한 지원 콘텐츠',
+    source: '[TBD] 앱 내 지원 기능 페이지, 메뉴 링크(운영자 등록, 수동 운영)',
     presetIds: ['CN-DSP-0063', 'CN-DSP-0064', 'CN-DSP-0065', 'CN-DSP-0066', 'CN-DSP-0067', 'CN-DSP-0068'],
   },
   {
     key: 'support-carousel',
     label: '혜택형 > 이용지원형 > 캐러셀형',
     note: '이용지원형 · 캐러셀형 (SB 프리셋 대기)',
-    source: '[TBD] 운영상 홈/전시에 노출 필요한 지원 콘텐츠',
+    source: '[TBD] 앱 내 지원 기능 페이지, 메뉴 링크(운영자 등록, 수동 운영)',
     presetIds: [],
   },
   {

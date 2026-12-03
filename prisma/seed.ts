@@ -25,7 +25,7 @@ import {
   type CornerType,
 } from '../src/lib/display-taxonomy';
 import { EVENT_CORNER_TYPES } from '../src/lib/event-taxonomy';
-import { benefitTypes } from '../src/lib/benefit-corner-types';
+import { benefitTypes, benefitMap, sbPreviewSrc } from '../src/lib/benefit-corner-types';
 
 // 혜택 템플릿 정리(2026-11-25 사용자 요청) — 코너 유형 관리에 있는 유형만 남긴다:
 //  배너형 · 업무 진입형(퀵메뉴) · 혜택형 benefitType(제휴사형 리스트형 등). 레거시 혜택·오퍼형 및 제네릭 혜택형(미등록)은 배치 제거.
@@ -37,7 +37,9 @@ async function pruneBenefitTemplates() {
     const tcs = await prisma.templateCorner.findMany({ where: { templateId: t.id }, select: { id: true, corner: { select: { cornerType: true, name: true } } } });
     for (const tc of tcs) {
       const ct = tc.corner.cornerType; const nm = tc.corner.name;
-      const keep = ct === '배너형' || ct === '업무 진입형' || (ct === '혜택형' && benefitNames.has(nm));
+      // 이름이 코너 유형 관리(benefitTypes)에 있으면 cornerType과 무관하게 유지(혜택형·혜택·오퍼형·바코드형 모두).
+      //  2026-12-03: 구 조건이 '혜택형'만 유지해 모달로 추가한 '혜택·오퍼형'·'바코드형' 코너가 리시드마다 삭제되던 버그 수정.
+      const keep = ct === '배너형' || ct === '업무 진입형' || benefitNames.has(nm);
       if (!keep) { await prisma.templateCorner.delete({ where: { id: tc.id } }); removed += 1; }
     }
   }
@@ -1421,6 +1423,34 @@ async function main() {
       await prisma.templateCorner.create({ data: { templateId: template.id, cornerId: cn.id, order: hbOrder } });
       hbOrder += 1;
     }
+
+    // ── 전 케이스 기본 배치(2026-12-03 사용자 요청) — 코너 유형 관리 혜택형 10종(benefitTypes SSOT)을 '혜택 로그인'·'혜택 비로그인' 템플릿에 모두 얹는다. ──
+    //  메인형(홈형)만 제외. 모달 '코너 추가'(createBenefitCornerInstance)와 동일 shape(cornerType=benefitMap.base '혜택·오퍼형', name/typeLabel='중분류 · 레이아웃', SB 프리뷰).
+    //  내용은 껍데기(빌더에서 채움). 로그인/비로그인은 독립 인스턴스(한쪽 편집이 다른 쪽에 안 번지게). 위 HYETAEK 레거시 배치는 benefitNames에 없어 pruneBenefitTemplates가 자동 제거 → 중복 없음.
+    const makeBenefitCorner = async (t: { mid: string; layout: string }) => {
+      const m = benefitMap(t.mid, t.layout);
+      const cn = await corner(
+        {
+          name: `${t.mid} · ${t.layout}`,
+          typeLabel: `${t.mid} · ${t.layout}`, // 코너 유형 관리 15종 매핑 이름 — 코너 구성↔코너유형관리 일치
+          cornerType: m.base as CornerType,     // '혜택·오퍼형'(바코드형은 '바코드형')
+          layoutDetail: m.detail,
+          bigBanner: /배너/.test(m.detail),
+          maxItems: m.items ?? undefined,
+          recSource: '운영자 편성',
+        },
+        [],
+      );
+      await prisma.corner.update({ where: { id: cn.id }, data: { sampleImageUrl: sbPreviewSrc(t.mid, t.layout) } });
+      return cn;
+    };
+    for (const t of benefitTypes()) {
+      const cnLogin = await makeBenefitCorner(t);
+      await prisma.templateCorner.create({ data: { templateId: template.id, cornerId: cnLogin.id, order: hbOrder } });
+      const cnGuest = await makeBenefitCorner(t);
+      await prisma.templateCorner.create({ data: { templateId: beBase.id, cornerId: cnGuest.id, order: hbOrder } });
+      hbOrder += 1;
+    }
   }
 
   // ── 이벤트·미션 전용 코너 유형 (BO EVT Architecture "코너 유형 정의") — 3계열 14종 ──
@@ -1761,6 +1791,11 @@ async function patchVariantDemo() {
       }
     } catch { /* noop */ }
   }
+
+  // ── 룰렛 중분류 재분류(미션형→이벤트형) 정규화 — 2026-12-03 회의. 코너 유형 관리(이벤트형 > 룰렛형)와 빌더 배치 코너 명칭을 일치시킨다. ──
+  //   구 명칭('미션형 · 룰렛형')으로 배치된 코너는 이름·typeLabel을 '이벤트형 · 룰렛형'으로 교체(isRoulette/isMission 판정은 '룰렛' 포함으로 유지).
+  await prisma.corner.updateMany({ where: { name: '미션형 · 룰렛형' }, data: { name: '이벤트형 · 룰렛형' } });
+  await prisma.corner.updateMany({ where: { typeLabel: '미션형 · 룰렛형' }, data: { typeLabel: '이벤트형 · 룰렛형' } });
 
   // ── 하단 CTA(더보기/전체보기) 라벨 표준화 ──
   //   코너 유형의 기본 라벨이 대표 코너명('영화 전체보기')을 물고 있어, 그 유형을 불러오면 상품 코너에도
