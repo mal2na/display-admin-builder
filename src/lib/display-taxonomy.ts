@@ -604,11 +604,17 @@ export const EVENT_CORNER_FAMILY_CHIP: Record<string, string> = {
  * 코너 유형 → 칩 className (모양 + 색 전체).
  * cn() 의 마지막 인자로 넘기면 호출부가 들고 있던 크기·굵기를 덮어써 규격이 강제된다.
  */
+// 라벨 변형(빌더 cornerTypeLabel: '업무 진입형'→'업무진입형' 공백없음, '홈형'→'메인형')도 같은 톤으로 매칭 — 코너 유형 관리와 칩 색 통일(2026-12-03 사용자 요청: 색깔 안 맞음).
+const CHIP_KEY_ALIAS: Record<string, string> = { '업무진입형': '업무 진입형', '홈형': '메인형' };
+// 메인형(홈형)은 CORNER_TYPE_CHIP(7종)에 없어 폴백 회색이던 것을 개인화 보라로 명시(benefit/[key] 등 기존 메인형 색과 통일).
+const CHIP_EXTRA_TONE: Record<string, string> = { '메인형': 'bg-[#F2ECFB] text-[#6D28D9]' };
 export function cornerTypeChipClass(cornerType?: string | null): string {
-  const tone = !cornerType
+  const key = cornerType ? (CHIP_KEY_ALIAS[cornerType] ?? cornerType) : cornerType;
+  const tone = !key
     ? 'bg-[#DCE0E5] text-[#454F59]'
-    : (CORNER_TYPE_CHIP as Record<string, string>)[cornerType]
-      ?? EVENT_CORNER_FAMILY_CHIP[cornerType]
+    : (CORNER_TYPE_CHIP as Record<string, string>)[key]
+      ?? EVENT_CORNER_FAMILY_CHIP[key]
+      ?? CHIP_EXTRA_TONE[key]
       ?? 'bg-[#DCE0E5] text-[#454F59]';
   return `${CHIP_BASE} ${tone}`;
 }
