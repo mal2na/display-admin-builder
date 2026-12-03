@@ -632,11 +632,14 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 미션형(출석체크·룰렛) = 고정 틀 → 콘텐츠를 조립하지 않고 '운영 중인 미션'에 연결(2026-11-26 사용자 확정 A안). 데모 로컬 상태.
   const isRoulette = /룰렛/.test(corner.name);
   // 수급 잠금(2026-12-03 사용자 확정) — '연결할 미션 풀→추천' 구조인 출석체크형·룰렛형만 '운영자 편성 + 추천' 하나로 잠근다.
-  //  그 외 추천 가능 코너(리스트형·캐러셀형: 제휴사·이벤트·미션·혜택프로그램·바코드)는 '운영자 직접'과 '운영자 편성 + 추천' 중 선택 자유.
-  //  '전부 추천(구좌 전체)'은 전 유형에서 뺀다(메인형·추천형 포함). 이용지원형·프로필·상태는 추천 불가라 자연히 '운영자 직접'만.
+  //  그 외 추천 가능 코너(제휴사·이벤트·미션·혜택프로그램·바코드)는 선택 자유. 리스트형은 '구좌 전체 추천'까지 허용(2026-12-03 사용자 요청),
+  //  캐러셀형은 '운영자 직접' + '운영자 편성 + 추천'까지만(구좌 전체 추천 제외). 이용지원형·프로필·상태는 추천 불가라 자연히 '운영자 직접'만.
   const isBenefitCorner = corner.cornerType === '혜택·오퍼형' || corner.cornerType === '혜택형';
+  const benefitLayout = (corner.name.split('·')[1] ?? corner.layoutDetail ?? '').trim();
+  const isListLayout = /리스트형/.test(benefitLayout);
   const recLockToMix = isMission;  // 출석체크·룰렛 = 운영자 편성 + 추천 잠금
-  const recChoice = (isBenefitCorner || isBarcode) && corner.canPersonal && !isMission;  // 운영자 직접 + 운영자 편성 + 추천 선택 자유
+  const recChoice = (isBenefitCorner || isBarcode) && corner.canPersonal && !isMission;  // 운영자 직접 + 운영자 편성 + 추천 선택
+  const recChoiceFull = recChoice && isListLayout;  // 리스트형 = 구좌 전체 추천까지 선택 가능
   // 개인 데이터(@me) 값 — 이 코너가 로그인 고객에게서 자동으로 가져오는 본인 값(수급 축과 별개, 원장 [TBD]).
   const personalDataValue = isBarcode ? '멤버십 바코드 번호'
     : isRoulette ? '응모 기회·당첨 결과'
@@ -705,7 +708,10 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     if (isHome) return '운영자 고정 + 추천';  // 메인형·추천형 = 운영자 편성 + 추천(2026-12-03 사용자: 구좌 전체 추천 아님)
     if (recLockToMix) return '운영자 고정 + 추천';  // 출석체크·룰렛 = 운영자 편성 + 추천 잠금(2026-12-03)
     const rec = corner.recSource ?? '';
-    if (recChoice) return rec === 'CVM 데이터 연동' ? '운영자 고정 + 추천' : '운영자 직접';  // 전부 추천 없음(선택 자유)
+    if (recChoice) {  // 리스트형은 구좌 전체 추천까지, 캐러셀형은 전부 추천 제외
+      if (rec === 'CVM 콘텐츠 연동') return recChoiceFull ? '전부 추천' : '운영자 고정 + 추천';
+      return rec === 'CVM 데이터 연동' ? '운영자 고정 + 추천' : '운영자 직접';
+    }
     return rec === 'CVM 콘텐츠 연동' ? '전부 추천' : rec === 'CVM 데이터 연동' ? '운영자 고정 + 추천' : '운영자 직접';
   });
   // 채우는 방식(fillMode) → 수급(recSource) 매핑. ② 라디오 선택이 코너 recSource에 반영돼야 미리보기가 'CVM 구좌'로 바뀐다(2026-11-26 사용자 요청: 개인화면 뚫린 구좌).
@@ -1291,8 +1297,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   )}
                 </FormBlock>
               )}
-              {/* 추천 맥락 헤더 — '운영자 편성 + 추천'일 때만 Y/N로 노출. 운영자 편성·구좌 전체 추천·업무진입형(퀵메뉴)은 숨김(2026-11-30 사용자 요청). 기본 N. */}
-              {fillMode === '운영자 고정 + 추천' && !isQuickMenu && (
+              {/* 추천 맥락 헤더 — 추천이 들어가는 모드(운영자 편성 + 추천 · 구좌 전체 추천)면 Y/N로 노출(2026-12-03 사용자: 운영자+추천형이면 다 풀어줌). 운영자 직접·퀵메뉴만 숨김. 기본 N. */}
+              {(fillMode === '운영자 고정 + 추천' || fillMode === '전부 추천') && !isQuickMenu && (
                 <FormBlock table title="추천 맥락 헤더" desc="개인화 추천 근거 밴드 · API 활동 기록일">
                   <FormRow label="사용 여부" req>
                     <RadioRow options={['Y', 'N'] as const} value={ctxHeaderOn ? 'Y' : 'N'} onChange={(v) => { const on = v === 'Y'; setCtxHeaderOn(on); onPreviewPatch({ contextHeader: on, contextHeaderText: ctxHeaderText || null }); }} />
@@ -2039,7 +2045,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               const on = fillMode === mode;
               // 퀵메뉴(업무진입형 카테고리 탭)는 '구좌 전체 추천'(자리째 위임) 불가(2026-11-26 사용자 요청).
               // 미션(출석·룰렛)·바코드 = 운영자 편성 + 운영자 편성+추천 둘 다 허용, '구좌 전체 추천'만 차단(껍데기는 운영자가 세팅 → 자리째 위임 불가). 2026-12-03 회의.
-              const blocked = (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (recLockToMix && mode !== '운영자 고정 + 추천') || (recChoice && mode === '전부 추천') || (isBanner && mode === '운영자 고정 + 추천');
+              const blocked = (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (recLockToMix && mode !== '운영자 고정 + 추천') || (recChoice && !recChoiceFull && mode === '전부 추천') || (isBanner && mode === '운영자 고정 + 추천');
               return (
                 <button key={method} type="button" disabled={blocked} onClick={() => { if (!blocked) pickFillMode(mode); }}
                   className={cn('flex flex-col gap-1 rounded-[10px] border px-3 py-2.5 text-left transition', on ? 'border-[#6D28D9] bg-[#f6f3ff]' : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]', blocked && 'cursor-not-allowed opacity-40')}>
@@ -2051,7 +2057,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           </div>
           {forcePersonal && <p className="mt-1.5 text-[11px] text-[#6D28D9]">· 출석체크·룰렛형은 개인화 전용입니다(운영자 편성 불가).</p>}
           {recLockToMix && <p className="mt-1.5 text-[11px] text-[#6D28D9]">· 출석체크·룰렛형은 '운영자 편성 + 추천'으로만 운영돼요. 운영자가 연결할 미션과 껍데기(상단 이미지·타이틀·CTA)를 세팅하고, 아이템은 매핑 풀에서 추천이 고객마다 채워요.</p>}
-          {recChoice && <p className="mt-1.5 text-[11px] text-[var(--ink3)]">· '운영자 편성'과 '운영자 편성 + 추천' 중에서 고를 수 있어요.</p>}
+          {recChoice && <p className="mt-1.5 text-[11px] text-[var(--ink3)]">· {recChoiceFull ? "'운영자 편성' · '운영자 편성 + 추천' · '구좌 전체 추천' 중에서 고를 수 있어요." : "'운영자 편성'과 '운영자 편성 + 추천' 중에서 고를 수 있어요."}</p>}
         </Sec>
       )}
 
