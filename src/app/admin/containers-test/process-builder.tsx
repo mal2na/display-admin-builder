@@ -2003,10 +2003,10 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {/* 컴포넌트 라벨 + 양 옆 없는 테이블(border-y). 비배너형은 컬럼 헤더(순서·이미지·컴포넌트 타이틀·이동 링크·불러오기·삭제). 2026-11-11 사용자 요청. */}
           <SubTitle desc={isBanner ? undefined : `${itemWord} ${items.length}개`} tip={isBanner ? ("배너 소재는 ‘배너 캠페인 관리’에서 등록하고, 이 화면에서는 ‘배너 불러오기’로 선택해 구성합니다." + (bannerSingle ? " 단수형은 배너 1개만 담을 수 있어요." : "")) : undefined}>{isBanner ? '컴포넌트(요소)' : '컴포넌트'}</SubTitle>
           <div className={cn('border-y border-[var(--line2)]', isProduct && 'overflow-x-auto')}>
-          {/* 혜택형 — SB v0.41(34117) 단일 행: 순서·이미지·제휴사명·타이틀·경로 상세·삭제(2026-12-04 사용자 요청: 한 줄로). */}
+          {/* 혜택형 — SB v0.41(34117) 단일 행: 순서·이미지·제휴사명·타이틀·경로 상세·조회·삭제(2026-12-04 사용자 요청: 한 줄로·조회 버튼 경로 뒤). */}
           {isBenefitType && !isBanner && !isChip && !isProduct && items.length > 0 && (
-            <div className="grid grid-cols-[22px_40px_minmax(72px,0.82fr)_minmax(0,1.7fr)_minmax(72px,1fr)_20px] items-center gap-1.5 border-b border-[var(--line2)] bg-[var(--th)] px-2.5 py-2.5 text-[13px] font-medium text-[var(--ink2)] whitespace-nowrap">
-              <span className="text-center">순서</span><span className="text-center">이미지</span><span>제휴사명</span><span>타이틀</span><span>경로 상세</span><span />
+            <div className="grid grid-cols-[22px_40px_minmax(68px,0.78fr)_minmax(0,1.55fr)_minmax(66px,0.92fr)_auto_20px] items-center gap-1.5 border-b border-[var(--line2)] bg-[var(--th)] px-2.5 py-2.5 text-[13px] font-medium text-[var(--ink2)] whitespace-nowrap">
+              <span className="text-center">순서</span><span className="text-center">이미지</span><span>제휴사명</span><span>타이틀</span><span>경로 상세</span><span className="text-center">조회</span><span />
             </div>
           )}
           {!isBenefitType && !isBanner && !isChip && !isProduct && items.length > 0 && (
@@ -2143,7 +2143,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               //  제휴사명·경로 상세는 제휴사 혜택 원장이 소유 → 조회 전용. 타이틀(혜택 문구)만 편집(AI 추천은 타이틀 셀 안 아이콘 버튼). 이미지 클릭 = 불러오기(2026-12-04 사용자 요청: 한 줄로).
               if (isBenefitType) {
                 return (
-                <div className="grid grid-cols-[22px_40px_minmax(72px,0.82fr)_minmax(0,1.7fr)_minmax(72px,1fr)_20px] items-center gap-1.5 px-2.5 py-2">
+                <div className="grid grid-cols-[22px_40px_minmax(68px,0.78fr)_minmax(0,1.55fr)_minmax(66px,0.92fr)_auto_20px] items-center gap-1.5 px-2.5 py-2">
                   {/* 순서 */}
                   <span ref={h.setRef} {...h.props} className="flex cursor-grab touch-none justify-center text-[var(--ink4)]"><GripVertical className="h-4 w-4" /></span>
                   {/* 이미지 — 썸네일(클릭 시 불러오기) */}
@@ -2154,16 +2154,17 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   {/* 제휴사명 — 제휴사 혜택 원장 소유(조회 전용) */}
                   <input value={o.sub ?? ''} disabled readOnly placeholder="제휴사명 (원장)" title="제휴사명 — 제휴사 혜택 원장이 소유해 조회 전용이에요."
                     className="h-[32px] min-w-0 cursor-not-allowed rounded-[6px] border border-[var(--line2)] bg-[var(--th)] px-2 text-[13px] text-[var(--ink3)]" />
-                  {/* 타이틀 — 혜택 문구(편집) + 행별 '불러오기'(교체). 담은 혜택을 바꾸려면 삭제 후 재등록 대신 이 버튼으로 교체(2026-12-04 사용자 요청: 리스트마다 불러오기·수정). */}
-                  <div className="flex min-w-0 items-center gap-1">
-                    <input value={o.label} onChange={(e) => setItemLabel(o.id, e.target.value)} placeholder="타이틀 (혜택 문구)" className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
-                    <button type="button" onClick={() => (canLoad ? setLoadForId(o.id) : onToast('불러오기 (데모)'))} title="혜택 불러오기 (담은 혜택 교체)"
-                      className="flex h-[30px] shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[11px] font-medium text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)]"><Search className="h-3 w-3" /> 불러오기</button>
-                  </div>
+                  {/* 타이틀 — 혜택 문구(편집) */}
+                  <input value={o.label} onChange={(e) => setItemLabel(o.id, e.target.value)} placeholder="타이틀 (혜택 문구)" className="h-[32px] min-w-0 rounded-[6px] border border-[var(--line2)] px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
                   {/* 경로 상세 — 제휴사 혜택 원장 소유(조회 전용) */}
                   <div className="flex h-[32px] min-w-0 items-center gap-1 rounded-[6px] border border-[var(--line2)] bg-[var(--th)] px-2" title="경로 상세 — 제휴사 혜택 원장이 소유해 조회 전용이에요.">
                     <Link2 className="h-3.5 w-3.5 shrink-0 text-[var(--ink5)]" />
                     <input value={o.link ?? ''} disabled readOnly placeholder="/path (원장)" className="h-full min-w-0 flex-1 cursor-not-allowed bg-transparent text-[12px] text-[var(--ink4)]" />
+                  </div>
+                  {/* 조회 — 경로 뒤 독립 컬럼. 담은 혜택 불러오기/교체(삭제 후 재등록 대신). '조회'는 상품/배너 조회와 통일(2026-12-04 사용자 요청: 경로 뒤·두 글자). */}
+                  <div className="flex justify-center">
+                    <button type="button" onClick={() => (canLoad ? setLoadForId(o.id) : onToast('조회 (데모)'))} title="혜택 불러오기 (담은 혜택 교체)"
+                      className="whitespace-nowrap rounded-[6px] border border-[var(--line2)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)]">조회</button>
                   </div>
                   {/* 삭제 */}
                   <button type="button" onClick={() => tryRemove(o)} className="grid h-6 w-6 place-items-center justify-self-center rounded-[6px] text-[var(--ink4)] hover:bg-[#fff0f1] hover:text-[var(--bad)]"><X className="h-3.5 w-3.5" /></button>
