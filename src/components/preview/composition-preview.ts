@@ -137,10 +137,13 @@ function blockCompRaw(b: CompositionBlock, i: number, ctx?: { base?: string; det
       ] };
     }
     // 가격 없는 혜택형(혜택 로고+문구) → BenefitRow용. 로고=이미지(b.image), 브랜드=부가(b.desc).
+    //  혜택프로그램 캐러셀 = 금액(PRICE)·뱃지(BADGE)를 추가로 실어 카드 금액 슬롯·뱃지로 노출(2026-12-04 사용자 요청). 리스트 렌더는 TEXT/INFO만 읽어 영향 없음.
     return { ...base, name: it.brand || it.title, atoms: [
       ...(it.imageUrl && b.image !== false ? [atom({ name: '로고', atomType: it.imageUrl.startsWith('icon:') ? 'ICON' : 'IMAGE', imageUrl: it.imageUrl })] : []),
       atom({ name: '혜택 문구', atomType: 'BENEFIT_TEXT', content: it.title }),
       ...(it.brand && b.desc !== false ? [atom({ name: '브랜드', atomType: 'INFO', content: it.brand })] : []),
+      ...(it.badge && b.badge ? [atom({ name: '배지', atomType: 'BADGE', content: it.badge })] : []),
+      ...(it.price ? [atom({ name: '금액', atomType: 'PRICE', content: it.price })] : []),
     ] };
   }
   // 신규 등록 미리보기 = 실제 카피 대신 '슬롯 라벨'(타이틀/디스크립션/혜택 문구 등)로 구조만 보여준다. 로고·이미지는 샘플 유지(레이아웃 확인용).

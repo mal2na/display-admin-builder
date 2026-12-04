@@ -71,7 +71,7 @@ const EXPOSE_OPTS = ['항상 노출', '조건 노출', '로그인 시 노출', '
 const ProductCatalogCtx = React.createContext<Record<string, ProductOption[]>>({});
 // ③ 채우기 아이템(칩형 메뉴 등) — 아이콘·텍스트·링크를 '불러오기(메뉴에서 한 번에)' 또는 '직접입력'으로 채운다(2026-11-05 사용자 요청).
 // linkType — 이동 링크를 '내부(앱 내 노출)'로 띄울지 '외부(아웃링크, 외부 브라우저)'로 띄울지. 과금 팝업 호출 기준(2026-11-10 회의: 내부=비과금·외부=과금, 미등록 링크는 과금). 기본 외부.
-type FillItem = { id: string; label: string; icon?: string | null; link?: string; linkType?: 'internal' | 'external'; sub?: string; mode: 'direct' | 'load'; priority?: '필수' | '후보'; btnLabel?: string; cat?: string };
+type FillItem = { id: string; label: string; icon?: string | null; link?: string; linkType?: 'internal' | 'external'; sub?: string; mode: 'direct' | 'load'; priority?: '필수' | '후보'; btnLabel?: string; cat?: string; price?: string };
 const EMPTY_ITEMS: FillItem[] = [];
 const APPEND_LOAD = '__append__'; // '메뉴 추가' = 카탈로그에서 골라 현재 메뉴에 덧붙이기(2026-10-28 사용자 요청)
 // 한글 조사 — 받침 유무로 이/가·은/는을 붙인다(유형별 itemWord가 '미션'·'혜택'·'이벤트' 등으로 달라 하드코딩 불가, 2026-12-04 사용자). 비-한글(FAQ 등)은 받침 없음으로 처리.
@@ -1062,6 +1062,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const isBenefitCorner = corner.cornerType === '혜택·오퍼형' || corner.cornerType === '혜택형';
   const benefitLayout = (corner.name.split('·')[1] ?? corner.layoutDetail ?? '').trim();
   const isListLayout = /리스트형/.test(benefitLayout);
+  const isCarouselLayout = /캐러셀|가로/.test(benefitLayout); // 캐러셀형(가로 스크롤 카드) — 혜택프로그램 캐러셀의 금액·뱃지 노출 판정
   const missionNoFullRec = isMission;  // 출석체크·룰렛 = '전부 추천(구좌 전체 추천)' 차단, 운영자 편성 ↔ 운영자 편성 + 추천 2택
   const missionUnit = isRoulette ? '룰렛' : '출석체크';  // 미션 유형별 단위어(안내문·셀렉터 공용)
   const recChoice = (isBenefitCorner || isBarcode) && corner.canPersonal && !isMission;  // 운영자 직접 + 운영자 편성 + 추천 선택
@@ -1278,6 +1279,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 개인화 기준(대분류) — 코너 중분류에 맞는 시트 분류(SKT NC_정보 분류, 2026-11-26). 대분류만 복수 선택.
   //  바코드형은 benefitMidKey가 없으니 '바코드형'으로 직접 조회(2026-12-04 사용자: 바코드도 개인화 기준 노출).
   const persoOpts = persoOptionsFor(isBarcode ? '바코드형' : benefitMidKey);
+  // 혜택프로그램형 캐러셀형 = 가로 스크롤 상품 카드(카테고리/혜택명/금액/뱃지). 금액은 행별 입력, 뱃지는 코너 단위 on/off(2026-12-04 사용자 요청·SB 29527-70899 '뱃지' 수동 운영).
+  const progCarousel = benefitMidKey === '혜택프로그램형' && isCarouselLayout;
   // 개인화 기준은 자동 체크하지 않는다 — 운영자가 직접 선택(2026-12-03 사용자 요청: 자동체크되게 나오지 마). 코너 유형이 바뀌면 이전 선택만 비운다.
   React.useEffect(() => {
     setPersoCats([]);
@@ -1384,6 +1387,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   }, [isHome, homeMode, homeTopTitle, homeCardTitle, homeBtnLabel, homeRoute, homeOpenMode, homeBtnLink, bannerImg, homeQueries]);
   // 카테고리 설정(상품형·혜택 카테고리형) — 카테고리별 메뉴 메타(아이콘·링크·이동경로·열기방식). SB PG557 '카테고리 설정' 테이블(2026-11-17 사용자 요청).
   const [catOn, setCatOn] = React.useState(false); // 카테고리 설정 기본 N — 모든 코너 유형 공통(2026-12-03 사용자 요청). 운영자가 필요 시 Y로.
+  // 혜택프로그램 캐러셀 카드 뱃지 노출 — 코너 단위 on/off. 기본 Y(SB 29527-70899 카드에 뱃지 노출). 시드 showBadge=false는 마운트에서 progCarousel이면 true로 덮어씀.
+  const [showBadgeOn, setShowBadgeOn] = React.useState(true);
   type CatMeta = { icon: string | null; link: string; linkType: 'internal' | 'external'; mode: 'direct' | 'load' };
   const [catMeta, setCatMeta] = React.useState<Record<string, CatMeta>>({});
   const [catIconFor, setCatIconFor] = React.useState<string | null>(null);
@@ -1406,6 +1411,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     };
     // 코너 랜딩 링크(서브 CTA) — 코너 타이틀이 있는 코너는 사용 여부(subCtaOn) 기본 Y → 값이 비어도 '{Label}'로 노출. N이면 숨김(2026-11-30 사용자 요청: 랜딩 링크가 모든 코너에서 안 뜨던 문제).
     if (hasCornerTitle || isBarcode) patch.subTitle = (subCtaOn && (specHasLanding || isBarcode)) ? (buttonTextVal || 'ButtonText') : null;
+    // 혜택프로그램 캐러셀 — 카드 뱃지 기본 노출(Y). 시드가 showBadge=false로 깔려 있어도 progCarousel이면 토글 기본값(true)으로 덮어 좌측 미리보기 뱃지가 뜨게 한다.
+    if (progCarousel) patch.showBadge = showBadgeOn;
     onPreviewPatch(patch, true); // sync=true — 마운트 동기화라 저장 트리거 안 함.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1592,6 +1599,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const setItemLink = (id: string, link: string) => editItems(id, { link });
   const setItemBtnLabel = (id: string, btnLabel: string) => editItems(id, { btnLabel }); // 미션형 리스트 = 행별 CTA 버튼 라벨(2026-12-04 사용자: 리스트마다 버튼 세팅).
   const setItemSub = (id: string, sub: string) => editItems(id, { sub }); // 미션형 문구(리워드) — 불러온 뒤 운영자 편집 가능(2026-12-04 사용자 요청).
+  const setItemPrice = (id: string, price: string) => editItems(id, { price }); // 혜택프로그램 캐러셀 = 카드 금액(99%·가격) 행별 입력(2026-12-04 사용자 요청).
   const setItemLinkType = (id: string, linkType: 'internal' | 'external') => editItems(id, { linkType });
   // 이동 링크 내부/외부 세그먼트 라디오 — 2택이라 토글보다 라디오가 명확(2026-11-10 사용자 요청). 기본값 외부(아웃링크).
   const LinkTypeRadio = ({ o }: { o: FillItem }) => {
@@ -1739,10 +1747,11 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     // 상품형·혜택·오퍼형 등 리스트 — 코너 유형 관리와 동일한 카드 UI. 운영자 고정만 실카드, CVM 보충은 점선 박스.
     const comp = corner.cornerType === '상품형' || corner.cornerType === '콘텐츠 안내형' ? '상품형' : '혜택형';
     // 혜택 문구(title)가 비어 있으면 '아이템' 같은 임시 텍스트 대신 ''로 넘겨, 카드가 유형별 플레이스홀더('{제휴사 내용}' 등)를 쓰게 한다(2026-12-04 사용자).
-    const its = ancs.map((o) => ({ title: o.label || '', brand: o.sub, imageUrl: o.icon ?? undefined, linkUrl: o.link ?? undefined }));
+    //  혜택프로그램 캐러셀 = 행별 금액(price)·코너 뱃지(showBadgeOn)도 함께 넘겨 카드 금액 슬롯·뱃지로 그린다(2026-12-04 사용자 요청).
+    const its = ancs.map((o) => ({ title: o.label || '', brand: o.sub, imageUrl: o.icon ?? undefined, linkUrl: o.link ?? undefined, ...(progCarousel ? { price: o.price || undefined, badge: showBadgeOn ? '{Badge}' : undefined } : {}) }));
     const opComps = its.length === 0 ? [] : compositionToPreviewCorner({
       base: corner.cornerType, detail: corner.layoutDetail,
-      composition: [{ componentType: comp as never, count: its.length, image: true, desc: true, items: its }],
+      composition: [{ componentType: comp as never, count: its.length, image: true, desc: true, badge: progCarousel ? showBadgeOn : false, items: its }],
       placeholder: false, emptyImages: false,
     }).components;
     // 카테고리형(상품형·혜택·오퍼형 가로/세로형(카테고리형)) — 상단 카테고리 칩(선택형)을 항상 유지해서 붙인다.
@@ -2272,6 +2281,14 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   </>)}
                 </FormBlock>
               )}
+              {/* 카드 뱃지 — 혜택프로그램 캐러셀 카드의 뱃지 노출 on/off(SB 29527-70899 '뱃지' 수동 운영, 2026-12-04 사용자 요청). 뱃지 문구는 원장 소유(조회 전용)라 노출 여부만 제어. */}
+              {progCarousel && (
+                <FormBlock table title="카드 뱃지 설정">
+                  <FormRow label="노출 여부" req>
+                    <RadioRow options={['Y', 'N'] as const} value={showBadgeOn ? 'Y' : 'N'} onChange={(v) => { const on = v === 'Y'; setShowBadgeOn(on); onPreviewPatch({ showBadge: on }); }} />
+                  </FormRow>
+                </FormBlock>
+              )}
             </div>
           )}
           {/* ── 카드 1장 유형(프로필·상태) = 아이템 리스트 없이 '한번에 가져오기'만. 값은 런타임 고객 데이터(@me) 자동. ── */}
@@ -2501,8 +2518,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           )}
           {/* 혜택형(제휴사 등) — SB v0.41(34117) 단일 행: 순서·이미지·제휴사명·타이틀·경로 상세·조회·삭제(2026-12-04 사용자 요청: 한 줄로·조회 버튼 경로 뒤). */}
           {isBenefitType && !isMissionRow && !isBanner && !isChip && !isProduct && items.length > 0 && (
-            <div className="grid grid-cols-[22px_40px_minmax(68px,0.78fr)_minmax(0,1.55fr)_minmax(66px,0.92fr)_auto_20px] items-center gap-1.5 border-b border-[var(--line2)] bg-[var(--th)] px-2.5 py-2.5 text-[13px] font-medium text-[var(--ink2)] whitespace-nowrap">
-              <span className="text-center">순서</span><span className="text-center">이미지</span><span>{isSupport ? supportSubLabel : '제휴사명'}</span><span>{isSupport ? '콘텐츠명' : '타이틀'}</span><span>경로 상세</span><span className="text-center">조회</span><span />
+            <div className={cn('grid items-center gap-1.5 border-b border-[var(--line2)] bg-[var(--th)] px-2.5 py-2.5 text-[13px] font-medium text-[var(--ink2)] whitespace-nowrap', progCarousel ? 'grid-cols-[22px_40px_minmax(60px,0.68fr)_minmax(0,1.3fr)_76px_minmax(58px,0.8fr)_auto_20px]' : 'grid-cols-[22px_40px_minmax(68px,0.78fr)_minmax(0,1.55fr)_minmax(66px,0.92fr)_auto_20px]')}>
+              <span className="text-center">순서</span><span className="text-center">이미지</span><span>{isSupport ? supportSubLabel : '제휴사명'}</span><span>{isSupport ? '콘텐츠명' : '타이틀'}</span>{progCarousel && <span>금액</span>}<span>경로 상세</span><span className="text-center">조회</span><span />
             </div>
           )}
           {!isBenefitType && !isBanner && !isChip && !isProduct && items.length > 0 && (
@@ -2672,7 +2689,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               //  제휴사명·경로 상세는 제휴사 혜택 원장이 소유 → 조회 전용. 타이틀(혜택 문구)만 편집. 이미지 클릭 = 불러오기(2026-12-04 사용자 요청: 한 줄로).
               if (isBenefitType) {
                 return (
-                <div className="grid grid-cols-[22px_40px_minmax(68px,0.78fr)_minmax(0,1.55fr)_minmax(66px,0.92fr)_auto_20px] items-center gap-1.5 px-2.5 py-2">
+                <div className={cn('grid items-center gap-1.5 px-2.5 py-2', progCarousel ? 'grid-cols-[22px_40px_minmax(60px,0.68fr)_minmax(0,1.3fr)_76px_minmax(58px,0.8fr)_auto_20px]' : 'grid-cols-[22px_40px_minmax(68px,0.78fr)_minmax(0,1.55fr)_minmax(66px,0.92fr)_auto_20px]')}>
                   {/* 순서 */}
                   <span ref={h.setRef} {...h.props} className="flex cursor-grab touch-none justify-center text-[var(--ink4)]"><GripVertical className="h-4 w-4" /></span>
                   {/* 이미지 — 썸네일(클릭 시 불러오기) */}
@@ -2685,6 +2702,10 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                     className="h-[32px] min-w-0 cursor-not-allowed rounded-[6px] border border-[var(--line2)] bg-[var(--th)] px-2 text-[13px] text-[var(--ink3)]" />
                   {/* 타이틀/콘텐츠명 — 편집. 이용지원형은 FAQ 질문(콘텐츠명). */}
                   <input value={o.label} onChange={(e) => setItemLabel(o.id, e.target.value)} placeholder={isSupport ? '콘텐츠명 (질문)' : '타이틀 (혜택 문구)'} className="h-[32px] min-w-0 rounded-[6px] border border-[var(--line2)] px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                  {/* 금액 — 혜택프로그램 캐러셀 카드 금액 슬롯(99%·가격). 행별 운영자 입력(2026-12-04 사용자 요청). */}
+                  {progCarousel && (
+                    <input value={o.price ?? ''} onChange={(e) => setItemPrice(o.id, e.target.value)} placeholder="예: 99%" title="카드 금액 — 예: 99%, 월 9,900원" className="h-[32px] min-w-0 rounded-[6px] border border-[var(--line2)] px-2 text-center text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                  )}
                   {/* 경로 상세 — 원장 소유(조회 전용) */}
                   <div className="flex h-[32px] min-w-0 items-center gap-1 rounded-[6px] border border-[var(--line2)] bg-[var(--th)] px-2" title={isSupport ? '경로 상세 — FAQ 원장이 소유해 조회 전용이에요.' : '경로 상세 — 제휴사 혜택 원장이 소유해 조회 전용이에요.'}>
                     <Link2 className="h-3.5 w-3.5 shrink-0 text-[var(--ink5)]" />
