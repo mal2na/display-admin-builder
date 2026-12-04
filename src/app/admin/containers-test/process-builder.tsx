@@ -1297,6 +1297,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const setItemLabel = (id: string, label: string) => editItems(id, { label });
   const setItemLink = (id: string, link: string) => editItems(id, { link });
   const setItemBtnLabel = (id: string, btnLabel: string) => editItems(id, { btnLabel }); // 미션형 리스트 = 행별 CTA 버튼 라벨(2026-12-04 사용자: 리스트마다 버튼 세팅).
+  const setItemSub = (id: string, sub: string) => editItems(id, { sub }); // 미션형 문구(리워드) — 불러온 뒤 운영자 편집 가능(2026-12-04 사용자 요청).
   const setItemLinkType = (id: string, linkType: 'internal' | 'external') => editItems(id, { linkType });
   // 이동 링크 내부/외부 세그먼트 라디오 — 2택이라 토글보다 라디오가 명확(2026-11-10 사용자 요청). 기본값 외부(아웃링크).
   const LinkTypeRadio = ({ o }: { o: FillItem }) => {
@@ -2019,7 +2020,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           <div className={cn('border-y border-[var(--line2)]', isProduct && 'overflow-x-auto')}>
           {/* 미션형 — SB v0.41(34100) 행: 순서·이미지·미션명·적립·버튼(CTA 라벨)·조회·삭제. 미션명·적립=원장, 버튼 라벨=운영자 편집(2026-12-04 사용자: 리스트마다 버튼 세팅). */}
           {isMissionRow && !isBanner && !isChip && !isProduct && items.length > 0 && (
-            <div className="grid grid-cols-[22px_40px_minmax(0,1.4fr)_minmax(58px,0.8fr)_minmax(70px,1fr)_auto_20px] items-center gap-1.5 border-b border-[var(--line2)] bg-[var(--th)] px-2.5 py-2.5 text-[13px] font-medium text-[var(--ink2)] whitespace-nowrap">
+            <div className="grid grid-cols-[22px_40px_minmax(0,1.3fr)_minmax(0,1fr)_88px_auto_20px] items-center gap-1.5 border-b border-[var(--line2)] bg-[var(--th)] px-2.5 py-2.5 text-[13px] font-medium text-[var(--ink2)] whitespace-nowrap">
               <span className="text-center">순서</span><span className="text-center">이미지</span><span>유형·미션명</span><span>문구</span><span>버튼</span><span className="text-center">조회</span><span />
             </div>
           )}
@@ -2163,7 +2164,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               //  미션명·적립·이동은 연결된 미션 원장 소유(런타임) → 조회 전용. 운영자는 FO 우측 버튼 라벨만 행별로 세팅(2026-12-04 사용자: 리스트마다 버튼 세팅).
               if (isMissionRow) {
                 return (
-                <div className="grid grid-cols-[22px_40px_minmax(0,1.4fr)_minmax(58px,0.8fr)_minmax(70px,1fr)_auto_20px] items-center gap-1.5 px-2.5 py-2">
+                <div className="grid grid-cols-[22px_40px_minmax(0,1.3fr)_minmax(0,1fr)_88px_auto_20px] items-center gap-1.5 px-2.5 py-2">
                   {/* 순서 */}
                   <span ref={h.setRef} {...h.props} className="flex cursor-grab touch-none justify-center text-[var(--ink4)]"><GripVertical className="h-4 w-4" /></span>
                   {/* 이미지 — 클릭 시 미션 불러오기 */}
@@ -2176,12 +2177,12 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                     {o.cat && <span className="shrink-0 rounded-[4px] bg-[var(--ac2)] px-1 py-0.5 text-[9px] font-semibold text-[var(--ac)]">{o.cat}</span>}
                     <span className="min-w-0 flex-1 truncate text-[13px] text-[var(--ink3)]">{o.label || <span className="text-[var(--ink4)]">미션명 (원장)</span>}</span>
                   </div>
-                  {/* 문구 — 미션 원장 소유(조회 전용). 리워드 문구(1P·최대 200,000P·결제마다 1.5%…). */}
-                  <input value={o.sub ?? ''} disabled readOnly placeholder="문구 (원장)" title="문구 — 연결된 미션 원장이 소유해 조회 전용이에요."
-                    className="h-[32px] min-w-0 cursor-not-allowed rounded-[6px] border border-[var(--line2)] bg-[var(--th)] px-2 text-[12px] text-[var(--ink3)]" />
+                  {/* 문구 — 리워드 문구. 불러온 뒤 운영자가 편집 가능(2026-12-04 사용자 요청: 미션 불러온 후 문구 변경). */}
+                  <input value={o.sub ?? ''} onChange={(e) => setItemSub(o.id, e.target.value)} placeholder="문구 (예: 최대 100P)" title="문구 — 불러온 값을 운영자가 수정할 수 있어요."
+                    className="h-[32px] min-w-0 rounded-[6px] border border-[var(--line2)] px-2 text-[12px] focus:border-[var(--ac)] focus:outline-none" />
                   {/* 버튼 — CTA 라벨(운영자 편집). 이동은 미션 원장(런타임). */}
-                  <input value={o.btnLabel ?? ''} onChange={(e) => setItemBtnLabel(o.id, e.target.value)} placeholder="버튼 라벨 (예: 지금 받기)" title="FO 우측 버튼 라벨 — 운영자가 직접 설정해요. 버튼 이동은 연결된 미션 원장이 처리해요."
-                    className="h-[32px] min-w-0 rounded-[6px] border border-[var(--line2)] px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                  <input value={o.btnLabel ?? ''} onChange={(e) => setItemBtnLabel(o.id, e.target.value)} maxLength={6} placeholder="예: 받기" title="FO 우측 버튼 라벨 — 운영자가 직접 설정해요(4글자 내외). 버튼 이동은 연결된 미션 원장이 처리해요."
+                    className="h-[32px] min-w-0 rounded-[6px] border border-[var(--line2)] px-2 text-center text-[13px] focus:border-[var(--ac)] focus:outline-none" />
                   {/* 조회 — 담은 미션 불러오기/교체 */}
                   <div className="flex justify-center">
                     <button type="button" onClick={() => (canLoad ? setLoadForId(o.id) : onToast('조회 (데모)'))} title="미션 불러오기 (담은 미션 교체)"
