@@ -383,9 +383,9 @@ function RadioRow<T extends string>({ options, value, onChange }: { options: rea
 
 // 상단 이미지 드롭존 — 점선 테두리 + 가운데 '+'(클릭=로컬에서 불러오기). 이미지가 있으면 채워서 노출(SB Figma 30027-55149, 2026-11-30).
 // square=정사각 업로드 칸(SB 메인형 카드 560×560 등 1:1 이미지 — 148px 고정, BO-AX Image Upload Narrow). 미지정은 와이드(배너·상단 이미지형 750×560).
-function ImageDropzone({ img, onPick, onClear, square }: { img?: string; onPick: () => void; onClear?: () => void; square?: boolean }) {
+function ImageDropzone({ img, onPick, onClear, square, sm }: { img?: string; onPick: () => void; onClear?: () => void; square?: boolean; sm?: boolean }) {
   return (
-    <div className={cn('relative', square ? 'h-[148px] w-[148px]' : 'h-[172px] w-full max-w-[340px]')}>
+    <div className={cn('relative', sm ? 'h-[80px] w-[80px]' : square ? 'h-[148px] w-[148px]' : 'h-[172px] w-full max-w-[340px]')}>
       <button type="button" onClick={onPick} title="클릭해 로컬에서 이미지 불러오기"
         className="group grid h-full w-full place-items-center overflow-hidden rounded-[6px] border border-dashed border-[var(--line3)] bg-white text-[var(--ink4)] transition hover:border-[var(--ac)] hover:bg-[var(--th)]">
         {img
@@ -792,6 +792,17 @@ function SortableFillRow({ id, noBorder, children }: { id: string; noBorder?: bo
   );
 }
 
+// 미션(출석체크·룰렛) 콘텐츠 프리셋 — '연결할 미션'을 고르면 보상 행(아이콘·보상명·설명·버튼명)이 자동 생성되고,
+//  운영자가 ③ 컴포넌트에서 자유롭게 바꿀 수 있다(2026-12-04 사용자 요청: SB node 34161-163935처럼 인풋으로 변경 가능). 아이콘은 로컬 등록.
+const MISSION_PRESETS: Record<string, { title: string; sub: string; btn: string }> = {
+  '출석체크 7일 챌린지': { title: '룰렛 응모권 1장', sub: '7일 연속 출석 시', btn: '출석하기' },
+  '매일 출석 이벤트': { title: '포인트 100P', sub: '출석할 때마다', btn: '출석하기' },
+  '주말 출석 보너스': { title: '데이터 쿠폰 1GB', sub: '주말 출석 완료 시', btn: '출석하기' },
+  '행운 룰렛 이벤트 (상시)': { title: '매일 룰렛 1회', sub: '하루 한 번 참여', btn: '룰렛 돌리기' },
+  '매일 룰렛 챌린지': { title: '추가 응모권', sub: '일일 미션 달성 시', btn: '참여하기' },
+  '신규 가입 룰렛': { title: '웰컴 룰렛', sub: '가입 첫 주 한정', btn: '룰렛 돌리기' },
+};
+
 function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onFallbackChange, onRecSourceChange, onOptionsChange, onPreviewPatch, onToast, onPersonalChange }: { template: PTemplate; corner: PCorner; libCorners: LibCorner[]; onPreviewFallback: (on: boolean) => void; onFallbackChange: (fb: '미노출' | '운영자 편성으로 대체') => void; onRecSourceChange: (src: string) => void; onOptionsChange: (opts: Record<string, boolean>, ctaLabel?: string) => void; onPreviewPatch: (patch: Record<string, unknown>) => void; onToast: (m: string) => void; onPersonalChange: (on: boolean) => void }) {
   // 프로필형(업무 진입형) = 고객 정보(이름·휴대폰 등)라 '무조건 CVM 데이터 연동' 고정(2026-11-05 사용자 요청).
   const layoutDetailStr = corner.layoutDetail ?? corner.layout ?? '';
@@ -840,6 +851,44 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     ? ['행운 룰렛 이벤트 (상시)', '매일 룰렛 챌린지', '신규 가입 룰렛']
     : ['출석체크 7일 챌린지', '매일 출석 이벤트', '주말 출석 보너스'];
   const [linkedMission, setLinkedMission] = React.useState<string>('');
+  // 미션 보상 콘텐츠(출석체크 보상 행) — 연결 미션에서 자동 생성 후 운영자가 편집(2026-12-04 사용자 요청). 아이콘은 data:URL(로컬).
+  const [missionTitle, setMissionTitle] = React.useState('');
+  const [missionSub, setMissionSub] = React.useState('');
+  const [missionBtn, setMissionBtn] = React.useState('');
+  const [missionIcon, setMissionIcon] = React.useState('');
+  // 버튼명 '링크 불러오기' — 미션형(출석·룰렛) 프로모션 링크를 불러와 CTA linkUrl로 연결(2026-12-04 사용자 요청). 데모 로컬 상태.
+  const [missionBtnLink, setMissionBtnLink] = React.useState('');
+  const [missionLinkOpen, setMissionLinkOpen] = React.useState(false);
+  // 보상 행 → 미리보기 반영 — 혜택형 컴포넌트 1개(ICON 아이콘 + BENEFIT_TEXT 보상명 + INFO 설명 + CTA 버튼명+링크).
+  //  benefit-card attendance가 itemsOf(제목·설명·이미지)·ctaOf(버튼)로 읽는다. link 미지정 시 현재 연결 링크(missionBtnLink) 유지.
+  const pushMissionReward = (next: { title: string; sub: string; btn: string; icon: string; link?: string }) => {
+    onPreviewPatch({ components: [{
+      id: 'mission-reward', name: '미션 보상', componentType: '혜택형',
+      atoms: [
+        { id: 'mr-ic', name: '아이콘', atomType: 'ICON', content: null, imageUrl: next.icon || null, altText: '보상 아이콘', linkUrl: null },
+        { id: 'mr-tt', name: '보상명', atomType: 'BENEFIT_TEXT', content: next.title || null, imageUrl: null, altText: null, linkUrl: null },
+        { id: 'mr-sb', name: '설명', atomType: 'INFO', content: next.sub || null, imageUrl: null, altText: null, linkUrl: null },
+        { id: 'mr-bt', name: '버튼', atomType: 'CTA', content: next.btn || null, imageUrl: null, altText: null, linkUrl: (next.link ?? missionBtnLink) || null },
+      ],
+    }] });
+  };
+  // 연결 미션 선택 → 보상 콘텐츠 자동 생성 + 미리보기 반영.
+  const linkMission = (name: string) => {
+    setLinkedMission(name);
+    const p = MISSION_PRESETS[name];
+    if (p) {
+      setMissionTitle(p.title); setMissionSub(p.sub); setMissionBtn(p.btn);
+      pushMissionReward({ title: p.title, sub: p.sub, btn: p.btn, icon: missionIcon });
+    }
+  };
+  const missionIconRef = React.useRef<HTMLInputElement | null>(null);
+  const onMissionIconFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]; e.target.value = '';
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { const url = String(r.result); setMissionIcon(url); pushMissionReward({ title: missionTitle, sub: missionSub, btn: missionBtn, icon: url }); onToast(`로컬 이미지 ‘${f.name}’ 등록`); };
+    r.readAsDataURL(f);
+  };
   // CN-DSP-0001 — 개인화 코너만 CVM/MLS 추천(맥락 헤더 노출). forcePersonal은 zone 저장 전이라도 개인화로 취급.
   const isPersonal = corner.zone === 'personal' || forcePersonal;
   // 강제 개인화인데 아직 zone이 personal이 아니면(예: 방금 추가) 한 번 저장해 리스트·미리보기에도 반영.
@@ -1120,14 +1169,14 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       information: infoOn,  // 추가 인포메이션 기본값 — 구좌 전체 추천 미리보기(cvmContent)는 이 값을 무시하므로 개인화 코너에서도 복원(2026-11-30 사용자 요청).
     };
     // 코너 랜딩 링크(서브 CTA) — 코너 타이틀이 있는 코너는 사용 여부(subCtaOn) 기본 Y → 값이 비어도 '{Label}'로 노출. N이면 숨김(2026-11-30 사용자 요청: 랜딩 링크가 모든 코너에서 안 뜨던 문제).
-    if (hasCornerTitle) patch.subTitle = subCtaOn ? (buttonTextVal || 'ButtonText') : null;
+    if (hasCornerTitle) patch.subTitle = (subCtaOn && specHasLanding) ? (buttonTextVal || 'ButtonText') : null;
     onPreviewPatch(patch);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // [룰] 추천 맥락 헤더 디폴트(2026-12-03 사용자 확정) — '운영자 편성 + 추천'이면 '무조건 디폴트 Y', '운영자 편성'이면 '무조건 N'(헤더 미노출).
   //  '구좌 전체 추천'은 이미지·문구·랜딩까지 전부 추천이 채우는 '빈 구좌'라 추천 맥락 헤더를 두지 않는다(2026-12-03 사용자: 지금처럼 빈 구좌 유지).
   //  수급 모드를 바꾸면 이 디폴트로 되돌린다(운영자가 그 안에서 Y/N 재조정은 가능).
-  const ctxHeaderShown = fillMode === '운영자 고정 + 추천' && !isQuickMenu && corner.cornerType !== '배너형';  // 배너형은 추천 맥락 헤더 없음(2026-12-03 사용자 요청). isBanner는 아래 정의라 cornerType 직접 비교.
+  const ctxHeaderShown = fillMode === '운영자 고정 + 추천' && !isQuickMenu && !isMission && corner.cornerType !== '배너형';  // 배너형·출석체크·룰렛은 추천 맥락 헤더 없음(배너형 2026-12-03·출석체크/룰렛 2026-12-04 사용자 요청). isBanner는 아래 정의라 cornerType 직접 비교.
   React.useEffect(() => {
     setCtxHeaderOn(ctxHeaderShown);
     onPreviewPatch({ contextHeader: ctxHeaderShown, contextHeaderText: ctxHeaderShown ? (ctxHeaderText || null) : null });
@@ -1225,7 +1274,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     //  카테고리 탭을 실제로 켠 경우(chipMode)만 제외 — 그땐 아래 카테고리별 시드가 처리. 카테고리형 '정의'만 가진 코너(세로형(카테고리형) 등)라도 카테고리 설정이 OFF(flat)면 빈 상태로 시작(2026-12-03 사용자 요청: 데이터 안 들어있는 상태로 제공).
     // 단, 이미 불러와 저장된(미리보기에 실제 반영된) 항목이 있으면 그걸로 복원한다 — 다른 페이지 갔다 와도 ③ 리스트가 사라지지 않게(2026-12-04 사용자 요청: 좌측 미리보기는 남는데 ③에서 사라짐). 신규 shell은 previewItems()가 플레이스홀더를 걸러 [].
     //  리스트형(세로형) 혜택 코너는 ③ 컴포넌트를 '빈 제휴사 컴포넌트 3개'로 시작한다 — 좌측 미리보기 3슬롯과 개수를 맞춘다(2026-12-04 사용자: 컴포넌트에도 비어있는 상태로 3개). 로드/입력 전이라 전부 빈 행, 하단 '불러오기'로 담으면 빈 행을 치우고 채운다.
-    if (isBenefitType && !chipMode) { const pv = previewItems(); if (pv.length) return pv; return isBenefitList ? Array.from({ length: 3 }, (_, i) => ({ id: `empty-${i}`, label: '', mode: 'load' as const })) : []; }
+    //  운영자 편성 + 추천(과 전부 추천)인 리스트형은 ③ 컴포넌트를 '아예 0개'로 시작한다 — 좌측 미리보기는 디폴트 레이아웃(추천 보충 슬롯)을 그대로 보여주고, 운영자가 한 개 채우면 미리보기가 1개로, 두 개면 2개로 바뀐다(2026-12-04 사용자 요청: 빈 행이 미리 깔려 있으면 헷갈림). 운영자 편성(직접)만 빈 행 3개로 시작.
+    if (isBenefitType && !chipMode) { const pv = previewItems(); if (pv.length) return pv; return (isBenefitList && fillMode === '운영자 직접') ? Array.from({ length: 3 }, (_, i) => ({ id: `empty-${i}`, label: '', mode: 'load' as const })) : []; }
     // 카테고리형 — 활성 카테고리(칩)에 해당하는 카탈로그 항목으로 시드. 카테고리를 바꾸면 그 카테고리 리스트로 교체된다(2026-11-09 사용자 요청: 카페·베이커리·외식 전환 시 변경).
     if (chipMode && isCategory && catalog.length) {
       const activeCat = chips[chipIdx];
@@ -1247,6 +1297,17 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 칩 On으로 바꾸면 칩별 리스트는 아직 비어 있다 → 빈 화면처럼 보이지 않게 칩마다 기본 시드로 채워 시작(2026-11-05 사용자 요청: 칩 On 시 데이터 영역 유지). 편집 시 그대로 저장된다.
   const seedForKey = React.useMemo(() => defaultItems(), [chipKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const items = itemsByKey[chipKey] ?? seedForKey;
+  // 수급(fillMode) 전환 시 리스트형 ③ 행 개수를 수급에 맞춰 재시드(2026-12-04 사용자 요청: 운영자 편성+추천이면 빈 행 없이 0개로 시작, 채운 만큼만 미리보기 반영).
+  //  운영자 직접=빈 행 3개(좌측 3슬롯과 개수 맞춤), 운영자 편성+추천·전부 추천=0개. itemsByKey는 마운트 시 __flat__을 고정 시드로 채우므로(아래 useState),
+  //  라디오만 바꿔선 재계산이 안 돼 effect로 재시드한다. 단, 이미 불러오기/편집한(dirty) 키는 보존 — 운영자 작업물이 날아가지 않게.
+  const prevFillMode = React.useRef(fillMode);
+  React.useEffect(() => {
+    if (prevFillMode.current === fillMode) return;
+    prevFillMode.current = fillMode;
+    if (!isBenefitList || isMission || chipMode || dirty[chipKey]) return;
+    setItemsByKey((m) => ({ ...m, [chipKey]: defaultItems() }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fillMode]);
   const updateItems = (fn: (xs: FillItem[]) => FillItem[]) => {
     markDirty();
     setItemsByKey((m) => ({ ...m, [chipKey]: fn(m[chipKey] ?? seedForKey) }));
@@ -1651,19 +1712,73 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 출석체크·룰렛 미션 셀렉터 — ③ '운영자 편성'(개인화 없이 모두에게 동일한 미션 1개 고정)에서만 노출. '운영자 편성 + 추천'이면 추천이 ID를 택1하므로 지정 없음.
   const missionSelectorEl = () => {
     const unit = missionUnit;
+    const rowInput = 'h-[32px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none';
     return (
-      <div className="mb-4 rounded-[10px] border border-[#e8ddff] bg-[#faf9ff] p-3">
-        <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-bold text-[#6D28D9]"><Link2 className="h-3.5 w-3.5" /> 모두에게 보여줄 {unit}</p>
-        <p className="mb-2.5 text-[11px] leading-relaxed text-[var(--ink4)]">개인화 없이 <b className="text-[#6D28D9]">모두에게 동일한 {unit} 1개</b>를 노출합니다. 보상·진행은 연결된 미션에서 내려오고, 타이틀·노출 규격은 아래 코너 카드에서 설정합니다.</p>
-        <div className="relative">
-          <select value={linkedMission} onChange={(e) => setLinkedMission(e.target.value)}
-            className="h-[38px] w-full appearance-none rounded-[var(--r-field)] border border-[var(--line3)] bg-white px-3 pr-9 text-[13px] text-[var(--ink)] focus:border-[var(--ac)] focus:outline-none">
-            <option value="">운영 중인 {unit} 미션 선택…</option>
-            {MISSION_OPTS.map((m) => <option key={m} value={m}>{m}</option>)}
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink4)]" />
-        </div>
-        {linkedMission && <p className="mt-2 flex items-center gap-1.5 rounded-[8px] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#6D28D9]"><Sparkles className="h-3.5 w-3.5" /> ‘{linkedMission}’ 연결됨 — 콘텐츠·보상은 이 미션에서 가져옵니다.</p>}
+      <div className="mb-4 rounded-[12px] border border-[var(--line2)] bg-white p-4">
+        <FormBlock table title={`고정 ${unit}`} desc={`개인화 없이 모두에게 동일한 ${unit} 1개`}>
+          <FormRow label={`${unit} 선택`} req>
+            <div className="relative">
+              <select value={linkedMission} onChange={(e) => linkMission(e.target.value)}
+                className="h-[32px] w-full appearance-none rounded-[6px] border border-[var(--line2)] bg-white px-2 pr-8 text-[13px] text-[var(--ink)] focus:border-[var(--ac)] focus:outline-none">
+                <option value="">운영 중인 {unit} 미션 선택…</option>
+                {MISSION_OPTS.map((m) => <option key={m} value={m}>{m}</option>)}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink4)]" />
+            </div>
+          </FormRow>
+        </FormBlock>
+        {/* 컴포넌트 — 연결 미션에서 자동 생성 후 직접 수정(좌 라벨·우 인풋, FormRow). 룰렛 카드엔 보상 행이 없어 출석체크만. 2026-12-04 사용자: 기본 테이블 구조로 통일 · '보상 콘텐츠'→'컴포넌트' 워딩. */}
+        {linkedMission && !isRoulette && (
+          <FormBlock table title="컴포넌트" desc="연결 미션에서 자동 생성 · 직접 수정">
+            <FormRow label="아이콘">
+              <ImageDropzone sm img={missionIcon || undefined} onPick={() => missionIconRef.current?.click()}
+                onClear={missionIcon ? () => { setMissionIcon(''); pushMissionReward({ title: missionTitle, sub: missionSub, btn: missionBtn, icon: '' }); } : undefined} />
+              <input ref={missionIconRef} type="file" accept="image/*" onChange={onMissionIconFile} className="hidden" />
+            </FormRow>
+            <FormRow label="보상명">
+              <input value={missionTitle} onChange={(e) => { setMissionTitle(e.target.value); pushMissionReward({ title: e.target.value, sub: missionSub, btn: missionBtn, icon: missionIcon }); }} placeholder="예: 룰렛 응모권 1장" className={rowInput} />
+            </FormRow>
+            <FormRow label="설명">
+              <input value={missionSub} onChange={(e) => { setMissionSub(e.target.value); pushMissionReward({ title: missionTitle, sub: e.target.value, btn: missionBtn, icon: missionIcon }); }} placeholder="예: 7일 연속 출석 시" className={rowInput} />
+            </FormRow>
+            {/* 버튼 — 버튼명(텍스트)과 링크(미션형 불러오기)를 한 행에서 함께 설정(2026-12-04 사용자 요청: '버튼명' → '버튼', 버튼명·링크 모두 연결). */}
+            <FormRow label="버튼">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-1.5">
+                  <input value={missionBtn} onChange={(e) => { setMissionBtn(e.target.value); pushMissionReward({ title: missionTitle, sub: missionSub, btn: e.target.value, icon: missionIcon }); }} placeholder="버튼명 (예: 출석하기)" className={rowInput + ' flex-1'} />
+                  {/* 링크 불러오기 — '미션 불러오기' 모달(ProductLoadModal mission)로 미션 리스트를 띄워 택1, CTA linkUrl로 연결(2026-12-04 사용자 요청). */}
+                  <button type="button" onClick={() => setMissionLinkOpen(true)} title="미션 불러오기"
+                    className="flex h-[32px] shrink-0 items-center gap-1 rounded-[6px] border border-[#cfd2ff] bg-[var(--ac2)] px-2 text-[11px] font-semibold text-[var(--ac)] hover:bg-[#e6e8ff]">
+                    <Search className="h-3 w-3" /> 링크 불러오기
+                  </button>
+                </div>
+                {missionBtnLink && (
+                  <div className="flex items-center gap-1.5 rounded-[6px] bg-[var(--th)] px-2 py-1.5">
+                    <Link2 className="h-3 w-3 shrink-0 text-[var(--ink4)]" />
+                    <span className="flex-1 truncate text-[12px] text-[var(--ink3)]">{missionBtnLink}</span>
+                    <button type="button" onClick={() => { setMissionBtnLink(''); pushMissionReward({ title: missionTitle, sub: missionSub, btn: missionBtn, icon: missionIcon, link: '' }); }}
+                      className="shrink-0 text-[11px] font-medium text-[var(--ink4)] hover:text-[var(--ac)]">연결 해제</button>
+                  </div>
+                )}
+              </div>
+            </FormRow>
+          </FormBlock>
+        )}
+        {/* 미션 불러오기 모달 — 미션형 리스트형과 동일한 평면 미션 목록(유형 칩 + CTA). 택1 → 버튼 링크(+비어있으면 버튼명)로 연결(2026-12-04 사용자 요청). */}
+        {missionLinkOpen && (
+          <ProductLoadModal catalog={catalog} cornerType={corner.cornerType} mission single onClose={() => setMissionLinkOpen(false)}
+            onAdd={(ps) => {
+              const p = ps[0];
+              if (p) {
+                const link = `/promotion/mission/${encodeURIComponent(p.title)}`;
+                const btn = missionBtn || p.cta || '참여하기';
+                setMissionBtnLink(link); setMissionBtn(btn);
+                pushMissionReward({ title: missionTitle, sub: missionSub, btn, icon: missionIcon, link });
+                onToast(`‘${p.title}’ 링크 연결`);
+              }
+              setMissionLinkOpen(false);
+            }} />
+        )}
       </div>
     );
   };
@@ -1696,14 +1811,15 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           )}
           {/* ── 코너 속성 / 아이템 탭 — 등록을 나눠서(2026-11-05 사용자 요청). 코너 속성이 없으면(배너형 등) 아이템만 노출. 카드 1장 유형(프로필·상태)은 탭 없음.
                컴포넌트가 0이면(출석체크·룰렛 등 연결할 미션으로만 구성 → 컴포넌트 탭이 빈 경우) 세그먼티드 컨트롤을 숨기고 코너 카드만 노출(2026-12-03 사용자 요청). ── */}
-          {(hasCornerTitle || hasButtonText || availOptions.length > 0) && !cardOnly && !isMission && (
+          {/* 출석체크·룰렛(미션)도 코너 카드/컴포넌트 탭으로 분리 — '모두에게 보여줄 미션' 선택·추천 선택을 컴포넌트 탭으로(2026-12-04 사용자 요청). */}
+          {(hasCornerTitle || hasButtonText || availOptions.length > 0) && !cardOnly && (
             <div className="mb-3 mt-1 flex gap-1.5 rounded-[8px] border border-[var(--line2)] bg-[var(--th)] p-1 text-[12px] font-semibold">
               <button type="button" onClick={() => setFillTab('코너')} className={cn('flex-1 rounded-[6px] border px-3 py-1.5 text-center transition', fillTab === '코너' ? 'border-[var(--line3)] bg-white text-[var(--ac)] shadow-sm' : 'border-transparent text-[var(--ink3)] hover:text-[var(--ink2)]')}>코너 카드</button>
-              <button type="button" onClick={() => setFillTab('아이템')} className={cn('flex-1 rounded-[6px] border px-3 py-1.5 text-center transition', fillTab === '아이템' ? 'border-[var(--line3)] bg-white text-[var(--ac)] shadow-sm' : 'border-transparent text-[var(--ink3)] hover:text-[var(--ink2)]')}>컴포넌트 <span className="font-normal opacity-70">· {items.length}</span></button>
+              <button type="button" onClick={() => setFillTab('아이템')} className={cn('flex-1 rounded-[6px] border px-3 py-1.5 text-center transition', fillTab === '아이템' ? 'border-[var(--line3)] bg-white text-[var(--ac)] shadow-sm' : 'border-transparent text-[var(--ink3)] hover:text-[var(--ink2)]')}>컴포넌트{!isMission && <span className="font-normal opacity-70"> · {items.length}</span>}</button>
             </div>
           )}
           {/* ── 코너 카드 — SB(BO-AIM-DSP-PG557) 폼블록: 배너 설정 · 코너 타이틀 · 버튼 설정 · 카테고리. 2026-11-12 사용자 요청(작업자 SB 정렬). 카드 1장 유형(상태 안내형)은 타이틀 없이 '카드 가져오기'만(2026-11-12 사용자 요청). ── */}
-          {(hasCornerTitle || hasButtonText || availOptions.length > 0) && (fillTab === '코너' || isMission) && !cardOnly && (
+          {(hasCornerTitle || hasButtonText || availOptions.length > 0) && fillTab === '코너' && !cardOnly && (
             <div className="mb-1">
               {/* 상단 이미지 → 추천 맥락 헤더 → 코너 타이틀 순(CN-DSP-0001 정의: 이미지가 맨 위, 2026-11-25 사용자 요청). */}
               {/* 배너 설정 — 배너 옵션이 있는 유형만 */}
@@ -1729,8 +1845,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   )}
                 </FormBlock>
               )}
-              {/* 추천 맥락 헤더 — '운영자 편성 + 추천'에서만 Y/N 노출, 디폴트 Y([룰] 2026-12-03). 운영자 편성·퀵메뉴·구좌 전체 추천(빈 구좌)·배너형에는 없음(배너형 2026-12-03 사용자 요청). */}
-              {fillMode === '운영자 고정 + 추천' && !isQuickMenu && !isBanner && (
+              {/* 추천 맥락 헤더 — '운영자 편성 + 추천'에서만 Y/N 노출, 디폴트 Y([룰] 2026-12-03). 운영자 편성·퀵메뉴·구좌 전체 추천(빈 구좌)·배너형·출석체크/룰렛에는 없음(배너형 2026-12-03·출석체크/룰렛 2026-12-04 사용자 요청: 추천형이어도 미사용). */}
+              {fillMode === '운영자 고정 + 추천' && !isQuickMenu && !isBanner && !isMission && (
                 <FormBlock table title="추천 맥락 헤더" desc="개인화 추천 근거 밴드 · API 활동 기록일">
                   <FormRow label="사용 여부" req>
                     <RadioRow options={['Y', 'N'] as const} value={ctxHeaderOn ? 'Y' : 'N'} onChange={(v) => { const on = v === 'Y'; setCtxHeaderOn(on); onPreviewPatch({ contextHeader: on, contextHeaderText: ctxHeaderText || null }); }} />
@@ -1914,8 +2030,10 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             </FormBlock>
             </div>
           </>)}
-          {/* ── 아이템 탭(또는 코너 속성이 없는 유형)에서만 아이템 리스트 노출 ── */}
-          {!cardOnly && !isBarcode && (!(hasCornerTitle || hasButtonText || availOptions.length > 0) || fillTab === '아이템') && (
+          {/* ── 미션(출석체크·룰렛) 컴포넌트 — '컴포넌트' 탭에서 '모두에게 보여줄 미션 1개'를 고른다(운영자 편성). 운영자 편성+추천의 추천 선택은 아래 추천 설정 박스(역시 컴포넌트 탭)에서. 2026-12-04 사용자 요청: 코너 카드/컴포넌트 분리 + 미션·추천 선택을 컴포넌트로. ── */}
+          {isMission && fillTab === '아이템' && fillMode === '운영자 직접' && missionSelectorEl()}
+          {/* ── 아이템 탭(또는 코너 속성이 없는 유형)에서만 아이템 리스트 노출 — 미션은 위 전용 블록으로 대체 ── */}
+          {!cardOnly && !isBarcode && !isMission && (!(hasCornerTitle || hasButtonText || availOptions.length > 0) || fillTab === '아이템') && (
           <>
           {/* 카테고리 설정 + 컴포넌트를 하나의 박스로 묶는다(2026-12-03 사용자 요청: 개인화 기준 박스처럼 하나로). 내부는 카테고리 설정 ─ (간격) ─ 컴포넌트. */}
           <div className="rounded-[12px] border border-[var(--line2)] bg-white p-4">
@@ -2571,8 +2689,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       {!isHome && (src === '운영자 편성' || (isData && !isProfile) || fillForFallback || fillMode === '전부 추천') ? (
         <Sec n={nFillSec} title={forcePersonal ? '연결할 미션' : (fillForFallback && fillMode !== '전부 추천') ? '대체 항목 (추천이 비면 노출)' : (FILL_MODE_SEC_TITLE[fillMode] ?? '채우기')} hint={forcePersonal ? '노출할 미션을 선택합니다' : '노출할 데이터를 설정합니다'}>
 
-          {/* ── 미션 연결(출석체크·룰렛) — 운영자 편성(모두에게 동일 노출)일 때만 '모두에게 보여줄 미션 1개'를 고른다. 전부 추천이면 CVM이 고객마다 택1하므로 지정 없음(빈 구좌). 2026-12-04 사용자 재확정. ── */}
-          {isMission && fillMode === '운영자 직접' && missionSelectorEl()}
+          {/* 미션 연결(출석체크·룰렛)의 '모두에게 보여줄 미션 1개' 선택은 컴포넌트 탭(fillContentEl) 안으로 이동(2026-12-04 사용자 요청). */}
 
           {/* ── 컴포넌트(요소) 영역 — 개인화 기준 위 박스(네모)는 제거(2026-12-03 사용자 요청). 타이틀만 두고 바깥 박스 없음. '전부 추천'은 운영자 콘텐츠 없음. ── */}
           <div>
@@ -2632,7 +2749,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {/* 개인화(추천) 설정 — '운영자 고정 + 추천' 또는 '전부 추천'일 때. 위 '불러오기(추가)' 블록과 붙지 않게 상단 간격. 출석체크·룰렛(미션)은 '연결할 미션'으로 채우므로 이 영역 제외(2026-11-30 사용자 요청). 퀵메뉴는 전용 블록(quickMenuFillEl)에서 추천 개수까지 처리하므로 이 공용 개인화 box 제외(2026-12-03 SB v0.41).
               코너 카드/컴포넌트 탭이 있으면 '컴포넌트' 탭에서만(= 컴포넌트 리스트 아래) 노출하고 '코너 카드' 탭에는 숨긴다(2026-12-03 사용자 요청: 개인화 기준·추천 개수는 코너 카드에 안 뜨고 컴포넌트 밑으로). 탭이 없는 유형은 항상 노출. */}
           {/* '전부 추천'(구좌 전체 추천)은 코너 카드/컴포넌트 탭과 무관하게 개인화 박스(후보 코너 유형·추천 개수)를 항상 노출 — 탭 게이트에 가려 '코너 여러 개 선택' UI가 사라지던 버그(2026-12-03 사용자 요청). 운영자 편성+추천만 '컴포넌트' 탭에서(운영자 고정 리스트 아래). */}
-          {fillMode !== '운영자 직접' && !forcePersonal && !isChip && (fillMode === '전부 추천' || !((hasCornerTitle || hasButtonText || availOptions.length > 0) && !cardOnly && !isMission && fillTab === '코너')) && (
+          {fillMode !== '운영자 직접' && !forcePersonal && !isChip && (fillMode === '전부 추천' || !((hasCornerTitle || hasButtonText || availOptions.length > 0) && !cardOnly && fillTab === '코너')) && (
           /* 개인화(추천) 설정도 '운영자 고정 항목'과 짝을 맞춰 하나의 박스로 묶음(개인화 기준·추천 개수 등). 2026-12-03 사용자 요청. */
           <div className={cn('mb-4 mt-4 rounded-[12px] border border-[var(--line2)] bg-white p-4')}>
             {/* 안내문구(Sparkles 설명문) 제거 — 2026-12-03 사용자 요청: 쓸데없는 설명문 다 지움. */}
@@ -3210,10 +3327,10 @@ function TemplateCard({ t, corners, onCornersChange, idx, open, active, onToggle
   return (
     <div className={cn('rounded-[12px] border bg-white', active ? 'border-[var(--ac)]' : 'border-[var(--line2)]')}>
       {/* 카드 헤더 */}
-      <div className={cn('flex items-center gap-2.5 rounded-t-[11px] px-4 py-3', active ? 'bg-[#f1f3f5]' : 'bg-[var(--th)]')}>
+      <div className="flex items-center gap-2.5 rounded-t-[11px] bg-white px-4 py-3">
         {/* 드래그 핸들 제거 — 단일 템플릿이라 순서 변경이 없음(2026-10-28 사용자 요청) */}
         <button type="button" onClick={onActivate} className="min-w-0 flex-1 text-left">
-          <span className="text-[14px] font-bold text-[var(--ink)]">템플릿 구성</span>
+          <span className="text-[20px] font-bold tracking-[-0.6px] text-[var(--ink)]">템플릿 구성</span>
           <span className="ml-1.5 text-[12px] text-[var(--ink4)]">· {t.name}{t.conditionGroup ? ` · ${t.conditionGroup}` : ''}</span>
         </button>
         {/* 코너 수 바 그래프 — 코너별 존 색으로(이미지 레퍼런스) */}
@@ -3733,11 +3850,14 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
             // [룰 확정 2026-12-03] 추천 맥락 헤더는 '운영자 편성 + 추천'(recSource='CVM 데이터 연동')에서만 노출, 디폴트 Y. '운영자 편성'·'구좌 전체 추천'은 컬럼·미리보기 모두 없음.
             //  recSource로 판정(pickFillMode가 동기 반영) → fillMode 토글 effect 타이밍과 무관하게 항상 일치. 운영자 편성으로 바꾸면 맥락 헤더가 즉시 사라진다(과거: c.preview.contextHeader 잔존값이 남아 안 사라지던 버그).
             const ctxAllowed = c.recSource === 'CVM 데이터 연동';
+            // 출석체크형·룰렛형 = 단일 노출 구좌라 랜딩 링크 버튼·추천 맥락 헤더 없음(SB 29527-70301·70619, 2026-12-04 사용자: 추천형이어도 둘 다 미사용). 수급·입력값과 무관하게 미리보기에서 강제 제거.
+            const noMissionExtras = design === 'attendance' || design === 'roulette';
             // ③ 폼 입력·토글을 좌측 미리보기에 '다 반영'한다 — 각 값은 c.preview(입력값)를 따르고, 미설정(undefined)일 때만 풀 패키지 기본값 적용(2026-11-27 사용자 요청: 배너 끄면 꺼지고·코너 타이틀/서브 CTA 타이핑하면 보여야).
             const fullPreview = {
               ...c.preview,  // mainTitle(코너 타이틀)·subTitle(서브 CTA 버튼 텍스트) 등 입력값 그대로 사용
               bigBanner: c.preview.bigBanner ?? false,         // 상단 이미지: 기본 OFF(N) · Y로 켜면 ON(2026-11-30 사용자 요청: 모든 코너 디폴트 N)
-              contextHeader: ctxAllowed ? (c.preview.contextHeader ?? true) : false, // 운영자 편성+추천만: 저장값 존중(미설정이면 Y). 그 외는 무조건 미노출.
+              subTitle: noMissionExtras ? null : c.preview.subTitle,                 // 출석체크·룰렛: 랜딩 링크 버튼 없음
+              contextHeader: noMissionExtras ? false : (ctxAllowed ? (c.preview.contextHeader ?? true) : false), // 출석체크·룰렛: 추천 맥락 헤더 없음 / 그 외는 운영자 편성+추천만 노출
               information: !!c.preview.information,              // 추가 인포메이션: 토글 Y일 때만(기본 N, 2026-11-30 사용자 요청)
               moreButtonUse: !!c.preview.moreButtonUse,          // 하단 CTA: 기본 OFF
             };
@@ -3882,8 +4002,8 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
 
             {/* 템플릿 기본 정보 */}
             <section className="overflow-hidden rounded-[16px] border border-[var(--line2)] bg-white">
-              <button type="button" onClick={() => setBasicOpen((v) => !v)} className="flex w-full items-center gap-2 bg-[var(--th)] px-5 py-4 transition hover:bg-[var(--surface-hover,#f1f3f5)]">
-                <h2 className="text-[15px] font-bold text-[var(--ink)]">템플릿 기본 정보</h2>
+              <button type="button" onClick={() => setBasicOpen((v) => !v)} className="flex w-full items-center gap-2 bg-white px-5 py-4 transition">
+                <h2 className="text-[20px] font-bold tracking-[-0.6px] text-[var(--ink)]">템플릿 기본 정보</h2>
                 <span className="ml-auto flex items-center gap-2">
                   <span className="rounded-[4px] bg-[#fff0f1] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--bad)]">필수</span>
                   {basicDone
