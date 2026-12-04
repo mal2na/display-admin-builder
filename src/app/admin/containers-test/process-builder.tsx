@@ -1741,38 +1741,43 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             <FormRow label="설명">
               <input value={missionSub} onChange={(e) => { setMissionSub(e.target.value); pushMissionReward({ title: missionTitle, sub: e.target.value, btn: missionBtn, icon: missionIcon }); }} placeholder="예: 7일 연속 출석 시" className={rowInput} />
             </FormRow>
-            <FormRow label="버튼명">
-              <div className="flex items-center gap-1.5">
-                <input value={missionBtn} onChange={(e) => { setMissionBtn(e.target.value); pushMissionReward({ title: missionTitle, sub: missionSub, btn: e.target.value, icon: missionIcon }); }} placeholder="예: 출석하기" className={rowInput + ' flex-1'} />
-                {/* 링크 불러오기 — 미션형 프로모션 링크를 불러와 CTA linkUrl로 연결(2026-12-04 사용자 요청). */}
-                <div className="relative shrink-0">
-                  <button type="button" onClick={() => setMissionLinkOpen((o) => !o)} title="미션형 링크 불러오기"
+            {/* 버튼 — 버튼명(텍스트)과 링크(미션형 불러오기)를 한 행에서 함께 설정(2026-12-04 사용자 요청: '버튼명' → '버튼', 버튼명·링크 모두 연결). */}
+            <FormRow label="버튼">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-1.5">
+                  <input value={missionBtn} onChange={(e) => { setMissionBtn(e.target.value); pushMissionReward({ title: missionTitle, sub: missionSub, btn: e.target.value, icon: missionIcon }); }} placeholder="버튼명 (예: 출석하기)" className={rowInput + ' flex-1'} />
+                  {/* 링크 불러오기 — '미션 불러오기' 모달(ProductLoadModal mission)로 미션 리스트를 띄워 택1, CTA linkUrl로 연결(2026-12-04 사용자 요청). */}
+                  <button type="button" onClick={() => setMissionLinkOpen(true)} title="미션 불러오기"
                     className="flex h-[32px] shrink-0 items-center gap-1 rounded-[6px] border border-[#cfd2ff] bg-[var(--ac2)] px-2 text-[11px] font-semibold text-[var(--ac)] hover:bg-[#e6e8ff]">
                     <Search className="h-3 w-3" /> 링크 불러오기
                   </button>
-                  {missionLinkOpen && (
-                    <div className="absolute right-0 top-[36px] z-20 w-[220px] overflow-hidden rounded-[8px] border border-[var(--line2)] bg-white py-1 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
-                      <p className="px-3 py-1.5 text-[11px] font-semibold text-[var(--ink4)]">미션형 링크</p>
-                      {MISSION_OPTS.map((m) => (
-                        <button key={m} type="button"
-                          onClick={() => { const link = `/promotion/mission/${encodeURIComponent(m)}`; setMissionBtnLink(link); pushMissionReward({ title: missionTitle, sub: missionSub, btn: missionBtn, icon: missionIcon, link }); setMissionLinkOpen(false); onToast(`‘${m}’ 링크 연결`); }}
-                          className="block w-full px-3 py-1.5 text-left text-[12px] text-[var(--ink)] hover:bg-[var(--th)]">{m}</button>
-                      ))}
-                    </div>
-                  )}
                 </div>
+                {missionBtnLink && (
+                  <div className="flex items-center gap-1.5 rounded-[6px] bg-[var(--th)] px-2 py-1.5">
+                    <Link2 className="h-3 w-3 shrink-0 text-[var(--ink4)]" />
+                    <span className="flex-1 truncate text-[12px] text-[var(--ink3)]">{missionBtnLink}</span>
+                    <button type="button" onClick={() => { setMissionBtnLink(''); pushMissionReward({ title: missionTitle, sub: missionSub, btn: missionBtn, icon: missionIcon, link: '' }); }}
+                      className="shrink-0 text-[11px] font-medium text-[var(--ink4)] hover:text-[var(--ac)]">연결 해제</button>
+                  </div>
+                )}
               </div>
             </FormRow>
-            {missionBtnLink && (
-              <FormRow label="연결 링크">
-                <div className="flex items-center gap-1.5">
-                  <span className="flex-1 truncate text-[12px] text-[var(--ink3)]">{missionBtnLink}</span>
-                  <button type="button" onClick={() => { setMissionBtnLink(''); pushMissionReward({ title: missionTitle, sub: missionSub, btn: missionBtn, icon: missionIcon, link: '' }); }}
-                    className="shrink-0 text-[11px] font-medium text-[var(--ink4)] hover:text-[var(--ac)]">연결 해제</button>
-                </div>
-              </FormRow>
-            )}
           </FormBlock>
+        )}
+        {/* 미션 불러오기 모달 — 미션형 리스트형과 동일한 평면 미션 목록(유형 칩 + CTA). 택1 → 버튼 링크(+비어있으면 버튼명)로 연결(2026-12-04 사용자 요청). */}
+        {missionLinkOpen && (
+          <ProductLoadModal catalog={catalog} cornerType={corner.cornerType} mission single onClose={() => setMissionLinkOpen(false)}
+            onAdd={(ps) => {
+              const p = ps[0];
+              if (p) {
+                const link = `/promotion/mission/${encodeURIComponent(p.title)}`;
+                const btn = missionBtn || p.cta || '참여하기';
+                setMissionBtnLink(link); setMissionBtn(btn);
+                pushMissionReward({ title: missionTitle, sub: missionSub, btn, icon: missionIcon, link });
+                onToast(`‘${p.title}’ 링크 연결`);
+              }
+              setMissionLinkOpen(false);
+            }} />
         )}
       </div>
     );
