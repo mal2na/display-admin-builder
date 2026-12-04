@@ -10,7 +10,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { addCornersFromTypes, reorderTestCorners, setTestCornerZone, removeCornerFromTemplate, renameCorner, savePersonalSlots } from './actions';
+import { addCornersFromTypes, reorderTestCorners, setTestCornerZone, removeCornerFromTemplate, renameCorner, savePersonalSlots, saveTestCornerContent } from './actions';
 import { DndContext, closestCorners, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -412,7 +412,7 @@ function cornerTypeDisplayId(cornerType: string): string {
 }
 
 function CornerDetail({ template, corner, index, libCorners, onPreviewFallback, onFallbackChange, onRecSourceChange, onOptionsChange, onPreviewPatch, onToast, onPersonalChange }: {
-  template: PTemplate; corner: PCorner | null; index: number; libCorners: LibCorner[]; onPreviewFallback: (on: boolean) => void; onFallbackChange: (fb: '미노출' | '운영자 편성으로 대체') => void; onRecSourceChange: (src: string) => void; onOptionsChange: (opts: Record<string, boolean>, ctaLabel?: string) => void; onPreviewPatch: (patch: Record<string, unknown>) => void; onToast: (m: string) => void; onPersonalChange: (on: boolean) => void;
+  template: PTemplate; corner: PCorner | null; index: number; libCorners: LibCorner[]; onPreviewFallback: (on: boolean) => void; onFallbackChange: (fb: '미노출' | '운영자 편성으로 대체') => void; onRecSourceChange: (src: string) => void; onOptionsChange: (opts: Record<string, boolean>, ctaLabel?: string, sync?: boolean) => void; onPreviewPatch: (patch: Record<string, unknown>, sync?: boolean) => void; onToast: (m: string) => void; onPersonalChange: (on: boolean) => void;
 }) {
   if (!corner) {
     return (
@@ -942,7 +942,7 @@ const MISSION_PRESETS: Record<string, { title: string; sub: string; btn: string 
   '신규 가입 룰렛': { title: '웰컴 룰렛', sub: '가입 첫 주 한정', btn: '룰렛 돌리기' },
 };
 
-function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onFallbackChange, onRecSourceChange, onOptionsChange, onPreviewPatch, onToast, onPersonalChange }: { template: PTemplate; corner: PCorner; libCorners: LibCorner[]; onPreviewFallback: (on: boolean) => void; onFallbackChange: (fb: '미노출' | '운영자 편성으로 대체') => void; onRecSourceChange: (src: string) => void; onOptionsChange: (opts: Record<string, boolean>, ctaLabel?: string) => void; onPreviewPatch: (patch: Record<string, unknown>) => void; onToast: (m: string) => void; onPersonalChange: (on: boolean) => void }) {
+function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onFallbackChange, onRecSourceChange, onOptionsChange, onPreviewPatch, onToast, onPersonalChange }: { template: PTemplate; corner: PCorner; libCorners: LibCorner[]; onPreviewFallback: (on: boolean) => void; onFallbackChange: (fb: '미노출' | '운영자 편성으로 대체') => void; onRecSourceChange: (src: string) => void; onOptionsChange: (opts: Record<string, boolean>, ctaLabel?: string, sync?: boolean) => void; onPreviewPatch: (patch: Record<string, unknown>, sync?: boolean) => void; onToast: (m: string) => void; onPersonalChange: (on: boolean) => void }) {
   // 프로필형(업무 진입형) = 고객 정보(이름·휴대폰 등)라 '무조건 CVM 데이터 연동' 고정(2026-11-05 사용자 요청).
   const layoutDetailStr = corner.layoutDetail ?? corner.layout ?? '';
   const isProfile = corner.cornerType === '업무 진입형' && /프로필/.test(layoutDetailStr);
@@ -1307,14 +1307,14 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     const opts: Record<string, boolean> = { ...optOn };
     delete opts['배너']; // 배너(상단 이미지)는 마운트에서 강제하지 않는다 — 코너를 '선택'할 때 배너가 '뿅' 나타나던 문제(2026-11-26 사용자 요청). 토글을 바꾸면 그때 반영.
     if (isCategory || availOptions.includes('칩')) opts['칩'] = catOn; // 카테고리 설정(catOn)에 칩 노출 동기화 — off면 칩 제거(2026-11-25 사용자 요청)
-    onOptionsChange(opts, ctaLabelVal);
+    onOptionsChange(opts, ctaLabelVal, true); // sync=true — 마운트 동기화라 DB 저장(contentJson) 트리거 안 함(코너 '선택'만으로 파생 preview가 저장되던 과저장 방지, 2026-12-04).
     const patch: Record<string, unknown> = {
       // 추천 맥락 헤더도 마운트에서 강제하지 않는다 — 선택 시 헤더가 '뿅' 나타나지 않게. 토글(아래 Y/N)로만 켠다(2026-11-26 사용자 요청).
       information: infoOn,  // 추가 인포메이션 기본값 — 구좌 전체 추천 미리보기(cvmContent)는 이 값을 무시하므로 개인화 코너에서도 복원(2026-11-30 사용자 요청).
     };
     // 코너 랜딩 링크(서브 CTA) — 코너 타이틀이 있는 코너는 사용 여부(subCtaOn) 기본 Y → 값이 비어도 '{Label}'로 노출. N이면 숨김(2026-11-30 사용자 요청: 랜딩 링크가 모든 코너에서 안 뜨던 문제).
     if (hasCornerTitle || isBarcode) patch.subTitle = (subCtaOn && (specHasLanding || isBarcode)) ? (buttonTextVal || 'ButtonText') : null;
-    onPreviewPatch(patch);
+    onPreviewPatch(patch, true); // sync=true — 마운트 동기화라 저장 트리거 안 함.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // [룰] 추천 맥락 헤더 디폴트(2026-12-03 사용자 확정) — '운영자 편성 + 추천'이면 '무조건 디폴트 Y', '운영자 편성'이면 '무조건 N'(헤더 미노출).
@@ -1323,7 +1323,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const ctxHeaderShown = fillMode === '운영자 고정 + 추천' && !isQuickMenu && !isMission && corner.cornerType !== '배너형';  // 배너형·출석체크·룰렛은 추천 맥락 헤더 없음(배너형 2026-12-03·출석체크/룰렛 2026-12-04 사용자 요청). isBanner는 아래 정의라 cornerType 직접 비교.
   React.useEffect(() => {
     setCtxHeaderOn(ctxHeaderShown);
-    onPreviewPatch({ contextHeader: ctxHeaderShown, contextHeaderText: ctxHeaderShown ? (ctxHeaderText || null) : null });
+    onPreviewPatch({ contextHeader: ctxHeaderShown, contextHeaderText: ctxHeaderShown ? (ctxHeaderText || null) : null }, true); // sync=true — fillMode 디폴트 동기화라 저장 트리거 안 함(헤더는 재로드 시 fillMode로 재계산).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fillMode]);
   // ③ 채우기 항목 — 칩/카테고리 On 이면 카테고리마다 별도 리스트(카테고리별 컴포넌트 연동). 아니면 단일 리스트(__flat__).
@@ -1427,7 +1427,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     //  리스트형(세로형) 혜택 코너는 ③ 컴포넌트를 '빈 제휴사 컴포넌트 3개'로 시작한다 — 좌측 미리보기 3슬롯과 개수를 맞춘다(2026-12-04 사용자: 컴포넌트에도 비어있는 상태로 3개). 로드/입력 전이라 전부 빈 행, 하단 '불러오기'로 담으면 빈 행을 치우고 채운다.
     //  운영자 편성 + 추천(과 전부 추천)인 리스트형은 ③ 컴포넌트를 '아예 0개'로 시작한다 — 좌측 미리보기는 디폴트 레이아웃(추천 보충 슬롯)을 그대로 보여주고, 운영자가 한 개 채우면 미리보기가 1개로, 두 개면 2개로 바뀐다(2026-12-04 사용자 요청: 빈 행이 미리 깔려 있으면 헷갈림). 운영자 편성(직접)만 빈 행 3개로 시작.
     // 이용지원형(FAQ) = 디폴트 빈 상태 — 미리 깔린 행이 있으면 여러 개를 FAQ 불러오기로 담을 때 하나씩 고쳐야 해 불편(2026-12-04 사용자). FAQ 불러오기로만 1~4개 채운다.
-    if (isBenefitType && !chipMode) { const pv = previewItems(); if (pv.length) return pv; return []; } // 혜택 리스트 전체 = 깡통(빈 상태) 시작 — 좌측은 프리셋 껍데기(placeholder)로 뜨고, '○○ 불러오기'로 담으면 바로 반영(2026-12-04 사용자). 구 '리스트형 운영자 직접 = 빈 행 3개' 폐지.
+    // 혜택 리스트/캐러셀 전체 = 깡통(빈 상태) 시작 — 좌측은 프리셋 껍데기(placeholder)로 뜨고, '○○ 불러오기'로 담으면 바로 반영(2026-12-04 사용자). 구 '리스트형 운영자 직접 = 빈 행 3개' 폐지.
+    //  '껍데기 여부'는 서버 판정(corner.isShell = 원장 콘텐츠 없음 + 저장분 없음)을 신뢰한다 — 상품형 캐러셀의 placeholder('99%'·'SubText' 등)까지 일일이 거르던 PV_PLACEHOLDER 땜질 대신, 껍데기면 무조건 빈 상태. 실제 콘텐츠·불러와 저장한 코너(isShell=false)는 previewItems로 복원(캐러셀 '빈 행 3개' 문제 해결).
+    if (isBenefitType && !chipMode) { if (corner.isShell) return []; const pv = previewItems(); return pv.length ? pv : []; }
     // 카테고리형 — 활성 카테고리(칩)에 해당하는 카탈로그 항목으로 시드. 카테고리를 바꾸면 그 카테고리 리스트로 교체된다(2026-11-09 사용자 요청: 카페·베이커리·외식 전환 시 변경).
     if (chipMode && isCategory && catalog.length) {
       const activeCat = chips[chipIdx];
@@ -3583,6 +3585,13 @@ function TemplateCard({ t, corners, onCornersChange, idx, open, active, onToggle
 }) {
   const selIndex = corners.findIndex((c) => c.id === selCorner);
   const selected = selIndex >= 0 ? corners[selIndex] : null;
+  // 빌더 콘텐츠(preview) 자동 저장(디바운스) — 운영자가 불러오기/편집하면 TemplateCorner.contentJson에 저장해 페이지를 이동해도 유지(2026-12-04 사용자).
+  //  조용히 저장(토스트·리렌더 없음), 같은 코너는 마지막 값만. 코너별 타이머는 ref로 관리.
+  const saveTimers = React.useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const persistContent = React.useCallback((tcid: string, preview: PreviewCorner) => {
+    clearTimeout(saveTimers.current[tcid]);
+    saveTimers.current[tcid] = setTimeout(() => { void saveTestCornerContent(tcid, JSON.stringify({ preview })).catch(() => {}); }, 600);
+  }, []);
   return (
     <div className={cn('rounded-[12px] border bg-white', active ? 'border-[var(--ac)]' : 'border-[var(--line2)]')}>
       {/* 카드 헤더 */}
@@ -3634,8 +3643,8 @@ function TemplateCard({ t, corners, onCornersChange, idx, open, active, onToggle
                 <CornerDetail template={t} corner={selected} index={selIndex} libCorners={libCorners} onPreviewFallback={onPreviewFallback}
                   onFallbackChange={(fb) => { if (selected) onCornersChange((prev) => prev.map((c) => c.templateCornerId === selected.templateCornerId ? { ...c, fallback: fb } : c)); }}
                   onRecSourceChange={(src) => { if (selected) onCornersChange((prev) => prev.map((c) => c.templateCornerId === selected.templateCornerId ? { ...c, recSource: src, isCvm: src.startsWith('CVM') } : c)); }}
-                  onOptionsChange={(opts, ctaLabel) => { if (selected) onCornersChange((prev) => prev.map((c) => c.templateCornerId === selected.templateCornerId ? { ...c, preview: applyOptsToPreview(c.preview, opts, ctaLabel) } : c)); }}
-                  onPreviewPatch={(patch) => { if (selected) onCornersChange((prev) => prev.map((c) => c.templateCornerId === selected.templateCornerId ? { ...c, preview: c.preview ? { ...c.preview, ...patch } : c.preview } : c)); }}
+                  onOptionsChange={(opts, ctaLabel, sync) => { if (!selected) return; const tcid = selected.templateCornerId; onCornersChange((prev) => prev.map((c) => { if (c.templateCornerId !== tcid) return c; const nextPreview = applyOptsToPreview(c.preview, opts, ctaLabel); if (nextPreview && !sync) persistContent(tcid, nextPreview); return { ...c, preview: nextPreview }; })); }}
+                  onPreviewPatch={(patch, sync) => { if (!selected) return; const tcid = selected.templateCornerId; onCornersChange((prev) => prev.map((c) => { if (c.templateCornerId !== tcid) return c; const nextPreview = c.preview ? { ...c.preview, ...patch } : c.preview; if (nextPreview && !sync) persistContent(tcid, nextPreview); return { ...c, preview: nextPreview }; })); }}
                   onPersonalChange={(on) => {
                     if (!selected) return;
                     const target: Zone = on ? 'personal' : 'dynamic';
@@ -4089,7 +4098,7 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
             // 운영자 편성+추천(recFilled) = 추천이 자리를 채우므로 기본 미리보기는 '셸' — 담긴 배너(운영자 편성 대체 ⑤)는 '폴백' 미리보기에서만 실배너로(replaced). 운영자 편성(직접)이면 항상 실배너(2026-12-03 사용자 요청).
             const recFilled = !!c.recSource && c.recSource !== '운영자 편성';
             if (hasRealBanner && (!recFilled || replaced)) return <CornerBlock corner={{ ...c.preview, cvmFillCount: 0 }} />;
-            return <BannerShellPreview multi={/스와이프|복수/.test(`${c.shell ?? ''} ${c.layout ?? ''} ${c.layoutDetail ?? ''}`)} size="md" />;
+            return <BannerShellPreview multi={/스와이프|복수/.test(`${c.layout ?? ''} ${c.layoutDetail ?? ''}`)} size="md" />;
           }
           const isBenefit = c.cornerType === '혜택형' || c.cornerType === '혜택·오퍼형';
           const design = benefitDesignKey(c.sbImage) ?? (isBenefit ? (() => {
