@@ -3298,10 +3298,10 @@ function TemplateCard({ t, corners, onCornersChange, idx, open, active, onToggle
   return (
     <div className={cn('rounded-[12px] border bg-white', active ? 'border-[var(--ac)]' : 'border-[var(--line2)]')}>
       {/* 카드 헤더 */}
-      <div className={cn('flex items-center gap-2.5 rounded-t-[11px] px-4 py-3', active ? 'bg-[#f1f3f5]' : 'bg-[var(--th)]')}>
+      <div className="flex items-center gap-2.5 rounded-t-[11px] bg-white px-4 py-3">
         {/* 드래그 핸들 제거 — 단일 템플릿이라 순서 변경이 없음(2026-10-28 사용자 요청) */}
         <button type="button" onClick={onActivate} className="min-w-0 flex-1 text-left">
-          <span className="text-[14px] font-bold text-[var(--ink)]">템플릿 구성</span>
+          <span className="text-[20px] font-bold tracking-[-0.6px] text-[var(--ink)]">템플릿 구성</span>
           <span className="ml-1.5 text-[12px] text-[var(--ink4)]">· {t.name}{t.conditionGroup ? ` · ${t.conditionGroup}` : ''}</span>
         </button>
         {/* 코너 수 바 그래프 — 코너별 존 색으로(이미지 레퍼런스) */}
@@ -3973,8 +3973,8 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
 
             {/* 템플릿 기본 정보 */}
             <section className="overflow-hidden rounded-[16px] border border-[var(--line2)] bg-white">
-              <button type="button" onClick={() => setBasicOpen((v) => !v)} className="flex w-full items-center gap-2 bg-[var(--th)] px-5 py-4 transition hover:bg-[var(--surface-hover,#f1f3f5)]">
-                <h2 className="text-[15px] font-bold text-[var(--ink)]">템플릿 기본 정보</h2>
+              <button type="button" onClick={() => setBasicOpen((v) => !v)} className="flex w-full items-center gap-2 bg-white px-5 py-4 transition">
+                <h2 className="text-[20px] font-bold tracking-[-0.6px] text-[var(--ink)]">템플릿 기본 정보</h2>
                 <span className="ml-auto flex items-center gap-2">
                   <span className="rounded-[4px] bg-[#fff0f1] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--bad)]">필수</span>
                   {basicDone
