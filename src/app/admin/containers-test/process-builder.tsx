@@ -1225,7 +1225,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     //  카테고리 탭을 실제로 켠 경우(chipMode)만 제외 — 그땐 아래 카테고리별 시드가 처리. 카테고리형 '정의'만 가진 코너(세로형(카테고리형) 등)라도 카테고리 설정이 OFF(flat)면 빈 상태로 시작(2026-12-03 사용자 요청: 데이터 안 들어있는 상태로 제공).
     // 단, 이미 불러와 저장된(미리보기에 실제 반영된) 항목이 있으면 그걸로 복원한다 — 다른 페이지 갔다 와도 ③ 리스트가 사라지지 않게(2026-12-04 사용자 요청: 좌측 미리보기는 남는데 ③에서 사라짐). 신규 shell은 previewItems()가 플레이스홀더를 걸러 [].
     //  리스트형(세로형) 혜택 코너는 ③ 컴포넌트를 '빈 제휴사 컴포넌트 3개'로 시작한다 — 좌측 미리보기 3슬롯과 개수를 맞춘다(2026-12-04 사용자: 컴포넌트에도 비어있는 상태로 3개). 로드/입력 전이라 전부 빈 행, 하단 '불러오기'로 담으면 빈 행을 치우고 채운다.
-    if (isBenefitType && !chipMode) { const pv = previewItems(); if (pv.length) return pv; return isBenefitList ? Array.from({ length: 3 }, (_, i) => ({ id: `empty-${i}`, label: '', mode: 'load' as const })) : []; }
+    //  운영자 편성 + 추천(과 전부 추천)인 리스트형은 ③ 컴포넌트를 '아예 0개'로 시작한다 — 좌측 미리보기는 디폴트 레이아웃(추천 보충 슬롯)을 그대로 보여주고, 운영자가 한 개 채우면 미리보기가 1개로, 두 개면 2개로 바뀐다(2026-12-04 사용자 요청: 빈 행이 미리 깔려 있으면 헷갈림). 운영자 편성(직접)만 빈 행 3개로 시작.
+    if (isBenefitType && !chipMode) { const pv = previewItems(); if (pv.length) return pv; return (isBenefitList && fillMode === '운영자 직접') ? Array.from({ length: 3 }, (_, i) => ({ id: `empty-${i}`, label: '', mode: 'load' as const })) : []; }
     // 카테고리형 — 활성 카테고리(칩)에 해당하는 카탈로그 항목으로 시드. 카테고리를 바꾸면 그 카테고리 리스트로 교체된다(2026-11-09 사용자 요청: 카페·베이커리·외식 전환 시 변경).
     if (chipMode && isCategory && catalog.length) {
       const activeCat = chips[chipIdx];
@@ -1247,6 +1248,17 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 칩 On으로 바꾸면 칩별 리스트는 아직 비어 있다 → 빈 화면처럼 보이지 않게 칩마다 기본 시드로 채워 시작(2026-11-05 사용자 요청: 칩 On 시 데이터 영역 유지). 편집 시 그대로 저장된다.
   const seedForKey = React.useMemo(() => defaultItems(), [chipKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const items = itemsByKey[chipKey] ?? seedForKey;
+  // 수급(fillMode) 전환 시 리스트형 ③ 행 개수를 수급에 맞춰 재시드(2026-12-04 사용자 요청: 운영자 편성+추천이면 빈 행 없이 0개로 시작, 채운 만큼만 미리보기 반영).
+  //  운영자 직접=빈 행 3개(좌측 3슬롯과 개수 맞춤), 운영자 편성+추천·전부 추천=0개. itemsByKey는 마운트 시 __flat__을 고정 시드로 채우므로(아래 useState),
+  //  라디오만 바꿔선 재계산이 안 돼 effect로 재시드한다. 단, 이미 불러오기/편집한(dirty) 키는 보존 — 운영자 작업물이 날아가지 않게.
+  const prevFillMode = React.useRef(fillMode);
+  React.useEffect(() => {
+    if (prevFillMode.current === fillMode) return;
+    prevFillMode.current = fillMode;
+    if (!isBenefitList || chipMode || dirty[chipKey]) return;
+    setItemsByKey((m) => ({ ...m, [chipKey]: defaultItems() }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fillMode]);
   const updateItems = (fn: (xs: FillItem[]) => FillItem[]) => {
     markDirty();
     setItemsByKey((m) => ({ ...m, [chipKey]: fn(m[chipKey] ?? seedForKey) }));
