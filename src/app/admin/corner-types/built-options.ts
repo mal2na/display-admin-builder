@@ -225,11 +225,34 @@ const PROGRAM_CATALOG: ProductOption[] = [
   { key: 'pg-open', title: '열린 멤버십', brand: '', imageUrl: null, price: null, badge: null, category: '혜택프로그램' },
   { key: 'pg-gifticon', title: '기프티콘', brand: '', imageUrl: null, price: null, badge: null, category: '혜택프로그램' },
 ];
+// 이용지원형 구좌 = 자주 묻는 질문(FAQ) 목록(2026-12-04 사용자: 이용지원형 프로토타입 데이터 기준).
+//  category = 1단계 FAQ 카테고리(불러오기 모달 좌측 · 카테고리 탭/칩) · title = 콘텐츠명(질문)
+//  · brand = 2단계 FAQ 카테고리(리스트형 '내용' · 캐러셀형 '태그'로 자동 노출 → ③ 채우기 sub) · landing = FAQ 랜딩.
+//  FAQ 문구·랜딩은 FAQ 원장 소유 → 런타임. 빌더는 담아서 카테고리 탭·순서만 세팅(디자인은 우리 기본 폼).
 const SUPPORT_CATALOG: ProductOption[] = [
-  { key: 'sp-datagift', title: '데이터 선물하기', brand: '이용지원', imageUrl: null, price: null, badge: null, category: '이용지원' },
-  { key: 'sp-split', title: '요금 분할납부 신청', brand: '이용지원', imageUrl: null, price: null, badge: null, category: '이용지원' },
-  { key: 'sp-pause', title: '일시정지 신청', brand: '이용지원', imageUrl: null, price: null, badge: null, category: '이용지원' },
-  { key: 'sp-roaming', title: '로밍 이용 지원', brand: '이용지원', imageUrl: null, price: null, badge: null, category: '이용지원' },
+  // 데이터
+  { key: 'faq-f101', title: '가족나눔데이터에 대해 알고싶어요', brand: '데이터 선물/나눔', imageUrl: null, price: null, badge: null, category: '데이터', landing: '/support/faq/f101' },
+  { key: 'faq-f102', title: '데이터 선물하기는 어떻게 하나요?', brand: '데이터 선물/나눔', imageUrl: null, price: null, badge: null, category: '데이터', landing: '/support/faq/f102' },
+  { key: 'faq-f103', title: '데이터 사용을 차단하고 싶어요', brand: '데이터 차단', imageUrl: null, price: null, badge: null, category: '데이터', landing: '/support/faq/f103' },
+  { key: 'faq-f104', title: '데이터 요금이 발생되는 경우', brand: '데이터 차단', imageUrl: null, price: null, badge: null, category: '데이터', landing: '/support/faq/f104' },
+  { key: 'faq-f105', title: '데이터 나눠쓰기 한도가 궁금해요', brand: '데이터 선물/나눔', imageUrl: null, price: null, badge: null, category: '데이터', landing: '/support/faq/f105' },
+  { key: 'faq-f106', title: '선물받은 데이터는 언제까지 쓸 수 있나요?', brand: '데이터 선물/나눔', imageUrl: null, price: null, badge: null, category: '데이터', landing: '/support/faq/f106' },
+  { key: 'faq-f107', title: '데이터 차단을 해제하고 싶어요', brand: '데이터 차단', imageUrl: null, price: null, badge: null, category: '데이터', landing: '/support/faq/f107' },
+  { key: 'faq-f108', title: '해외에서 데이터를 차단하려면 어떻게 하나요?', brand: '데이터 차단', imageUrl: null, price: null, badge: null, category: '데이터', landing: '/support/faq/f108' },
+  // 요금제
+  { key: 'faq-f201', title: '외국인 고객도 요금제를 바꿀 수 있나요?', brand: '요금제 변경', imageUrl: null, price: null, badge: null, category: '요금제', landing: '/support/faq/f201' },
+  { key: 'faq-f202', title: '요금제를 바꾸면 언제부터 적용되나요?', brand: '요금제 변경', imageUrl: null, price: null, badge: null, category: '요금제', landing: '/support/faq/f202' },
+  { key: 'faq-f203', title: '요금 분할납부를 신청하고 싶어요', brand: '요금 조회/납부', imageUrl: null, price: null, badge: null, category: '요금제', landing: '/support/faq/f203' },
+  { key: 'faq-f204', title: '요금제 변경 횟수에 제한이 있나요?', brand: '요금제 변경', imageUrl: null, price: null, badge: null, category: '요금제', landing: '/support/faq/f204' },
+  { key: 'faq-f205', title: '요금 납부일을 바꾸고 싶어요', brand: '요금 조회/납부', imageUrl: null, price: null, badge: null, category: '요금제', landing: '/support/faq/f205' },
+  // 가입/해지
+  { key: 'faq-f301', title: '일시정지는 어떻게 신청하나요?', brand: '일시정지', imageUrl: null, price: null, badge: null, category: '가입/해지', landing: '/support/faq/f301' },
+  { key: 'faq-f302', title: '명의변경에 필요한 서류가 궁금해요', brand: '명의변경', imageUrl: null, price: null, badge: null, category: '가입/해지', landing: '/support/faq/f302' },
+  // 로밍
+  { key: 'faq-f401', title: '로밍 요금제는 어디서 가입하나요?', brand: '로밍 요금제', imageUrl: null, price: null, badge: null, category: '로밍', landing: '/support/faq/f401' },
+  { key: 'faq-f402', title: '해외에서 데이터가 연결되지 않아요', brand: '이용 방법', imageUrl: null, price: null, badge: null, category: '로밍', landing: '/support/faq/f402' },
+  // 멤버십
+  { key: 'faq-f501', title: '멤버십 등급은 어떻게 정해지나요?', brand: '등급/혜택', imageUrl: null, price: null, badge: null, category: '멤버십', landing: '/support/faq/f501' },
 ];
 // 혜택형 중분류 → 구좌 카탈로그. 제휴사형은 제휴 브랜드(benefitCatalog).
 export function benefitCatalogByMid(mid: string): ProductOption[] {
