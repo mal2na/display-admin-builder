@@ -792,6 +792,17 @@ function SortableFillRow({ id, noBorder, children }: { id: string; noBorder?: bo
   );
 }
 
+// 미션(출석체크·룰렛) 콘텐츠 프리셋 — '연결할 미션'을 고르면 보상 행(아이콘·보상명·설명·버튼명)이 자동 생성되고,
+//  운영자가 ③ 컴포넌트에서 자유롭게 바꿀 수 있다(2026-12-04 사용자 요청: SB node 34161-163935처럼 인풋으로 변경 가능). 아이콘은 로컬 등록.
+const MISSION_PRESETS: Record<string, { title: string; sub: string; btn: string }> = {
+  '출석체크 7일 챌린지': { title: '룰렛 응모권 1장', sub: '7일 연속 출석 시', btn: '출석하기' },
+  '매일 출석 이벤트': { title: '포인트 100P', sub: '출석할 때마다', btn: '출석하기' },
+  '주말 출석 보너스': { title: '데이터 쿠폰 1GB', sub: '주말 출석 완료 시', btn: '출석하기' },
+  '행운 룰렛 이벤트 (상시)': { title: '매일 룰렛 1회', sub: '하루 한 번 참여', btn: '룰렛 돌리기' },
+  '매일 룰렛 챌린지': { title: '추가 응모권', sub: '일일 미션 달성 시', btn: '참여하기' },
+  '신규 가입 룰렛': { title: '웰컴 룰렛', sub: '가입 첫 주 한정', btn: '룰렛 돌리기' },
+};
+
 function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onFallbackChange, onRecSourceChange, onOptionsChange, onPreviewPatch, onToast, onPersonalChange }: { template: PTemplate; corner: PCorner; libCorners: LibCorner[]; onPreviewFallback: (on: boolean) => void; onFallbackChange: (fb: '미노출' | '운영자 편성으로 대체') => void; onRecSourceChange: (src: string) => void; onOptionsChange: (opts: Record<string, boolean>, ctaLabel?: string) => void; onPreviewPatch: (patch: Record<string, unknown>) => void; onToast: (m: string) => void; onPersonalChange: (on: boolean) => void }) {
   // 프로필형(업무 진입형) = 고객 정보(이름·휴대폰 등)라 '무조건 CVM 데이터 연동' 고정(2026-11-05 사용자 요청).
   const layoutDetailStr = corner.layoutDetail ?? corner.layout ?? '';
@@ -840,6 +851,41 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     ? ['행운 룰렛 이벤트 (상시)', '매일 룰렛 챌린지', '신규 가입 룰렛']
     : ['출석체크 7일 챌린지', '매일 출석 이벤트', '주말 출석 보너스'];
   const [linkedMission, setLinkedMission] = React.useState<string>('');
+  // 미션 보상 콘텐츠(출석체크 보상 행) — 연결 미션에서 자동 생성 후 운영자가 편집(2026-12-04 사용자 요청). 아이콘은 data:URL(로컬).
+  const [missionTitle, setMissionTitle] = React.useState('');
+  const [missionSub, setMissionSub] = React.useState('');
+  const [missionBtn, setMissionBtn] = React.useState('');
+  const [missionIcon, setMissionIcon] = React.useState('');
+  // 보상 행 → 미리보기 반영 — 혜택형 컴포넌트 1개(ICON 아이콘 + BENEFIT_TEXT 보상명 + INFO 설명 + CTA 버튼명).
+  //  benefit-card attendance가 itemsOf(제목·설명·이미지)·ctaOf(버튼)로 읽는다.
+  const pushMissionReward = (next: { title: string; sub: string; btn: string; icon: string }) => {
+    onPreviewPatch({ components: [{
+      id: 'mission-reward', name: '미션 보상', componentType: '혜택형',
+      atoms: [
+        { id: 'mr-ic', name: '아이콘', atomType: 'ICON', content: null, imageUrl: next.icon || null, altText: '보상 아이콘', linkUrl: null },
+        { id: 'mr-tt', name: '보상명', atomType: 'BENEFIT_TEXT', content: next.title || null, imageUrl: null, altText: null, linkUrl: null },
+        { id: 'mr-sb', name: '설명', atomType: 'INFO', content: next.sub || null, imageUrl: null, altText: null, linkUrl: null },
+        { id: 'mr-bt', name: '버튼', atomType: 'CTA', content: next.btn || null, imageUrl: null, altText: null, linkUrl: null },
+      ],
+    }] });
+  };
+  // 연결 미션 선택 → 보상 콘텐츠 자동 생성 + 미리보기 반영.
+  const linkMission = (name: string) => {
+    setLinkedMission(name);
+    const p = MISSION_PRESETS[name];
+    if (p) {
+      setMissionTitle(p.title); setMissionSub(p.sub); setMissionBtn(p.btn);
+      pushMissionReward({ title: p.title, sub: p.sub, btn: p.btn, icon: missionIcon });
+    }
+  };
+  const missionIconRef = React.useRef<HTMLInputElement | null>(null);
+  const onMissionIconFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]; e.target.value = '';
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { const url = String(r.result); setMissionIcon(url); pushMissionReward({ title: missionTitle, sub: missionSub, btn: missionBtn, icon: url }); onToast(`로컬 이미지 ‘${f.name}’ 등록`); };
+    r.readAsDataURL(f);
+  };
   // CN-DSP-0001 — 개인화 코너만 CVM/MLS 추천(맥락 헤더 노출). forcePersonal은 zone 저장 전이라도 개인화로 취급.
   const isPersonal = corner.zone === 'personal' || forcePersonal;
   // 강제 개인화인데 아직 zone이 personal이 아니면(예: 방금 추가) 한 번 저장해 리스트·미리보기에도 반영.
@@ -1255,7 +1301,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   React.useEffect(() => {
     if (prevFillMode.current === fillMode) return;
     prevFillMode.current = fillMode;
-    if (!isBenefitList || chipMode || dirty[chipKey]) return;
+    if (!isBenefitList || isMission || chipMode || dirty[chipKey]) return;
     setItemsByKey((m) => ({ ...m, [chipKey]: defaultItems() }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fillMode]);
@@ -1668,14 +1714,42 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
         <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-bold text-[#6D28D9]"><Link2 className="h-3.5 w-3.5" /> 모두에게 보여줄 {unit}</p>
         <p className="mb-2.5 text-[11px] leading-relaxed text-[var(--ink4)]">개인화 없이 <b className="text-[#6D28D9]">모두에게 동일한 {unit} 1개</b>를 노출합니다. 보상·진행은 연결된 미션에서 내려오고, 타이틀·노출 규격은 <b>코너 카드</b> 탭에서 설정합니다.</p>
         <div className="relative">
-          <select value={linkedMission} onChange={(e) => setLinkedMission(e.target.value)}
+          <select value={linkedMission} onChange={(e) => linkMission(e.target.value)}
             className="h-[38px] w-full appearance-none rounded-[var(--r-field)] border border-[var(--line3)] bg-white px-3 pr-9 text-[13px] text-[var(--ink)] focus:border-[var(--ac)] focus:outline-none">
             <option value="">운영 중인 {unit} 미션 선택…</option>
             {MISSION_OPTS.map((m) => <option key={m} value={m}>{m}</option>)}
           </select>
           <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink4)]" />
         </div>
-        {linkedMission && <p className="mt-2 flex items-center gap-1.5 rounded-[8px] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#6D28D9]"><Sparkles className="h-3.5 w-3.5" /> ‘{linkedMission}’ 연결됨 — 콘텐츠·보상은 이 미션에서 가져옵니다.</p>}
+        {linkedMission && <p className="mt-2 flex items-center gap-1.5 rounded-[8px] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#6D28D9]"><Sparkles className="h-3.5 w-3.5" /> ‘{linkedMission}’ 연결됨 — 보상 콘텐츠를 자동으로 가져왔어요. 아래에서 바꿀 수 있어요.</p>}
+        {/* 보상 콘텐츠 편집 — 출석체크 보상 행(아이콘·보상명·설명·버튼명). 연결 미션에서 자동 생성 후 운영자가 직접 변경(2026-12-04 사용자 요청: SB 34161-163935처럼 인풋 편집). 룰렛 카드엔 보상 행이 없어 출석체크만. */}
+        {linkedMission && !isRoulette && (
+          <div className="mt-3 rounded-[10px] border border-[var(--line2)] bg-white p-3">
+            <p className="mb-2.5 text-[12px] font-bold text-[var(--ink2)]">보상 콘텐츠</p>
+            <div className="flex gap-3">
+              <div className="shrink-0">
+                <ImageDropzone square img={missionIcon || undefined} onPick={() => missionIconRef.current?.click()}
+                  onClear={missionIcon ? () => { setMissionIcon(''); pushMissionReward({ title: missionTitle, sub: missionSub, btn: missionBtn, icon: '' }); } : undefined} />
+                <input ref={missionIconRef} type="file" accept="image/*" onChange={onMissionIconFile} className="hidden" />
+                <p className="mt-1 text-center text-[11px] text-[var(--ink4)]">아이콘</p>
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] font-semibold text-[var(--ink3)]">보상명</span>
+                  <input value={missionTitle} onChange={(e) => { setMissionTitle(e.target.value); pushMissionReward({ title: e.target.value, sub: missionSub, btn: missionBtn, icon: missionIcon }); }} placeholder="예: 룰렛 응모권 1장" className="h-[34px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] font-semibold text-[var(--ink3)]">설명</span>
+                  <input value={missionSub} onChange={(e) => { setMissionSub(e.target.value); pushMissionReward({ title: missionTitle, sub: e.target.value, btn: missionBtn, icon: missionIcon }); }} placeholder="예: 7일 연속 출석 시" className="h-[34px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] font-semibold text-[var(--ink3)]">버튼명</span>
+                  <input value={missionBtn} onChange={(e) => { setMissionBtn(e.target.value); pushMissionReward({ title: missionTitle, sub: missionSub, btn: e.target.value, icon: missionIcon }); }} placeholder="예: 출석하기" className="h-[34px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                </label>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   };

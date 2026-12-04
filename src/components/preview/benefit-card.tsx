@@ -44,6 +44,16 @@ function itemsOf(components: PreviewComponent[] | undefined, fallbackTitle: stri
   return out.slice(0, Math.max(n, out.length === 0 ? n : out.length));
 }
 
+// 미션 보상 행의 버튼명 = 첫 비-선택형 컴포넌트의 CTA 아톰 content(빌더에서 운영자가 편집, 2026-12-04). 없으면 placeholder.
+function ctaOf(components: PreviewComponent[] | undefined): string {
+  for (const c of (components ?? []).filter((x) => x.componentType !== '선택형')) {
+    const cta = (c.atoms ?? []).find((a) => a.atomType === 'CTA');
+    const t = clean(cta?.content);
+    if (t) return t;
+  }
+  return '';
+}
+
 function chipsOf(components: PreviewComponent[] | undefined): string[] {
   const chip = (components ?? []).find((c) => c.componentType === '선택형');
   const got = (chip?.atoms ?? []).map((a) => clean(a.content) || clean(a.name)).filter(Boolean);
@@ -203,6 +213,7 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
   if (design === 'attendance') {
     const checks = [true, true, true, true, true, false, false]; // SB 29527-70301 — 앞 5칸 연속 체크
     const reward = itemsOf(corner.components, '{미션 내용}', '{미션 내용}', 1)[0];
+    const rewardBtn = ctaOf(corner.components) || '{Button}'; // 버튼명 = 운영자 편집값(없으면 placeholder)
     return (
       <section className={CARD}>
         {showImage && <TopImage src={corner.bannerImageUrl ?? null} />}
@@ -220,7 +231,7 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
             <div className="flex items-center gap-3.5">
               <Thumb image={reward.image} big />
               <div className="min-w-0 flex-1"><p className="text-[15px] font-semibold leading-[22px] tracking-[-0.4px] text-[#060c1f]">{reward.title}</p><p className="mt-0.5 text-[12px] font-medium tracking-[-0.4px] text-[#6c7691]">{reward.sub}</p></div>
-              <span className="shrink-0 rounded-full bg-[#273b9d0d] px-2.5 py-1 text-[10.5px] font-medium tracking-[-0.4px] text-[#6c7691]">{'{Button}'}</span>
+              <span className="shrink-0 rounded-full bg-[#273b9d0d] px-2.5 py-1 text-[10.5px] font-medium tracking-[-0.4px] text-[#6c7691]">{rewardBtn}</span>
             </div>
           </div>
           {showInfo && <InfoRow text={infoText} />}
