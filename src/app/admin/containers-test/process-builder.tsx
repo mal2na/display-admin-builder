@@ -383,9 +383,9 @@ function RadioRow<T extends string>({ options, value, onChange }: { options: rea
 
 // 상단 이미지 드롭존 — 점선 테두리 + 가운데 '+'(클릭=로컬에서 불러오기). 이미지가 있으면 채워서 노출(SB Figma 30027-55149, 2026-11-30).
 // square=정사각 업로드 칸(SB 메인형 카드 560×560 등 1:1 이미지 — 148px 고정, BO-AX Image Upload Narrow). 미지정은 와이드(배너·상단 이미지형 750×560).
-function ImageDropzone({ img, onPick, onClear, square }: { img?: string; onPick: () => void; onClear?: () => void; square?: boolean }) {
+function ImageDropzone({ img, onPick, onClear, square, sm }: { img?: string; onPick: () => void; onClear?: () => void; square?: boolean; sm?: boolean }) {
   return (
-    <div className={cn('relative', square ? 'h-[148px] w-[148px]' : 'h-[172px] w-full max-w-[340px]')}>
+    <div className={cn('relative', sm ? 'h-[80px] w-[80px]' : square ? 'h-[148px] w-[148px]' : 'h-[172px] w-full max-w-[340px]')}>
       <button type="button" onClick={onPick} title="클릭해 로컬에서 이미지 불러오기"
         className="group grid h-full w-full place-items-center overflow-hidden rounded-[6px] border border-dashed border-[var(--line3)] bg-white text-[var(--ink4)] transition hover:border-[var(--ac)] hover:bg-[var(--th)]">
         {img
@@ -856,16 +856,19 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const [missionSub, setMissionSub] = React.useState('');
   const [missionBtn, setMissionBtn] = React.useState('');
   const [missionIcon, setMissionIcon] = React.useState('');
-  // 보상 행 → 미리보기 반영 — 혜택형 컴포넌트 1개(ICON 아이콘 + BENEFIT_TEXT 보상명 + INFO 설명 + CTA 버튼명).
-  //  benefit-card attendance가 itemsOf(제목·설명·이미지)·ctaOf(버튼)로 읽는다.
-  const pushMissionReward = (next: { title: string; sub: string; btn: string; icon: string }) => {
+  // 버튼명 '링크 불러오기' — 미션형(출석·룰렛) 프로모션 링크를 불러와 CTA linkUrl로 연결(2026-12-04 사용자 요청). 데모 로컬 상태.
+  const [missionBtnLink, setMissionBtnLink] = React.useState('');
+  const [missionLinkOpen, setMissionLinkOpen] = React.useState(false);
+  // 보상 행 → 미리보기 반영 — 혜택형 컴포넌트 1개(ICON 아이콘 + BENEFIT_TEXT 보상명 + INFO 설명 + CTA 버튼명+링크).
+  //  benefit-card attendance가 itemsOf(제목·설명·이미지)·ctaOf(버튼)로 읽는다. link 미지정 시 현재 연결 링크(missionBtnLink) 유지.
+  const pushMissionReward = (next: { title: string; sub: string; btn: string; icon: string; link?: string }) => {
     onPreviewPatch({ components: [{
       id: 'mission-reward', name: '미션 보상', componentType: '혜택형',
       atoms: [
         { id: 'mr-ic', name: '아이콘', atomType: 'ICON', content: null, imageUrl: next.icon || null, altText: '보상 아이콘', linkUrl: null },
         { id: 'mr-tt', name: '보상명', atomType: 'BENEFIT_TEXT', content: next.title || null, imageUrl: null, altText: null, linkUrl: null },
         { id: 'mr-sb', name: '설명', atomType: 'INFO', content: next.sub || null, imageUrl: null, altText: null, linkUrl: null },
-        { id: 'mr-bt', name: '버튼', atomType: 'CTA', content: next.btn || null, imageUrl: null, altText: null, linkUrl: null },
+        { id: 'mr-bt', name: '버튼', atomType: 'CTA', content: next.btn || null, imageUrl: null, altText: null, linkUrl: (next.link ?? missionBtnLink) || null },
       ],
     }] });
   };
@@ -1709,46 +1712,67 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 출석체크·룰렛 미션 셀렉터 — ③ '운영자 편성'(개인화 없이 모두에게 동일한 미션 1개 고정)에서만 노출. '운영자 편성 + 추천'이면 추천이 ID를 택1하므로 지정 없음.
   const missionSelectorEl = () => {
     const unit = missionUnit;
+    const rowInput = 'h-[32px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none';
     return (
-      <div className="mb-4 rounded-[10px] border border-[#e8ddff] bg-[#faf9ff] p-3">
-        <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-bold text-[#6D28D9]"><Link2 className="h-3.5 w-3.5" /> 모두에게 보여줄 {unit}</p>
-        <p className="mb-2.5 text-[11px] leading-relaxed text-[var(--ink4)]">개인화 없이 <b className="text-[#6D28D9]">모두에게 동일한 {unit} 1개</b>를 노출합니다. 보상·진행은 연결된 미션에서 내려오고, 타이틀·노출 규격은 <b>코너 카드</b> 탭에서 설정합니다.</p>
-        <div className="relative">
-          <select value={linkedMission} onChange={(e) => linkMission(e.target.value)}
-            className="h-[38px] w-full appearance-none rounded-[var(--r-field)] border border-[var(--line3)] bg-white px-3 pr-9 text-[13px] text-[var(--ink)] focus:border-[var(--ac)] focus:outline-none">
-            <option value="">운영 중인 {unit} 미션 선택…</option>
-            {MISSION_OPTS.map((m) => <option key={m} value={m}>{m}</option>)}
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink4)]" />
-        </div>
-        {linkedMission && <p className="mt-2 flex items-center gap-1.5 rounded-[8px] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#6D28D9]"><Sparkles className="h-3.5 w-3.5" /> ‘{linkedMission}’ 연결됨 — 보상 콘텐츠를 자동으로 가져왔어요. 아래에서 바꿀 수 있어요.</p>}
-        {/* 보상 콘텐츠 편집 — 출석체크 보상 행(아이콘·보상명·설명·버튼명). 연결 미션에서 자동 생성 후 운영자가 직접 변경(2026-12-04 사용자 요청: SB 34161-163935처럼 인풋 편집). 룰렛 카드엔 보상 행이 없어 출석체크만. */}
-        {linkedMission && !isRoulette && (
-          <div className="mt-3 rounded-[10px] border border-[var(--line2)] bg-white p-3">
-            <p className="mb-2.5 text-[12px] font-bold text-[var(--ink2)]">보상 콘텐츠</p>
-            <div className="flex gap-3">
-              <div className="shrink-0">
-                <ImageDropzone square img={missionIcon || undefined} onPick={() => missionIconRef.current?.click()}
-                  onClear={missionIcon ? () => { setMissionIcon(''); pushMissionReward({ title: missionTitle, sub: missionSub, btn: missionBtn, icon: '' }); } : undefined} />
-                <input ref={missionIconRef} type="file" accept="image/*" onChange={onMissionIconFile} className="hidden" />
-                <p className="mt-1 text-center text-[11px] text-[var(--ink4)]">아이콘</p>
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col gap-2">
-                <label className="flex flex-col gap-1">
-                  <span className="text-[11px] font-semibold text-[var(--ink3)]">보상명</span>
-                  <input value={missionTitle} onChange={(e) => { setMissionTitle(e.target.value); pushMissionReward({ title: e.target.value, sub: missionSub, btn: missionBtn, icon: missionIcon }); }} placeholder="예: 룰렛 응모권 1장" className="h-[34px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="text-[11px] font-semibold text-[var(--ink3)]">설명</span>
-                  <input value={missionSub} onChange={(e) => { setMissionSub(e.target.value); pushMissionReward({ title: missionTitle, sub: e.target.value, btn: missionBtn, icon: missionIcon }); }} placeholder="예: 7일 연속 출석 시" className="h-[34px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="text-[11px] font-semibold text-[var(--ink3)]">버튼명</span>
-                  <input value={missionBtn} onChange={(e) => { setMissionBtn(e.target.value); pushMissionReward({ title: missionTitle, sub: missionSub, btn: e.target.value, icon: missionIcon }); }} placeholder="예: 출석하기" className="h-[34px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
-                </label>
-              </div>
+      <div className="mb-4 rounded-[12px] border border-[var(--line2)] bg-white p-4">
+        <FormBlock table title={`고정 ${unit}`} desc={`개인화 없이 모두에게 동일한 ${unit} 1개`}>
+          <FormRow label={`${unit} 선택`} req>
+            <div className="relative">
+              <select value={linkedMission} onChange={(e) => linkMission(e.target.value)}
+                className="h-[32px] w-full appearance-none rounded-[6px] border border-[var(--line2)] bg-white px-2 pr-8 text-[13px] text-[var(--ink)] focus:border-[var(--ac)] focus:outline-none">
+                <option value="">운영 중인 {unit} 미션 선택…</option>
+                {MISSION_OPTS.map((m) => <option key={m} value={m}>{m}</option>)}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink4)]" />
             </div>
-          </div>
+          </FormRow>
+        </FormBlock>
+        {/* 컴포넌트 — 연결 미션에서 자동 생성 후 직접 수정(좌 라벨·우 인풋, FormRow). 룰렛 카드엔 보상 행이 없어 출석체크만. 2026-12-04 사용자: 기본 테이블 구조로 통일 · '보상 콘텐츠'→'컴포넌트' 워딩. */}
+        {linkedMission && !isRoulette && (
+          <FormBlock table title="컴포넌트" desc="연결 미션에서 자동 생성 · 직접 수정">
+            <FormRow label="아이콘">
+              <ImageDropzone sm img={missionIcon || undefined} onPick={() => missionIconRef.current?.click()}
+                onClear={missionIcon ? () => { setMissionIcon(''); pushMissionReward({ title: missionTitle, sub: missionSub, btn: missionBtn, icon: '' }); } : undefined} />
+              <input ref={missionIconRef} type="file" accept="image/*" onChange={onMissionIconFile} className="hidden" />
+            </FormRow>
+            <FormRow label="보상명">
+              <input value={missionTitle} onChange={(e) => { setMissionTitle(e.target.value); pushMissionReward({ title: e.target.value, sub: missionSub, btn: missionBtn, icon: missionIcon }); }} placeholder="예: 룰렛 응모권 1장" className={rowInput} />
+            </FormRow>
+            <FormRow label="설명">
+              <input value={missionSub} onChange={(e) => { setMissionSub(e.target.value); pushMissionReward({ title: missionTitle, sub: e.target.value, btn: missionBtn, icon: missionIcon }); }} placeholder="예: 7일 연속 출석 시" className={rowInput} />
+            </FormRow>
+            <FormRow label="버튼명">
+              <div className="flex items-center gap-1.5">
+                <input value={missionBtn} onChange={(e) => { setMissionBtn(e.target.value); pushMissionReward({ title: missionTitle, sub: missionSub, btn: e.target.value, icon: missionIcon }); }} placeholder="예: 출석하기" className={rowInput + ' flex-1'} />
+                {/* 링크 불러오기 — 미션형 프로모션 링크를 불러와 CTA linkUrl로 연결(2026-12-04 사용자 요청). */}
+                <div className="relative shrink-0">
+                  <button type="button" onClick={() => setMissionLinkOpen((o) => !o)} title="미션형 링크 불러오기"
+                    className="flex h-[32px] shrink-0 items-center gap-1 rounded-[6px] border border-[#cfd2ff] bg-[var(--ac2)] px-2 text-[11px] font-semibold text-[var(--ac)] hover:bg-[#e6e8ff]">
+                    <Search className="h-3 w-3" /> 링크 불러오기
+                  </button>
+                  {missionLinkOpen && (
+                    <div className="absolute right-0 top-[36px] z-20 w-[220px] overflow-hidden rounded-[8px] border border-[var(--line2)] bg-white py-1 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+                      <p className="px-3 py-1.5 text-[11px] font-semibold text-[var(--ink4)]">미션형 링크</p>
+                      {MISSION_OPTS.map((m) => (
+                        <button key={m} type="button"
+                          onClick={() => { const link = `/promotion/mission/${encodeURIComponent(m)}`; setMissionBtnLink(link); pushMissionReward({ title: missionTitle, sub: missionSub, btn: missionBtn, icon: missionIcon, link }); setMissionLinkOpen(false); onToast(`‘${m}’ 링크 연결`); }}
+                          className="block w-full px-3 py-1.5 text-left text-[12px] text-[var(--ink)] hover:bg-[var(--th)]">{m}</button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </FormRow>
+            {missionBtnLink && (
+              <FormRow label="연결 링크">
+                <div className="flex items-center gap-1.5">
+                  <span className="flex-1 truncate text-[12px] text-[var(--ink3)]">{missionBtnLink}</span>
+                  <button type="button" onClick={() => { setMissionBtnLink(''); pushMissionReward({ title: missionTitle, sub: missionSub, btn: missionBtn, icon: missionIcon, link: '' }); }}
+                    className="shrink-0 text-[11px] font-medium text-[var(--ink4)] hover:text-[var(--ac)]">연결 해제</button>
+                </div>
+              </FormRow>
+            )}
+          </FormBlock>
         )}
       </div>
     );
