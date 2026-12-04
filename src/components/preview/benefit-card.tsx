@@ -264,10 +264,12 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
               </div>
             ))}
           </div>
-          <div className="space-y-3 px-[24px]">
-            {showInfo && <InfoRow text={infoText} />}
-            {showBtn && <ActionButton label={btn} />}
-          </div>
+          {(showInfo || showBtn) && (
+            <div className="space-y-3 px-[24px]">
+              {showInfo && <InfoRow text={infoText} />}
+              {showBtn && <ActionButton label={btn} />}
+            </div>
+          )}
         </div>
       </section>
     );
