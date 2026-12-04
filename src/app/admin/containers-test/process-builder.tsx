@@ -1120,14 +1120,14 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       information: infoOn,  // 추가 인포메이션 기본값 — 구좌 전체 추천 미리보기(cvmContent)는 이 값을 무시하므로 개인화 코너에서도 복원(2026-11-30 사용자 요청).
     };
     // 코너 랜딩 링크(서브 CTA) — 코너 타이틀이 있는 코너는 사용 여부(subCtaOn) 기본 Y → 값이 비어도 '{Label}'로 노출. N이면 숨김(2026-11-30 사용자 요청: 랜딩 링크가 모든 코너에서 안 뜨던 문제).
-    if (hasCornerTitle) patch.subTitle = subCtaOn ? (buttonTextVal || 'ButtonText') : null;
+    if (hasCornerTitle) patch.subTitle = (subCtaOn && specHasLanding) ? (buttonTextVal || 'ButtonText') : null;
     onPreviewPatch(patch);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // [룰] 추천 맥락 헤더 디폴트(2026-12-03 사용자 확정) — '운영자 편성 + 추천'이면 '무조건 디폴트 Y', '운영자 편성'이면 '무조건 N'(헤더 미노출).
   //  '구좌 전체 추천'은 이미지·문구·랜딩까지 전부 추천이 채우는 '빈 구좌'라 추천 맥락 헤더를 두지 않는다(2026-12-03 사용자: 지금처럼 빈 구좌 유지).
   //  수급 모드를 바꾸면 이 디폴트로 되돌린다(운영자가 그 안에서 Y/N 재조정은 가능).
-  const ctxHeaderShown = fillMode === '운영자 고정 + 추천' && !isQuickMenu && corner.cornerType !== '배너형';  // 배너형은 추천 맥락 헤더 없음(2026-12-03 사용자 요청). isBanner는 아래 정의라 cornerType 직접 비교.
+  const ctxHeaderShown = fillMode === '운영자 고정 + 추천' && !isQuickMenu && !isMission && corner.cornerType !== '배너형';  // 배너형·출석체크·룰렛은 추천 맥락 헤더 없음(배너형 2026-12-03·출석체크/룰렛 2026-12-04 사용자 요청). isBanner는 아래 정의라 cornerType 직접 비교.
   React.useEffect(() => {
     setCtxHeaderOn(ctxHeaderShown);
     onPreviewPatch({ contextHeader: ctxHeaderShown, contextHeaderText: ctxHeaderShown ? (ctxHeaderText || null) : null });
@@ -1729,8 +1729,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   )}
                 </FormBlock>
               )}
-              {/* 추천 맥락 헤더 — '운영자 편성 + 추천'에서만 Y/N 노출, 디폴트 Y([룰] 2026-12-03). 운영자 편성·퀵메뉴·구좌 전체 추천(빈 구좌)·배너형에는 없음(배너형 2026-12-03 사용자 요청). */}
-              {fillMode === '운영자 고정 + 추천' && !isQuickMenu && !isBanner && (
+              {/* 추천 맥락 헤더 — '운영자 편성 + 추천'에서만 Y/N 노출, 디폴트 Y([룰] 2026-12-03). 운영자 편성·퀵메뉴·구좌 전체 추천(빈 구좌)·배너형·출석체크/룰렛에는 없음(배너형 2026-12-03·출석체크/룰렛 2026-12-04 사용자 요청: 추천형이어도 미사용). */}
+              {fillMode === '운영자 고정 + 추천' && !isQuickMenu && !isBanner && !isMission && (
                 <FormBlock table title="추천 맥락 헤더" desc="개인화 추천 근거 밴드 · API 활동 기록일">
                   <FormRow label="사용 여부" req>
                     <RadioRow options={['Y', 'N'] as const} value={ctxHeaderOn ? 'Y' : 'N'} onChange={(v) => { const on = v === 'Y'; setCtxHeaderOn(on); onPreviewPatch({ contextHeader: on, contextHeaderText: ctxHeaderText || null }); }} />
@@ -3733,11 +3733,14 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
             // [룰 확정 2026-12-03] 추천 맥락 헤더는 '운영자 편성 + 추천'(recSource='CVM 데이터 연동')에서만 노출, 디폴트 Y. '운영자 편성'·'구좌 전체 추천'은 컬럼·미리보기 모두 없음.
             //  recSource로 판정(pickFillMode가 동기 반영) → fillMode 토글 effect 타이밍과 무관하게 항상 일치. 운영자 편성으로 바꾸면 맥락 헤더가 즉시 사라진다(과거: c.preview.contextHeader 잔존값이 남아 안 사라지던 버그).
             const ctxAllowed = c.recSource === 'CVM 데이터 연동';
+            // 출석체크형·룰렛형 = 단일 노출 구좌라 랜딩 링크 버튼·추천 맥락 헤더 없음(SB 29527-70301·70619, 2026-12-04 사용자: 추천형이어도 둘 다 미사용). 수급·입력값과 무관하게 미리보기에서 강제 제거.
+            const noMissionExtras = design === 'attendance' || design === 'roulette';
             // ③ 폼 입력·토글을 좌측 미리보기에 '다 반영'한다 — 각 값은 c.preview(입력값)를 따르고, 미설정(undefined)일 때만 풀 패키지 기본값 적용(2026-11-27 사용자 요청: 배너 끄면 꺼지고·코너 타이틀/서브 CTA 타이핑하면 보여야).
             const fullPreview = {
               ...c.preview,  // mainTitle(코너 타이틀)·subTitle(서브 CTA 버튼 텍스트) 등 입력값 그대로 사용
               bigBanner: c.preview.bigBanner ?? false,         // 상단 이미지: 기본 OFF(N) · Y로 켜면 ON(2026-11-30 사용자 요청: 모든 코너 디폴트 N)
-              contextHeader: ctxAllowed ? (c.preview.contextHeader ?? true) : false, // 운영자 편성+추천만: 저장값 존중(미설정이면 Y). 그 외는 무조건 미노출.
+              subTitle: noMissionExtras ? null : c.preview.subTitle,                 // 출석체크·룰렛: 랜딩 링크 버튼 없음
+              contextHeader: noMissionExtras ? false : (ctxAllowed ? (c.preview.contextHeader ?? true) : false), // 출석체크·룰렛: 추천 맥락 헤더 없음 / 그 외는 운영자 편성+추천만 노출
               information: !!c.preview.information,              // 추가 인포메이션: 토글 Y일 때만(기본 N, 2026-11-30 사용자 요청)
               moreButtonUse: !!c.preview.moreButtonUse,          // 하단 CTA: 기본 OFF
             };
