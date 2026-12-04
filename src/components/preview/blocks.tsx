@@ -151,8 +151,17 @@ function ChipsView({ component }: { component: PreviewComponent }) {
       const chipAt = (a: PreviewAtom, i: number) => {
         const fixed = !plain && i === 1;
         const pers = !plain && persoIdx.has(i) && !fixed;
+        // 운영자 편성+추천 — 앞자리(1·3·4·5·6)는 추천(CVM)이 채우는 자리 → 'Menu' 대신 '추천' 라벨 + 연한 보라 바탕·보더. 2번은 운영자 고정(칩 + '고정' 배지)(2026-12-04 사용자 요청).
+        if (pers) {
+          return (
+            <span key={a.id} className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#c4b5fd] bg-[#f5f3ff] py-1 pl-1 pr-3 text-[12px] font-semibold text-[#6D28D9] shadow-sm">
+              {iconBadge(a)}
+              추천
+            </span>
+          );
+        }
         return (
-          <span key={a.id} className={cn('flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full py-1 pl-1 pr-3 text-[12px] font-medium text-slate-800 shadow-sm', pers ? 'border-[1.5px] border-[#6D28D9] bg-white' : 'bg-white')}>
+          <span key={a.id} className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white py-1 pl-1 pr-3 text-[12px] font-medium text-slate-800 shadow-sm">
             {iconBadge(a)}
             {label(a)}
             {fixed && <span className="inline-flex items-center gap-0.5 rounded-full bg-[#ede9fe] px-1 py-0.5 text-[9px] font-bold text-[#6D28D9]"><Lock className="h-2 w-2" />고정</span>}
