@@ -154,7 +154,7 @@ function ChipsView({ component }: { component: PreviewComponent }) {
         // 운영자 편성+추천 — 앞자리(1·3·4·5·6)는 추천(CVM)이 채우는 자리 → 'Menu' 대신 '추천' 라벨 + 연한 보라 바탕·보더. 2번은 운영자 고정(칩 + '고정' 배지)(2026-12-04 사용자 요청).
         if (pers) {
           return (
-            <span key={a.id} className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#c4b5fd] bg-[#f5f3ff] py-1 pl-1 pr-3 text-[12px] font-semibold text-[#6D28D9] shadow-sm">
+            <span key={a.id} className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] border-dotted border-[#a78bfa] bg-[#f5f3ff] py-1 pl-1 pr-3 text-[12px] font-semibold text-[#6D28D9] shadow-sm">
               {iconBadge(a)}
               추천
             </span>

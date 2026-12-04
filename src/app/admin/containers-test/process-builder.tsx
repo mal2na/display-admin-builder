@@ -1418,10 +1418,14 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       // 고정·추천 마커(2번째 고정)는 '운영자 편성 + 추천' 모드에서만. isData(개인화 여부)와 무관하게 fillMode가 기준이다(퀵메뉴는 isPersonal 아니어도 mix UI, 2026-12-03 사용자).
       const mixMode = fillMode === '운영자 고정 + 추천';
       const chipPlain = !mixMode;
-      // 운영자 편성+추천은 고정 퀵메뉴(items[0])가 '2번째 자리' 고정이다 → 미리보기 2번째 칸(index 1)에 오도록 자리 재배치.
-      //  추가 퀵메뉴(items[1..])는 1·3·4… 순서로 채운다: [추가1, 고정, 추가2, 추가3 …]. ChipHome이 index 1을 '고정' 배지로 그린다(2026-12-03 사용자).
-      const ordered = (mixMode && ancs.length >= 2) ? [ancs[1], ancs[0], ...ancs.slice(2)] : ancs;
-      const chipAtoms = ordered.map((o, i) => ({ id: `anc-${i}-${o.id}`, name: o.label || 'Menu', atomType: 'TEXT', content: o.label || 'Menu', imageUrl: o.icon ?? null, altText: null, linkUrl: o.link ?? null }));
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const mk = (o: FillItem | null, i: number) => ({ id: `anc-${i}-${o?.id ?? 'e'}`, name: o?.label || 'Menu', atomType: 'TEXT', content: o?.label || 'Menu', imageUrl: o?.icon ?? null, altText: null, linkUrl: o?.link ?? null });
+      // 운영자 편성+추천 — 상단 6칸은 전부 '추천(CVM)'이고 2번째(index 1)만 운영자 고정이다. 운영자가 담은 '추가 퀵메뉴'(items[1..])는
+      //  상단을 비집고 들어가지 않고 하단 행(7번째, index 6)부터 순서대로 채운다(2026-12-04 사용자: 상위가 다 추천이라 1번을 채우면 7번부터 chip 데이터).
+      //  → 상단=[추천, 고정, 추천, 추천, 추천, 추천], 하단=[추가1, 추가2 …]. ChipHome이 index 0·2~5=추천, 1=고정, 6+=실데이터로 그린다.
+      const chipAtoms = mixMode
+        ? [...Array.from({ length: 6 }, (_, i) => mk(i === 1 ? (ancs[0] ?? null) : null, i)), ...ancs.slice(1).map((o, i) => mk(o, 6 + i))]
+        : ancs.map((o, i) => mk(o, i));
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const comps = (pv?.components ?? []).map((c: any) => c.componentType === '선택형' ? { ...c, atoms: chipAtoms, chipRows: 2, chipPlain } : c);
       onPreviewPatch({ components: comps.length ? comps : [{ id: 'sel-anchor', name: '칩옵션', componentType: '선택형', chipRows: 2, chipPlain, atoms: chipAtoms }], cvmFillCount: fillMax, cvmFillMin: fillMin });
@@ -3585,8 +3589,8 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
   // 미리보기 컨트롤 — 디바이스 선택·줌·전체화면(SB 디바이스 프레임, 2026-11-17 사용자 요청).
   const [deviceIdx, setDeviceIdx] = React.useState(3); // 기본 Galaxy S24(360×800) — 폭 360 기준(2026-12-01 사용자 요청: 393이 너무 커서 360 정도로). 다른 기기는 드롭다운에서 선택.
   const device = DEVICE_PRESETS[deviceIdx];
-  // 미리보기(인라인) 가로 상한 360 — 393/412 등이 너무 커서 360으로 고정(2026-12-01 사용자 요청). 더 좁은 기기(320 등)는 그대로 테스트.
-  const devW = Math.min(device.w, 360);
+  // 미리보기(인라인) 가로 상한 340 — 360도 너무 커서 340으로 축소(2026-12-04 사용자 요청). 더 좁은 기기(320 등)는 그대로 테스트.
+  const devW = Math.min(device.w, 340);
   // 미리보기는 좌측 열(좁힘)에 맞춰 리플로우 — 사이즈 조절(줌) 제거(2026-11-19 사용자 요청).
   const [fullscreen, setFullscreen] = React.useState(false);
   // 디바이스 높이 — CSS 변수로 관리(하드코딩 금지, 2026-11-19 정식 스펙).
