@@ -813,13 +813,14 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const isMission = /(출석체크|룰렛)/.test(corner.name) && corner.canPersonal;
   // 미션형(출석체크·룰렛) = 고정 틀 → 콘텐츠를 조립하지 않고 '운영 중인 미션'에 연결(2026-11-26 사용자 확정 A안). 데모 로컬 상태.
   const isRoulette = /룰렛/.test(corner.name);
-  // 수급 잠금(2026-12-03 사용자 확정) — '연결할 미션 풀→추천' 구조인 출석체크형·룰렛형만 '운영자 편성 + 추천' 하나로 잠근다.
-  //  그 외 추천 가능 코너(제휴사·이벤트·미션·혜택프로그램·바코드)는 선택 자유. 리스트형은 '구좌 전체 추천'까지 허용(2026-12-03 사용자 요청),
-  //  캐러셀형은 '운영자 직접' + '운영자 편성 + 추천'까지만(구좌 전체 추천 제외). 이용지원형·프로필·상태는 추천 불가라 자연히 '운영자 직접'만.
+  // 출석체크형·룰렛형 = '여러 출석체크 중 고객에게 맞는 1개를 보여준다'(단일 노출) — 2026-12-04 사용자 재확정(A안 재정의).
+  //  '여러 슬롯 중 일부 고정 + 나머지 추천'(운영자 고정+추천)은 단일 슬롯이라 성립 안 함 → 이 모드는 제거(missionNoHybrid).
+  //  남는 2택: ① 전부 추천 = CVM이 매핑 풀에서 고객마다 1개 택1(개인화, 기본값) / ② 운영자 편성 = 운영자가 '모두에게 동일한' 출석체크 1개 고정(개인화 없음).
   const isBenefitCorner = corner.cornerType === '혜택·오퍼형' || corner.cornerType === '혜택형';
   const benefitLayout = (corner.name.split('·')[1] ?? corner.layoutDetail ?? '').trim();
   const isListLayout = /리스트형/.test(benefitLayout);
-  const recLockToMix = isMission;  // 출석체크·룰렛 = 운영자 편성 + 추천 잠금
+  const missionNoHybrid = isMission;  // 출석체크·룰렛 = '운영자 고정 + 추천'(혼합) 차단, 운영자 편성 ↔ 전부 추천 2택
+  const missionUnit = isRoulette ? '룰렛' : '출석체크';  // 미션 유형별 단위어(안내문·셀렉터 공용)
   const recChoice = (isBenefitCorner || isBarcode) && corner.canPersonal && !isMission;  // 운영자 직접 + 운영자 편성 + 추천 선택
   const recChoiceFull = recChoice && isListLayout;  // 리스트형 = 구좌 전체 추천까지 선택 가능
   // 빌더 ③ 필드 게이팅 — 혜택형 코너는 코너 유형 SB 정의(cornerAttrSpec)의 카드에 있는 필드만 노출(2026-12-01 사용자: 유형에 없는 컬럼은 빌더에서도 제거).
@@ -882,7 +883,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const [fillMode, setFillMode] = React.useState<string>(() => {
     if (isQuickMenu) return '운영자 고정 + 추천';  // 퀵메뉴(카테고리 탭)는 6+6 — 구좌 전체 추천 불가
     if (isHome) return '운영자 고정 + 추천';  // 메인형·추천형 = 운영자 편성 + 추천(2026-12-03 사용자: 구좌 전체 추천 아님)
-    if (recLockToMix) return '운영자 고정 + 추천';  // 출석체크·룰렛 = 운영자 편성 + 추천 잠금(2026-12-03)
+    if (missionNoHybrid) return corner.recSource === '운영자 편성' ? '운영자 직접' : '전부 추천';  // 출석체크·룰렛 = 전부 추천(CVM 택1) 기본, 운영자 편성(동일 노출)은 선택 시(2026-12-04)
     // 배너형 = 운영자 편성 / 운영자 편성+추천만(구좌 전체 추천 없음). 단수·복수 모두 두 방식 허용. 2026-12-03 사용자. (isBanner는 아래서 정의되므로 cornerType 직접 비교 — TDZ 회피)
     if (corner.cornerType === '배너형') return (corner.recSource && corner.recSource !== '운영자 편성') ? '운영자 고정 + 추천' : '운영자 직접';
     const rec = corner.recSource ?? '';
@@ -1645,6 +1646,29 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       </div>
     );
   })();
+
+  // 출석체크·룰렛 미션 셀렉터 — ③(운영자 편성=모두에게 동일 노출)과 ⑤(전부 추천 폴백=추천 비면 보여줄 기본 미션) 공용.
+  //  variant 'main' = 운영자가 '모두에게 보여줄' 출석체크 1개 고정 / 'fallback' = 추천이 비었을 때 노출할 기본 출석체크 1개.
+  const missionSelectorEl = (variant: 'main' | 'fallback') => {
+    const unit = missionUnit;
+    return (
+      <div className="mb-4 rounded-[10px] border border-[#e8ddff] bg-[#faf9ff] p-3">
+        <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-bold text-[#6D28D9]"><Link2 className="h-3.5 w-3.5" /> {variant === 'fallback' ? `기본 ${unit} (추천이 비면 노출)` : `모두에게 보여줄 ${unit}`}</p>
+        <p className="mb-2.5 text-[11px] leading-relaxed text-[var(--ink4)]">{variant === 'fallback'
+          ? <>추천 응답이 비거나 비로그인일 때 노출할 <b className="text-[#6D28D9]">기본 {unit} 1개</b>를 고르세요. 비워두면 미노출됩니다.</>
+          : <>개인화 없이 <b className="text-[#6D28D9]">모두에게 동일한 {unit} 1개</b>를 노출합니다. 보상·진행은 연결된 미션에서 내려오고, 타이틀·노출 규격은 아래 코너 카드에서 설정합니다.</>}</p>
+        <div className="relative">
+          <select value={linkedMission} onChange={(e) => setLinkedMission(e.target.value)}
+            className="h-[38px] w-full appearance-none rounded-[var(--r-field)] border border-[var(--line3)] bg-white px-3 pr-9 text-[13px] text-[var(--ink)] focus:border-[var(--ac)] focus:outline-none">
+            <option value="">운영 중인 {unit} 미션 선택…</option>
+            {MISSION_OPTS.map((m) => <option key={m} value={m}>{m}</option>)}
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink4)]" />
+        </div>
+        {linkedMission && <p className="mt-2 flex items-center gap-1.5 rounded-[8px] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#6D28D9]"><Sparkles className="h-3.5 w-3.5" /> ‘{linkedMission}’ {variant === 'fallback' ? '기본 노출' : '연결됨'} — 콘텐츠·보상은 이 미션에서 가져옵니다.</p>}
+      </div>
+    );
+  };
 
   const fillContentEl = (<>
           {fillForFallback && (
@@ -2523,20 +2547,24 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             ] as const).map(({ method, mode, label, sub }) => {
               const on = fillMode === mode;
               // 퀵메뉴(업무진입형 카테고리 탭)는 '구좌 전체 추천'(자리째 위임) 불가(2026-11-26 사용자 요청).
-              // 미션(출석·룰렛)·바코드 = 운영자 편성 + 운영자 편성+추천 둘 다 허용, '구좌 전체 추천'만 차단(껍데기는 운영자가 세팅 → 자리째 위임 불가). 2026-12-03 회의.
+              // 미션(출석·룰렛) = '여러 출석체크 중 맞는 1개를 보여준다'(단일 노출) → 전부 추천 ↔ 운영자 편성(동일 노출) 2택, '운영자 고정+추천'만 차단. 2026-12-04 사용자 재확정.
               // 배너형 = '운영자 편성' + '운영자 편성 + 추천'만 허용, '구좌 전체 추천'만 차단(추천이 순번·소재를 개인화 기준·노출 개수로 채움). 2026-12-03 사용자 요청.
-              const blocked = (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (recLockToMix && mode !== '운영자 고정 + 추천') || (recChoice && !recChoiceFull && mode === '전부 추천') || (isBanner && mode === '전부 추천');
+              const blocked = (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (missionNoHybrid && mode === '운영자 고정 + 추천') || (recChoice && !recChoiceFull && mode === '전부 추천') || (isBanner && mode === '전부 추천');
+              // 미션(출석·룰렛)은 '미션 1개 통째 노출'이라 설명을 단일 노출 기준으로 재서술(라벨은 공용 유지).
+              const sub2 = missionNoHybrid
+                ? (mode === '운영자 직접' ? `모두에게 동일한 ${missionUnit} 1개를 고정 노출해요 (개인화 없음)` : mode === '전부 추천' ? `고객마다 맞는 ${missionUnit} 1개를 추천이 골라 노출해요` : sub)
+                : sub;
               return (
                 <button key={method} type="button" disabled={blocked} onClick={() => { if (!blocked) pickFillMode(mode); }}
                   className={cn('flex flex-col gap-1 rounded-[10px] border px-3 py-2.5 text-left transition', on ? 'border-[#6D28D9] bg-[#f6f3ff]' : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]', blocked && 'cursor-not-allowed opacity-40')}>
                   <b className="text-[13px] font-bold leading-[17px] text-[var(--ink)] [word-break:keep-all]">{label}</b>
-                  <span className="text-[11.5px] leading-[16px] text-[var(--ink3)] [word-break:keep-all]">{sub}</span>
+                  <span className="text-[11.5px] leading-[16px] text-[var(--ink3)] [word-break:keep-all]">{sub2}</span>
                 </button>
               );
             })}
           </div>
           {forcePersonal && <p className="mt-1.5 text-[11px] text-[#6D28D9]">· 출석체크·룰렛형은 개인화 전용입니다(운영자 편성 불가).</p>}
-          {recLockToMix && <p className="mt-1.5 text-[11px] text-[#6D28D9]">· 출석체크·룰렛형은 '운영자 편성 + 추천'으로만 운영돼요. 운영자가 연결할 미션과 껍데기(상단 이미지·타이틀·CTA)를 세팅하고, 아이템은 매핑 풀에서 추천이 고객마다 채워요.</p>}
+          {missionNoHybrid && <p className="mt-1.5 text-[11px] leading-relaxed text-[#6D28D9]">· 출석체크·룰렛형은 <b>여러 {missionUnit} 중 고객에게 맞는 1개</b>를 노출하는 구좌예요. 기본은 <b>전부 추천</b>(추천이 고객마다 택1)이고, 모두에게 같은 것을 보이려면 <b>운영자 편성</b>으로 1개를 고정하세요. 껍데기(상단 이미지·타이틀·CTA)는 운영자가 세팅합니다.</p>}
         </Sec>
       )}
 
@@ -2544,22 +2572,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       {!isHome && (src === '운영자 편성' || (isData && !isProfile) || fillForFallback || fillMode === '전부 추천') ? (
         <Sec n={nFillSec} title={forcePersonal ? '연결할 미션' : (fillForFallback && fillMode !== '전부 추천') ? '대체 항목 (추천이 비면 노출)' : (FILL_MODE_SEC_TITLE[fillMode] ?? '채우기')} hint={forcePersonal ? '노출할 미션을 선택합니다' : '노출할 데이터를 설정합니다'}>
 
-          {/* ── 미션 연결(출석체크·룰렛) — 어떤 운영 중인 미션을 들고올지 선택. 타이틀·노출 규격은 아래 코너 카드에서 운영자가 설정(2026-11-30 사용자 요청: 드롭다운 유지 + 코너 카드 편집). ── */}
-          {isMission && (
-          <div className="mb-4 rounded-[10px] border border-[#e8ddff] bg-[#faf9ff] p-3">
-            <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-bold text-[#6D28D9]"><Link2 className="h-3.5 w-3.5" /> 연결할 미션</p>
-            <p className="mb-2.5 text-[11px] leading-relaxed text-[var(--ink4)]">어떤 <b className="text-[#6D28D9]">운영 중인 {isRoulette ? '룰렛' : '출석체크'} 미션</b>을 들고올지 선택하세요. 보상·진행은 연결된 미션에서 내려오고, 타이틀·노출 규격은 아래 코너 카드에서 설정합니다.</p>
-            <div className="relative">
-              <select value={linkedMission} onChange={(e) => setLinkedMission(e.target.value)}
-                className="h-[38px] w-full appearance-none rounded-[var(--r-field)] border border-[var(--line3)] bg-white px-3 pr-9 text-[13px] text-[var(--ink)] focus:border-[var(--ac)] focus:outline-none">
-                <option value="">운영 중인 {isRoulette ? '룰렛' : '출석체크'} 미션 선택…</option>
-                {MISSION_OPTS.map((m) => <option key={m} value={m}>{m}</option>)}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink4)]" />
-            </div>
-            {linkedMission && <p className="mt-2 flex items-center gap-1.5 rounded-[8px] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#6D28D9]"><Sparkles className="h-3.5 w-3.5" /> ‘{linkedMission}’ 연결됨 — 콘텐츠·보상은 이 미션에서 가져옵니다.</p>}
-          </div>
-          )}
+          {/* ── 미션 연결(출석체크·룰렛) — 운영자 편성(모두에게 동일 노출)일 때만 '모두에게 보여줄 미션 1개'를 고른다. 전부 추천이면 CVM이 고객마다 택1하므로 지정 없음(빈 구좌). 2026-12-04 사용자 재확정. ── */}
+          {isMission && fillMode === '운영자 직접' && missionSelectorEl('main')}
 
           {/* ── 컴포넌트(요소) 영역 — 개인화 기준 위 박스(네모)는 제거(2026-12-03 사용자 요청). 타이틀만 두고 바깥 박스 없음. '전부 추천'은 운영자 콘텐츠 없음. ── */}
           <div>
@@ -2798,10 +2812,10 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
         <Sec n={nFallback + 1} title="운영자 편성 대체" hint="추천이 비면 노출할 콘텐츠를 운영자 편성으로 등록합니다">
           <p className="mb-3 flex items-start gap-1.5 rounded-[8px] bg-[#fff8ef] px-3 py-2 text-[12px] leading-relaxed text-[#b67a12]">
             <UserCog className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <span>추천 응답이 비면 <b>아래 등록한 운영자 편성</b>을 대신 노출해요. 운영자 편성(③)과 동일하게 코너 카드·아이템을 전부 채울 수 있어요. 비워두면 미노출됩니다.</span>
+            <span>추천 응답이 비면 <b>아래 등록한 {isMission ? '기본 미션' : '운영자 편성'}</b>을 대신 노출해요. {isMission ? '추천이 고를 수 없을 때 모두에게 보여줄 기본 출석체크 1개를 지정하세요.' : '운영자 편성(③)과 동일하게 코너 카드·아이템을 전부 채울 수 있어요.'} 비워두면 미노출됩니다.</span>
           </p>
-          {/* ③(운영자 편성)과 동일한 풀 편집 UI — 코너 카드(상단 이미지·타이틀·랜딩 링크·하단 CTA) + 아이템 리스트. 2026-11-30 사용자 요청. */}
-          {fillContentEl}
+          {/* 미션(출석·룰렛) = 기본 미션 1개 드롭다운, 그 외 = ③과 동일한 풀 편집 UI(코너 카드 + 아이템 리스트). 2026-11-30/2026-12-04 사용자 요청. */}
+          {isMission ? missionSelectorEl('fallback') : fillContentEl}
         </Sec>
       )}
 
