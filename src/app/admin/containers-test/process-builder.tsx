@@ -73,6 +73,10 @@ const ProductCatalogCtx = React.createContext<Record<string, ProductOption[]>>({
 type FillItem = { id: string; label: string; icon?: string | null; link?: string; linkType?: 'internal' | 'external'; sub?: string; mode: 'direct' | 'load'; priority?: '필수' | '후보'; btnLabel?: string; cat?: string };
 const EMPTY_ITEMS: FillItem[] = [];
 const APPEND_LOAD = '__append__'; // '메뉴 추가' = 카탈로그에서 골라 현재 메뉴에 덧붙이기(2026-10-28 사용자 요청)
+// 한글 조사 — 받침 유무로 이/가·은/는을 붙인다(유형별 itemWord가 '미션'·'혜택'·'이벤트' 등으로 달라 하드코딩 불가, 2026-12-04 사용자). 비-한글(FAQ 등)은 받침 없음으로 처리.
+const hasJongseong = (w: string) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 !== 0 : false; };
+const withIGa = (w: string) => w + (hasJongseong(w) ? '이' : '가');
+const withEunNeun = (w: string) => w + (hasJongseong(w) ? '은' : '는');
 // 라벨 → 딥링크 슬러그(링크를 비워두지 않고 세트로 채우기용, 2026-11-05 사용자 요청). 한글/영숫자 유지, 나머지는 '-'.
 const slugLink = (s: string) => (s || '').trim().toLowerCase().replace(/[^\w가-힣]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'item';
 
@@ -538,7 +542,7 @@ function FaqLoadModal({ catalog, existingTitles, subWord, maxPick, onLimit, onCl
         <div className="flex items-start gap-2 border-b border-[var(--line2)] px-4 py-3">
           <div className="min-w-0">
             <h2 className="text-[14px] font-bold text-[var(--ink)]">FAQ 조회</h2>
-            <p className="text-[12px] text-[var(--ink4)]">2단계 카테고리는 <b className="text-[var(--ink2)]">{subWord}</b>에 자동으로 들어갑니다.</p>
+            <p className="text-[13px] text-[var(--ink4)]">2단계 카테고리는 <b className="text-[var(--ink2)]">{subWord}</b>에 자동으로 들어갑니다.</p>
           </div>
           <button type="button" onClick={onClose} className="ml-auto rounded-[6px] p-1 text-[var(--ink3)] hover:bg-[var(--th)]" aria-label="닫기"><X className="h-4 w-4" /></button>
         </div>
@@ -551,10 +555,10 @@ function FaqLoadModal({ catalog, existingTitles, subWord, maxPick, onLimit, onCl
               return (
                 <div key={c1}>
                   <button type="button" onClick={() => { setNode({ c1, c2: '' }); setOpen((o) => ({ ...o, [c1]: node.c1 === c1 && !node.c2 ? !o[c1] : true })); }}
-                    className={cn('flex w-full items-center gap-1 rounded-[6px] px-2 py-1.5 text-left text-[13px]', on1 ? 'bg-[var(--ac2)] font-semibold text-[var(--ac)]' : 'text-[var(--ink2)] hover:bg-[var(--surface-hover,#f1f3f5)]')}>
+                    className={cn('flex w-full items-center gap-1 rounded-[6px] px-2 py-2 text-left text-[14px]', on1 ? 'bg-[var(--ac2)] font-semibold text-[var(--ac)]' : 'text-[var(--ink2)] hover:bg-[var(--surface-hover,#f1f3f5)]')}>
                     <span className="grid h-3.5 w-3.5 shrink-0 place-items-center text-[var(--ink4)]">{isOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}</span>
                     <span className="min-w-0 flex-1 truncate">{c1}</span>
-                    <span className={cn('shrink-0 text-[11px] tabular-nums', on1 ? 'text-[var(--ac)]' : 'text-[var(--ink4)]')}>{p1 ? `${p1} / ` : ''}{n1}</span>
+                    <span className={cn('shrink-0 text-[12px] tabular-nums', on1 ? 'text-[var(--ac)]' : 'text-[var(--ink4)]')}>{p1 ? `${p1} / ` : ''}{n1}</span>
                   </button>
                   {isOpen && (
                     <div className="ml-[18px] border-l border-[var(--line2)] pl-1">
@@ -563,9 +567,9 @@ function FaqLoadModal({ catalog, existingTitles, subWord, maxPick, onLimit, onCl
                         const on2 = node.c1 === c1 && node.c2 === c2;
                         return (
                           <button key={c2} type="button" onClick={() => setNode({ c1, c2 })}
-                            className={cn('flex w-full items-center gap-1 rounded-[6px] px-2 py-1.5 text-left text-[12px]', on2 ? 'bg-[var(--ac2)] font-semibold text-[var(--ac)]' : 'text-[var(--ink3)] hover:bg-[var(--surface-hover,#f1f3f5)]')}>
+                            className={cn('flex w-full items-center gap-1 rounded-[6px] px-2 py-2 text-left text-[13px]', on2 ? 'bg-[var(--ac2)] font-semibold text-[var(--ac)]' : 'text-[var(--ink3)] hover:bg-[var(--surface-hover,#f1f3f5)]')}>
                             <span className="min-w-0 flex-1 truncate">{c2}</span>
-                            <span className={cn('shrink-0 text-[11px] tabular-nums', on2 ? 'text-[var(--ac)]' : 'text-[var(--ink4)]')}>{p2 ? `${p2} / ` : ''}{n2}</span>
+                            <span className={cn('shrink-0 text-[12px] tabular-nums', on2 ? 'text-[var(--ac)]' : 'text-[var(--ink4)]')}>{p2 ? `${p2} / ` : ''}{n2}</span>
                           </button>
                         );
                       })}
@@ -579,25 +583,25 @@ function FaqLoadModal({ catalog, existingTitles, subWord, maxPick, onLimit, onCl
           <div className="flex min-h-0 flex-col p-3">
             <div className="flex h-[36px] items-center gap-1.5 rounded-[6px] border border-[var(--line2)] px-2">
               <Search className="h-3.5 w-3.5 shrink-0 text-[var(--ink4)]" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="FAQ 제목 검색" className="h-full min-w-0 flex-1 bg-transparent text-[13px] focus:outline-none" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="FAQ 제목 검색" className="h-full min-w-0 flex-1 bg-transparent text-[14px] focus:outline-none" />
             </div>
-            <label className="mt-2 flex items-center gap-2 rounded-[6px] bg-[var(--th)] px-2 py-1.5 text-[12px] font-semibold text-[var(--ink2)]">
+            <label className="mt-2 flex items-center gap-2 rounded-[6px] bg-[var(--th)] px-2 py-2 text-[13px] font-semibold text-[var(--ink2)]">
               <input type="checkbox" checked={allOn} disabled={openable.length === 0} onChange={toggleAll} className="h-3.5 w-3.5 accent-[var(--ac)]" />
               <span>{node.c1}{node.c2 ? ` › ${node.c2}` : ''} 전체 선택</span>
-              <span className="ml-auto text-[11px] font-normal text-[var(--ink4)]">{list.length}건</span>
+              <span className="ml-auto text-[12px] font-normal text-[var(--ink4)]">{list.length}건</span>
             </label>
             <div className="mt-1.5 min-h-0 flex-1 overflow-y-auto">
-              {list.length === 0 ? <p className="py-10 text-center text-[13px] text-[var(--ink4)]">조건에 맞는 FAQ가 없습니다.</p> : (() => { lastSub = ''; return list.map((f) => {
+              {list.length === 0 ? <p className="py-10 text-center text-[14px] text-[var(--ink4)]">조건에 맞는 FAQ가 없습니다.</p> : (() => { lastSub = ''; return list.map((f) => {
                 const added = isAdded(f); const on = picked.has(f.key);
                 const head = !node.c2 && f.brand !== lastSub ? (lastSub = f.brand ?? '') : null;
                 return (
                   <React.Fragment key={f.key}>
-                    {head && <p className="px-1 pb-1 pt-2 text-[11px] font-bold text-[var(--ink4)]">{head}</p>}
+                    {head && <p className="px-1 pb-1 pt-2 text-[12px] font-bold text-[var(--ink4)]">{head}</p>}
                     <button type="button" disabled={added} onClick={() => toggle(f.key)}
-                      className={cn('flex w-full items-center gap-2.5 rounded-[8px] px-2 py-1.5 text-left', added ? 'cursor-not-allowed opacity-55' : on ? 'bg-[var(--ac2)]' : 'hover:bg-[var(--th)]')}>
-                      <span className={cn('grid h-4 w-4 shrink-0 place-items-center rounded-[4px] border', on ? 'border-[var(--ac)] bg-[var(--ac)] text-white' : 'border-[var(--line3)]')}>{on && <Check className="h-3 w-3" />}</span>
-                      <span className="min-w-0 flex-1 truncate text-[13px] text-[var(--ink)]">{f.title}</span>
-                      {added && <span className="shrink-0 text-[11px] text-[var(--ink4)]">이미 추가됨</span>}
+                      className={cn('flex w-full items-center gap-2.5 rounded-[8px] px-2 py-2 text-left', added ? 'cursor-not-allowed opacity-55' : on ? 'bg-[var(--ac2)]' : 'hover:bg-[var(--th)]')}>
+                      <span className={cn('grid h-[18px] w-[18px] shrink-0 place-items-center rounded-[4px] border', on ? 'border-[var(--ac)] bg-[var(--ac)] text-white' : 'border-[var(--line3)]')}>{on && <Check className="h-3 w-3" />}</span>
+                      <span className="min-w-0 flex-1 truncate text-[14px] text-[var(--ink)]">{f.title}</span>
+                      {added && <span className="shrink-0 text-[12px] text-[var(--ink4)]">이미 추가됨</span>}
                     </button>
                   </React.Fragment>
                 );
@@ -606,7 +610,7 @@ function FaqLoadModal({ catalog, existingTitles, subWord, maxPick, onLimit, onCl
           </div>
         </div>
         <div className="flex items-center gap-2 border-t border-[var(--line2)] p-3">
-          <span className="text-[12px] text-[var(--ink4)]">{picked.size}개 선택{maxPick != null ? ` · 최대 ${maxPick}개` : ''}</span>
+          <span className="text-[13px] text-[var(--ink4)]">{picked.size}개 선택{maxPick != null ? ` · 최대 ${maxPick}개` : ''}</span>
           <button type="button" disabled={picked.size === 0} onClick={submit}
             className="ml-auto h-[40px] rounded-[10px] bg-[var(--ac)] px-6 text-[14px] font-bold text-white hover:bg-[var(--ac-h)] disabled:opacity-50">가져오기{picked.size > 0 ? ` (${picked.size})` : ''}</button>
         </div>
@@ -645,7 +649,7 @@ function IconPickerModal({ current, onClose, onPick }: { current?: string | null
 
 // '채우기 → 불러오기' 모달(2단) — 좌: 분류, 우: 그 분류의 항목 멀티선택(2026-11-09 사용자 요청: 3번 카테고리 모달처럼 좌우 2단으로).
 //  ※ 3번(ChipLoadModal)과의 차이 = 여기서는 '항목만' 담는다(카테고리 탭/칩을 만들지 않음). 좌측 분류는 탐색용 필터일 뿐이고, 담기면 평면 리스트(onAdd(ps))로만 들어간다.
-function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single, promo, mission }: { catalog: ProductOption[]; cornerType: string; onClose: () => void; onAdd: (ps: ProductOption[]) => void; single?: boolean; promo?: boolean; mission?: boolean }) {
+function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single, promo, mission, maxPick, onLimit }: { catalog: ProductOption[]; cornerType: string; onClose: () => void; onAdd: (ps: ProductOption[]) => void; single?: boolean; promo?: boolean; mission?: boolean; maxPick?: number; onLimit?: () => void }) {
   const [q, setQ] = React.useState('');
   // 좌측 분류 = '전체' + 카탈로그 실제 카테고리. 전체는 전 항목(검색 가능), 나머지는 해당 분류만.
   const realCats = React.useMemo(() => { const s: string[] = []; for (const o of catalog) { const c = o.category ?? '기타'; if (!s.includes(c)) s.push(c); } return s; }, [catalog]);
@@ -672,17 +676,20 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single, promo, 
   }, [list]);
   const detailItems = React.useMemo(() => (brandSel ? catalog.filter((o) => brandKey(o) === brandSel) : []), [brandSel, catalog]);
   // 단수형(배너 단수형 등)은 라디오 — 한 번에 하나만 선택(이전 선택을 교체). 다중형은 체크박스 누적(2026-12-03 사용자 요청: 배너 단수형 모달 라디오).
-  const toggle = (k: string) => setChecked((prev) => {
-    if (single) return prev.has(k) ? new Set() : new Set([k]);
-    const n = new Set(prev); if (n.has(k)) n.delete(k); else n.add(k); return n;
-  });
+  // 상한(maxPick) 초과 체크 시 토스트(onLimit)로 막는다 — onLimit(부모 setState)은 setChecked 업데이터 '밖'에서 호출(렌더 중 부모 업데이트 경고 회피). 2026-12-04 사용자: 혜택 리스트 전체 최대 4개.
+  const toggle = (k: string) => {
+    if (single) { setChecked((prev) => (prev.has(k) ? new Set() : new Set([k]))); return; }
+    if (checked.has(k)) { setChecked((prev) => { const n = new Set(prev); n.delete(k); return n; }); return; }
+    if (maxPick != null && checked.size >= maxPick) { onLimit?.(); return; }
+    setChecked((prev) => { const n = new Set(prev); n.add(k); return n; });
+  };
   // 혜택형 3단 디테일 = 브랜드당 '문구(혜택) 택1' — 라디오. 같은 브랜드의 다른 혜택을 고르면 이전 선택 해제(2026-12-04 사용자).
-  const pickBenefit = (k: string) => setChecked((prev) => {
-    const n = new Set(prev);
-    if (n.has(k)) { n.delete(k); return n; } // 같은 혜택 재클릭 → 해제
-    for (const it of detailItems) n.delete(it.key); // 같은 브랜드 혜택 중 기존 선택 해제
-    n.add(k); return n;
-  });
+  const pickBenefit = (k: string) => {
+    if (checked.has(k)) { setChecked((prev) => { const n = new Set(prev); n.delete(k); return n; }); return; } // 같은 혜택 재클릭 → 해제
+    const brandHad = detailItems.some((it) => checked.has(it.key)); // 같은 브랜드에 이미 선택이 있으면 교체(순증 아님)라 상한에 안 걸림
+    if (!brandHad && maxPick != null && checked.size >= maxPick) { onLimit?.(); return; }
+    setChecked((prev) => { const n = new Set(prev); for (const it of detailItems) n.delete(it.key); n.add(k); return n; }); // 같은 브랜드 기존 선택 해제 후 교체
+  };
   // 분류별 선택 개수(좌측 배지) — '항목만' 담는 것을 드러내되, 어느 분류에서 몇 개 골랐는지 보이게.
   const countIn = (c: string) => catalog.filter((o) => (o.category ?? '기타') === c && checked.has(o.key)).length;
   const submit = () => onAdd(catalog.filter((o) => checked.has(o.key)));
@@ -1362,7 +1369,10 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 이용지원형 = 자주 묻는 질문(FAQ) 구좌(2026-12-04 사용자: 이용지원형 프로토타입 데이터 기준). ③ 행 라벨을 FAQ용으로 — 콘텐츠명(질문) + 내용(리스트)/태그(캐러셀, 2단계 카테고리). FAQ 문구·랜딩은 FAQ 원장 소유 → 조회 전용.
   const isSupport = benefitMidKey === '이용지원형';
   const supportSubLabel = /가로|캐러셀/.test(detailStr) ? '태그' : '내용'; // 리스트형(세로형(카테고리형))=내용 · 캐러셀형(가로형(카테고리형))=태그
-  const SUPPORT_MAX = 4; // 이용지원형 FAQ — 컴포넌트 최대 4개(2026-12-04 사용자: FAQ 불러오기 체크박스로 최대 4개, 디폴트는 빈 상태).
+  // 혜택 리스트 전체(③ 아이템 테이블형 혜택 코너 — 제휴사·이벤트·혜택프로그램·미션 리스트·이용지원) = 깡통(빈 상태) 시작 + 불러오기 최대 4개(2026-12-04 사용자: 이용지원형 → 혜택 리스트 전체로 확대).
+  //  출석체크·룰렛(isMission·셀렉터)·바코드(isBarcode·셀렉터)는 아이템 테이블을 안 쓰므로 제외.
+  const isBenefitFill = isBenefitType && !isMission && !isBarcode;
+  const FILL_MAX = 4;
   const loadFields = corner.cornerType === '콘텐츠 안내형' ? '이미지·제목·평점·예매율' : (isStatus || isProfile) ? '값 자동(@me)' : isBanner ? '배너 이미지·문구·랜딩' : isSupport ? 'FAQ 질문·카테고리·랜딩' : '로고·혜택 문구·브랜드';
   // 좌측 미리보기에 '실제로 보이는' 항목을 ③채우기 기본값으로 — 채워진 코너는 그 코너의 콘텐츠와 1:1 일치(2026-11-05 사용자 요청).
   const PV_PLACEHOLDER = /^(CornerTitle|ItemTitle|SubTitle|SubText|ButtonText|Caption\d*|Chip\d+|Title|라벨|주요 값|배너 타이틀|상품 \d|혜택 \d)/;
@@ -1417,7 +1427,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     //  리스트형(세로형) 혜택 코너는 ③ 컴포넌트를 '빈 제휴사 컴포넌트 3개'로 시작한다 — 좌측 미리보기 3슬롯과 개수를 맞춘다(2026-12-04 사용자: 컴포넌트에도 비어있는 상태로 3개). 로드/입력 전이라 전부 빈 행, 하단 '불러오기'로 담으면 빈 행을 치우고 채운다.
     //  운영자 편성 + 추천(과 전부 추천)인 리스트형은 ③ 컴포넌트를 '아예 0개'로 시작한다 — 좌측 미리보기는 디폴트 레이아웃(추천 보충 슬롯)을 그대로 보여주고, 운영자가 한 개 채우면 미리보기가 1개로, 두 개면 2개로 바뀐다(2026-12-04 사용자 요청: 빈 행이 미리 깔려 있으면 헷갈림). 운영자 편성(직접)만 빈 행 3개로 시작.
     // 이용지원형(FAQ) = 디폴트 빈 상태 — 미리 깔린 행이 있으면 여러 개를 FAQ 불러오기로 담을 때 하나씩 고쳐야 해 불편(2026-12-04 사용자). FAQ 불러오기로만 1~4개 채운다.
-    if (isBenefitType && !chipMode) { const pv = previewItems(); if (pv.length) return pv; return (isBenefitList && fillMode === '운영자 직접' && !isSupport) ? Array.from({ length: 3 }, (_, i) => ({ id: `empty-${i}`, label: '', mode: 'load' as const })) : []; }
+    if (isBenefitType && !chipMode) { const pv = previewItems(); if (pv.length) return pv; return []; } // 혜택 리스트 전체 = 깡통(빈 상태) 시작 — 좌측은 프리셋 껍데기(placeholder)로 뜨고, '○○ 불러오기'로 담으면 바로 반영(2026-12-04 사용자). 구 '리스트형 운영자 직접 = 빈 행 3개' 폐지.
     // 카테고리형 — 활성 카테고리(칩)에 해당하는 카탈로그 항목으로 시드. 카테고리를 바꾸면 그 카테고리 리스트로 교체된다(2026-11-09 사용자 요청: 카페·베이커리·외식 전환 시 변경).
     if (chipMode && isCategory && catalog.length) {
       const activeCat = chips[chipIdx];
@@ -1550,7 +1560,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       }));
       const next = idx < 0 ? [...xs, ...mapped] : [...xs.slice(0, idx), ...mapped, ...xs.slice(idx + 1)];
       // 배너형 상한 — 단수형 1개·복수형 10개(2026-12-03 사용자 요청). 이용지원형(FAQ) 상한 — 4개(2026-12-04 사용자). 초과분은 담지 않는다.
-      return corner.cornerType === '배너형' ? next.slice(0, bannerSingle ? 1 : 10) : isSupport ? next.slice(0, SUPPORT_MAX) : next;
+      return corner.cornerType === '배너형' ? next.slice(0, bannerSingle ? 1 : 10) : isBenefitFill ? next.slice(0, FILL_MAX) : next;
     });
     setLoadForId(null);
   };
@@ -2414,7 +2424,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           <DndContext sensors={itemSensors} collisionDetection={closestCorners} onDragEnd={onItemDragEnd}>
           <SortableContext items={items.map((o) => o.id)} strategy={verticalListSortingStrategy}>
           <div>
-            {items.length === 0 && <p className="px-3 py-5 text-center text-[12px] text-[var(--ink4)]">{isSupport ? <>담긴 FAQ가 없어요 · 아래 &lsquo;FAQ 불러오기&rsquo;로 <b className="text-[var(--ink2)]">최대 {SUPPORT_MAX}개</b>까지 담으세요</> : isBanner ? <>아직 {itemWord}가 없어요 · &lsquo;배너 불러오기&rsquo;로 등록된 배너에서 담으세요{bannerSingle && <><br /><span className="text-[11px]">단수형은 배너 1개만 담을 수 있어요.</span></>}</> : <>아직 {itemWord}가 없어요 · &lsquo;{itemWord} 추가&rsquo;로 {canLoad ? (loadOnly ? '등록된 ' + itemWord + '에서 담으세요' : '카탈로그에서 끌어오세요') : '추가하세요'}</>}</p>}
+            {items.length === 0 && <p className="px-3 py-5 text-center text-[12px] text-[var(--ink4)]">{isBenefitFill ? <>담긴 {withIGa(itemWord)} 없어요 · 아래 &lsquo;{itemWord} 불러오기&rsquo;로 <b className="text-[var(--ink2)]">최대 {FILL_MAX}개</b>까지 담으세요</> : isBanner ? <>아직 {itemWord}가 없어요 · &lsquo;배너 불러오기&rsquo;로 등록된 배너에서 담으세요{bannerSingle && <><br /><span className="text-[11px]">단수형은 배너 1개만 담을 수 있어요.</span></>}</> : <>아직 {itemWord}가 없어요 · &lsquo;{itemWord} 추가&rsquo;로 {canLoad ? (loadOnly ? '등록된 ' + itemWord + '에서 담으세요' : '카탈로그에서 끌어오세요') : '추가하세요'}</>}</p>}
             {items.map((o, idx) => (
               <SortableFillRow key={o.id} id={o.id}>{(h) => {
               // 배너형 — 2열 테이블 행: [배너 이미지=진짜 배너 합성 미리보기(클릭→불러오기) | 타이틀·링크(읽기전용)] + 배너 조회/삭제. 문구는 불필요, 타이틀만(2026-11-12 사용자 확정).
@@ -2628,15 +2638,18 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {loadForId && isSupport ? (() => {
             // 남은 자리 = 최대 4 − 현재 담긴 FAQ 수. 행 교체(특정 행 불러오기)면 그 자리 1개를 비우므로 +1.
             const supportCount = items.filter(itemHasData).length;
-            const remain = Math.max(0, SUPPORT_MAX - supportCount + (loadForId !== APPEND_LOAD ? 1 : 0));
+            const remain = Math.max(0, FILL_MAX - supportCount + (loadForId !== APPEND_LOAD ? 1 : 0));
             const existingTitles = new Set(items.map((o) => o.label).filter((s): s is string => !!s));
             return <FaqLoadModal catalog={catalog} existingTitles={existingTitles} subWord={supportSubLabel} maxPick={remain}
-              onLimit={() => onToast(`FAQ는 최대 ${SUPPORT_MAX}개까지 담을 수 있어요.`)} onClose={() => setLoadForId(null)}
+              onLimit={() => onToast(`FAQ는 최대 ${FILL_MAX}개까지 담을 수 있어요.`)} onClose={() => setLoadForId(null)}
               onAdd={(picks) => { const flat = picks.flatMap((p) => p.items); addFromCatalog(flat); onToast(`FAQ ${flat.length}건을 담았어요.`); }} />;
-          })() : loadForId ? (
-            <ProductLoadModal catalog={catalog} cornerType={isStatus ? '상태 안내형' : corner.cornerType} single={isBanner && bannerSingle} promo={benefitMidKey === '이벤트형'} mission={benefitMidKey === '미션형'} onClose={() => setLoadForId(null)}
-              onAdd={(ps) => { addFromCatalog(ps); if (isBanner) loadCardsToPreview(ps); onToast(`${ps.length}개 담음`); }} />
-          ) : null}
+          })() : loadForId ? (() => {
+            // 혜택 리스트 전체(isBenefitFill)는 불러오기도 최대 4개로 제한 — 남은 자리 = 4 − 현재 담긴 수(행 교체면 +1). 배너·상태·프로필 등은 상한 없음(remain=undefined).
+            const remain = isBenefitFill ? Math.max(0, FILL_MAX - items.filter(itemHasData).length + (loadForId !== APPEND_LOAD ? 1 : 0)) : undefined;
+            return <ProductLoadModal catalog={catalog} cornerType={isStatus ? '상태 안내형' : corner.cornerType} single={isBanner && bannerSingle} promo={benefitMidKey === '이벤트형'} mission={benefitMidKey === '미션형'}
+              maxPick={remain} onLimit={() => onToast(`${withEunNeun(itemWord)} 최대 ${FILL_MAX}개까지 담을 수 있어요.`)} onClose={() => setLoadForId(null)}
+              onAdd={(ps) => { addFromCatalog(ps); if (isBanner) loadCardsToPreview(ps); onToast(`${ps.length}개 담음`); }} />;
+          })() : null}
           {/* 아이콘 선택 모달 — 행 아이콘 영역 클릭 시(2026-11-05 사용자 요청) */}
           {iconForId && (
             <IconPickerModal current={items.find((x) => x.id === iconForId)?.icon ?? null} onClose={() => setIconForId(null)}
