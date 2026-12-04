@@ -3749,12 +3749,14 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
           const isQuickMenuPv = c.cornerType === '업무 진입형' && /카테고리|칩/.test(`${c.layoutDetail ?? ''} ${c.layout ?? ''}`);
           if (isQuickMenuPv) {
             // 항상 2행(12칸) 유지. 운영자 편성(chipPlain)은 고정·추천 마커 없이 평면, 운영자 편성+추천은 2번째 '고정'·앞자리 추천. recSource로 판정 → 미편집 상태에서도 반영(2026-12-03 사용자: 운영자 편성도 2줄·고정 숨김).
-            const recMode = !!c.recSource && c.recSource !== '운영자 편성';
+            // 퀵메뉴 기본값(fillMode)은 '운영자 편성 + 추천'(line 895)이라, recSource 미설정(null·시드)도 mix로 본다 → 추천·고정 마커가 디폴트로 보인다. '운영자 편성'을 명시적으로 고를 때만 평면(2026-12-04 사용자: 업무진입형 추천 마커가 안 떠서).
+            const recMode = c.recSource !== '운영자 편성';
             // 아이콘 = 운영자가 '메뉴 불러오기'로 담으면 그 메뉴 아이콘(chipIconForLabel, /assets/quickchip/*)을 같이 가져와 노출한다(2026-12-03 사용자 "아이콘도 같이 가져와야해").
             //  불러오지 않은 빈 칸은 애초에 아이콘이 null이라 '이미지 등록' 빈 박스로 뜨므로(시드 칩도 imageUrl 없음), 더 이상 quickchip 경로를 스트립하지 않는다.
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            // 퀵메뉴는 빌더 ③에서 pushDataPreview가 fillMode에 맞춰 chipPlain(평면 vs 2번째 고정)을 이미 심어둔다 → 그 값을 존중하고, 없을 때만 recSource 기반(!recMode)으로 폴백(2026-12-03 사용자: 운영자+추천은 2번 고정 노출).
-            const comps = (c.preview?.components ?? []).map((cc: any) => cc.componentType === '선택형' ? { ...cc, chipRows: 2, chipPlain: cc.chipPlain ?? !recMode } : cc);
+            // chipPlain은 '수급(recSource)'에서 직접 파생한다. pushDataPreview가 심어둔 값이나 시드에 굳어진 값(stale)을 존중하지 않는다 —
+            //  pushDataPreview의 chipPlain(=!mixMode)과 recMode(=recSource≠'운영자 편성')는 항상 같은 fillMode에서 나와 일치하므로, recMode로 통일하면 시드 기본(운영자 편성+추천)도 추천·고정이 뜬다(2026-12-04 사용자: 업무진입형 추천 마커가 안 떠서 — 굳어진 chipPlain=true가 모든 모드를 평면으로 덮던 버그).
+            const comps = (c.preview?.components ?? []).map((cc: any) => cc.componentType === '선택형' ? { ...cc, chipRows: 2, chipPlain: !recMode } : cc);
             return <CornerBlock corner={{ ...c.preview, components: comps, cvmFillCount: 0 }} />;
           }
           return <CornerBlock corner={(c.recSource === 'CVM 데이터 연동')
