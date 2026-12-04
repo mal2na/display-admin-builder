@@ -2540,7 +2540,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           <div className="grid grid-cols-3 gap-2 pb-1">
             {([
               { method: '운영자 편성', mode: '운영자 직접', label: '운영자 편성', sub: '운영자가 노출 항목과 순서를 직접 설정해요' },
-              { method: 'CVM 데이터 연동', mode: '운영자 고정 + 추천', label: '운영자 편성 + 추천', sub: '운영자가 일부 자리를 고정하고 나머지 자리는 추천이 고객마다 채워요' },
+              { method: 'CVM 데이터 연동', mode: '운영자 고정 + 추천', label: '운영자 편성 + 추천', sub: '운영자가 일부를 고정하고 나머지는 추천이 채워요' },
               { method: 'CVM 콘텐츠 연동', mode: '전부 추천', label: '구좌 전체 추천', sub: '구좌 자체를 추천에 맡겨요 이미지·문구·랜딩까지 추천이 고객마다 채워요' },
             ] as const).map(({ method, mode, label, sub }) => {
               const on = fillMode === mode;
@@ -2551,7 +2551,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               const blocked = (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (missionNoFullRec && mode === '전부 추천') || (recChoice && !recChoiceFull && mode === '전부 추천') || (isBanner && mode === '전부 추천');
               // 미션(출석·룰렛)은 '미션 1개 통째 노출'이라 설명을 단일 노출 기준으로 재서술(라벨은 공용 유지).
               const sub2 = missionNoFullRec
-                ? (mode === '운영자 직접' ? `모두에게 동일한 ${missionUnit} 1개를 고정 노출해요 (개인화 없음)` : mode === '운영자 고정 + 추천' ? `껍데기(상단 이미지·타이틀·CTA)는 운영자가 고정하고, 어떤 ${missionUnit}를 보여줄지는 추천이 고객마다 골라요` : sub)
+                ? (mode === '운영자 직접' ? `모두에게 동일한 ${missionUnit} 1개를 고정 노출해요 (개인화 없음)` : mode === '운영자 고정 + 추천' ? `껍데기는 운영자가 고정, 어떤 ${missionUnit}인지 추천이 골라요` : sub)
                 : sub;
               return (
                 <button key={method} type="button" disabled={blocked} onClick={() => { if (!blocked) pickFillMode(mode); }}
