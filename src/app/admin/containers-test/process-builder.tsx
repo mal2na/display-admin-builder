@@ -1299,13 +1299,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     );
   };
   // AI 추천(데모) — 혜택 문구를 브랜드/카테고리에 맞게 하나씩 생성. 클릭할 때마다 다른 후보로 순환(2026-11-10 사용자 요청).
-  const [aiSeed, setAiSeed] = React.useState<Record<string, number>>({});
-  const genAiCopy = (o: FillItem) => {
-    const s = aiSeed[o.id] ?? Math.floor(Math.random() * 6);
-    setAiSeed((p) => ({ ...p, [o.id]: s + 1 }));
-    const category = chipMode ? chips[chipIdx] : undefined;
-    setItemLabel(o.id, aiBenefitCopy(category, s));
-  };
+  // 혜택 문구 AI 추천(genAiCopy)은 ③ 행에서 제거(2026-12-04 사용자 요청) — 헬퍼 aiBenefitCopy는 재사용 대비 유지.
   // 코너 타이틀 AI 추천 — 코너 유형(+활성 카테고리)에 맞는 영역 제목을 하나 생성(눌러서 다른 후보). 운영자 초안이며 CVM이 주는 값 아님(코너 타이틀=코너 구성).
   const [titleSeed, setTitleSeed] = React.useState(Math.floor(Math.random() * 6));
   const genAiTitle = () => {
@@ -2160,11 +2154,11 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   {/* 제휴사명 — 제휴사 혜택 원장 소유(조회 전용) */}
                   <input value={o.sub ?? ''} disabled readOnly placeholder="제휴사명 (원장)" title="제휴사명 — 제휴사 혜택 원장이 소유해 조회 전용이에요."
                     className="h-[32px] min-w-0 cursor-not-allowed rounded-[6px] border border-[var(--line2)] bg-[var(--th)] px-2 text-[13px] text-[var(--ink3)]" />
-                  {/* 타이틀 — 혜택 문구(편집). 비어 있으면 AI 추천으로 초안 생성(아이콘 버튼). */}
+                  {/* 타이틀 — 혜택 문구(편집) + 행별 '불러오기'(교체). 담은 혜택을 바꾸려면 삭제 후 재등록 대신 이 버튼으로 교체(2026-12-04 사용자 요청: 리스트마다 불러오기·수정). */}
                   <div className="flex min-w-0 items-center gap-1">
                     <input value={o.label} onChange={(e) => setItemLabel(o.id, e.target.value)} placeholder="타이틀 (혜택 문구)" className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
-                    <button type="button" onClick={() => genAiCopy(o)} title={`${o.sub || o.label || '이 브랜드'}에 맞는 혜택 문구를 하나 생성해요 (초안 · 눌러서 다른 후보)`}
-                      className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[6px] border border-[#cfd2ff] bg-[var(--ac2)] text-[var(--ac)] hover:bg-[#e6e8ff]"><Sparkles className="h-3.5 w-3.5" /></button>
+                    <button type="button" onClick={() => (canLoad ? setLoadForId(o.id) : onToast('불러오기 (데모)'))} title="혜택 불러오기 (담은 혜택 교체)"
+                      className="flex h-[30px] shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[11px] font-medium text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)]"><Search className="h-3 w-3" /> 불러오기</button>
                   </div>
                   {/* 경로 상세 — 제휴사 혜택 원장 소유(조회 전용) */}
                   <div className="flex h-[32px] min-w-0 items-center gap-1 rounded-[6px] border border-[var(--line2)] bg-[var(--th)] px-2" title="경로 상세 — 제휴사 혜택 원장이 소유해 조회 전용이에요.">
