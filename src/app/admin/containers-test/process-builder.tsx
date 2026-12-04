@@ -1073,7 +1073,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     if (isQuickMenu) return '운영자 고정 + 추천';  // 퀵메뉴(카테고리 탭)는 6+6 — 구좌 전체 추천 불가
     if (isHome) return '운영자 고정 + 추천';  // 메인형·추천형 = 운영자 편성 + 추천(2026-12-03 사용자: 구좌 전체 추천 아님)
     if (missionNoFullRec) return corner.recSource === '운영자 편성' ? '운영자 직접' : '운영자 고정 + 추천';  // 출석체크·룰렛 = 운영자 편성+추천(껍데기 고정·ID 추천) 기본, 운영자 편성(동일 노출)은 선택 시(2026-12-04)
-    if (isBarcode) return corner.recSource === '운영자 편성' ? '운영자 직접' : '운영자 고정 + 추천';  // 바코드형 = 미션형처럼 운영자 편성(바코드 택1) ↔ 운영자 편성+추천(어떤 바코드인지 추천이 택1), 전부 추천만 차단(2026-12-04 사용자)
+    if (isBarcode) return '운영자 고정 + 추천';  // 바코드형 = '운영자 편성 + 추천' 고정 — 운영자 편성·전부 추천 둘 다 차단(2026-12-04 사용자: 운영자 편성 아예 막기). 어떤 바코드인지 추천이 택1.
     // 배너형 = 운영자 편성 / 운영자 편성+추천만(구좌 전체 추천 없음). 단수·복수 모두 두 방식 허용. 2026-12-03 사용자. (isBanner는 아래서 정의되므로 cornerType 직접 비교 — TDZ 회피)
     if (corner.cornerType === '배너형') return (corner.recSource && corner.recSource !== '운영자 편성') ? '운영자 고정 + 추천' : '운영자 직접';
     const rec = corner.recSource ?? '';
@@ -2923,7 +2923,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               // 배너형 = '운영자 편성' + '운영자 편성 + 추천'만 허용, '구좌 전체 추천'만 차단(추천이 순번·소재를 개인화 기준·노출 개수로 채움). 2026-12-03 사용자 요청.
               // 바코드형 = 룰렛처럼 단일 노출 구좌 → '운영자 편성 + 추천' 하나만 활성(2026-12-04 사용자). 그 외는 기존 규칙.
               const blocked = isBarcode
-                ? mode === '전부 추천'  // 바코드형 = 운영자 편성 ↔ 운영자 편성+추천 2택, '전부 추천'만 차단(런타임 발급 시스템 카드라 껍데기까지 위임 불가). 2026-12-04 사용자: 미션형처럼 운영자 편성 살림.
+                ? mode !== '운영자 고정 + 추천'  // 바코드형 = '운영자 편성 + 추천' 하나만 활성 — 운영자 편성·전부 추천 둘 다 차단(2026-12-04 사용자: 운영자 편성 아예 막기).
                 : (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (missionNoFullRec && mode === '전부 추천') || (recChoice && !recChoiceFull && mode === '전부 추천') || (isBanner && mode === '전부 추천');
               // 미션(출석·룰렛)은 '미션 1개 통째 노출'이라 설명을 단일 노출 기준으로 재서술(라벨은 공용 유지).
               // 바코드형도 '바코드 1개 노출'이라 미션과 동일하게 재서술(2026-12-04 사용자: 운영자 편성=바코드 택1, 운영자+추천=어떤 바코드인지 추천 택1).
@@ -3097,7 +3097,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               })}
             </div>
             {/* 단수형 배너는 노출 자리가 1개뿐이라 추천 개수(최소~최대)가 의미 없음 → 숨김(2026-12-03 사용자 요청). */}
-            {!bannerSingle && (
+            {/* 바코드형은 멤버십 바코드 1개 택1 노출이라 추천 개수가 의미 없음 → 제거(2026-12-04 사용자 요청: 막지 말고 그냥 지움). */}
+            {!bannerSingle && !isBarcode && (
             <FormBlock title={fillMode === '전부 추천' ? '노출 개수' : '추천 개수'}>
               <FormRow label="최소 ~ 최대" req>
                 <div className="flex items-center gap-2 text-[13px]">
