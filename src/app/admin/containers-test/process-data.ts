@@ -49,7 +49,9 @@ function guideCornerPreview(base: string, detail: string | null, component: stri
     detail,
     composition: defaultComposition(comp, detail, { badge: false }), // 배지 없음(어느 유형에도 배지 컬럼 없음)
     mainTitle: noTitle ? null : 'CornerTitle',
-    subTitle: noTitle ? null : 'ButtonText',
+    // 바코드형은 noTitle 그룹이지만 '랜딩 링크 버튼'(사용 여부 기본 Y)이 있어 서브 CTA(subTitle)를 기본 노출해야 한다
+    //  (2026-12-04 사용자: 바코드형 랜딩 링크 버튼이 좌측 미리보기에 안 뜨던 문제 — 껍데기 preview부터 subTitle을 채운다).
+    subTitle: (noTitle && base !== '바코드형') ? null : 'ButtonText',
     placeholder: true,
     emptyImages: true,
   });
