@@ -20,7 +20,7 @@ export function benefitDesignKey(sbImage?: string | null): BenefitDesign | null 
   return null;
 }
 
-const PH = /^(CornerTitle|SubTitle|ButtonText|Title|Chip\d*|Label|전체|카테고리|메뉴\d*|제휴사|혜택|미션)/i;
+const PH = /^(CornerTitle|SubTitle|SubText|ItemTitle|ButtonText|Title|Chip\d*|Label|전체|카테고리|메뉴\d*|제휴사|혜택|미션)/i;
 const clean = (s?: string | null) => (s && !PH.test(s.trim()) ? s.trim() : '');
 
 // 혜택 문구는 BENEFIT_TEXT 아톰으로 저장된다(compositionToPreviewCorner·blockComp). 이를 포함해야
@@ -79,7 +79,8 @@ function Title({ text, ph }: { text: string; ph: string }) {
 }
 
 function SubCta({ text }: { text: string }) {
-  return <p className="flex items-center gap-0.5 text-[12px] font-medium leading-[18px] tracking-[-0.4px] text-[#6c7691]">{clean(text) || '{Label}'} <ChevronRight className="h-3.5 w-3.5" /></p>;
+  // 랜딩 링크 버튼(서브 CTA) 자리표시자 — 코너 추가/코너 유형 관리(BenefitCornerPreview)와 동일하게 '{랜딩 링크 버튼}'으로(2026-12-04 사용자: 빌더가 {Label}로 떠서 불일치). 실제 버튼명을 입력하면 그 값이 뜬다.
+  return <p className="flex items-center gap-0.5 text-[12px] font-medium leading-[18px] tracking-[-0.4px] text-[#6c7691]">{clean(text) || '{랜딩 링크 버튼}'} <ChevronRight className="h-3.5 w-3.5" /></p>;
 }
 
 // Chip — padding x12/y8, radius-999, Caption/13 semibold. 활성=border/neutral-solid, 비활성=border/neutral-subtle
@@ -261,8 +262,10 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
     );
   }
 
-  // ── 리스트형(기본): 세로 리스트(썸네일 + 타이틀 + 보조)
-  const rows = itemsOf(corner.components, itemPh ?? '{혜택 프로그램 내용}', itemPh ?? '{혜택 프로그램 내용}', 2);
+  // ── 리스트형(기본): 세로 리스트(썸네일 + 타이틀 + 보조). 행 개수 = 실제 컴포넌트 개수를 따른다(최소 1).
+  //  껍데기 '3개씩'은 패딩이 아니라 실제 컴포넌트 3개(guideCornerPreview count:3 · BenefitCornerPreview 3슬롯)에서 나온다 →
+  //  운영자가 1개만 담으면 미리보기도 1개(③ 컴포넌트 개수와 일치, 2026-12-04 사용자: 미리보기=가져온 그대로).
+  const rows = itemsOf(corner.components, itemPh ?? '{혜택 프로그램 내용}', itemPh ?? '{혜택 프로그램 내용}', 1);
   return (
     <section className={CARD}>
       {showImage && <TopImage src={corner.bannerImageUrl ?? null} />}

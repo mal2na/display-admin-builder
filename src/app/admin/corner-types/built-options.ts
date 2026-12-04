@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import type { BuiltCornerOption, RegisteredCombo, BannerCampaignOption, ProductOption } from './corner-type-manager';
 import { BSS_PRODUCTS } from '@/lib/bss-products';
 import { EPC_PRODUCT_CATALOG } from './epc-catalog';
+import { promoRows, fullYmd } from '@/lib/promotion/model';
 
 /**
  * 전시화면관리(빌더)에서 실제로 만들어진 Corner의 유형 조합을 코너 유형 등록 후보로 반환한다.
@@ -180,12 +181,25 @@ function benefitCatalog(): ProductOption[] {
 }
 // 혜택형 중분류별 '구좌' 카탈로그(2026-11-25 사용자 요청: 불러오기 누르면 코너의 중분류 구좌만 뜨게).
 //  제휴사형 = 제휴 브랜드(benefitCatalog 그대로). 이벤트·미션·혜택프로그램·이용지원은 각 중분류 구좌 목록.
-const EVENT_CATALOG: ProductOption[] = [
-  { key: 'ev-tday', title: '매주 받는 T DAY 데이터', brand: 'T DAY', imageUrl: null, price: null, badge: '진행중', category: '이벤트' },
-  { key: 'ev-0week', title: '0 Week 전용 특가', brand: '0 Week', imageUrl: null, price: null, badge: 'HOT', category: '이벤트' },
-  { key: 'ev-vip', title: 'VIP Pick 콕 혜택', brand: 'VIP Pick', imageUrl: null, price: null, badge: null, category: '이벤트' },
-  { key: 'ev-weekend', title: '주말 더블 적립', brand: '위켄드', imageUrl: null, price: null, badge: null, category: '이벤트' },
-];
+// 이벤트형 구좌 = 프로모션 관리 > 이벤트 리스트에서 '불러오기'(2026-12-04 사용자 요청: 이벤트형 모달은 프로모션 이벤트 리스트를 불러오는 모달).
+//  프로모션 원장(promoRows)의 cat==='이벤트' 행을 그대로 당겨온다. category=유형(안내형·참여ㆍ리워드형·추천형)으로 상단 칩 필터,
+//  brand=유형·price=전시기간·badge=상태 칩으로 리스트에 표시. 최신(no desc) 60건만 — 시드 예시(no 1650~1665)가 모두 포함된다.
+//  전시 가능(dispSt==='전시')을 앞으로 정렬해 바로 쓸 이벤트가 위에 오게 한다.
+function eventPromoCatalog(): ProductOption[] {
+  return promoRows()
+    .filter((r) => r.cat === '이벤트')
+    .sort((a, b) => (a.dispSt === b.dispSt ? b.no - a.no : a.dispSt === '전시' ? -1 : 1))
+    .slice(0, 60)
+    .map((r) => ({
+      key: `promo-${r.id}`,
+      title: r.name,
+      brand: r.sub,                 // 유형(안내형·참여ㆍ리워드형·추천형) — 리스트 작은 글씨 / 상단 칩 필터
+      imageUrl: null,
+      price: fullYmd(r.disp),       // 전시기간
+      badge: r.st,                  // 상태(진행중·기간종료 …)
+      category: r.sub,
+    }));
+}
 const MISSION_CATALOG: ProductOption[] = [
   { key: 'ms-transport', title: '돈 버는 교통 미션', brand: '미션', imageUrl: null, price: null, badge: '진행중', category: '미션' },
   { key: 'ms-attend', title: '출석 체크 미션', brand: '미션', imageUrl: null, price: null, badge: null, category: '미션' },
@@ -207,7 +221,7 @@ const SUPPORT_CATALOG: ProductOption[] = [
 // 혜택형 중분류 → 구좌 카탈로그. 제휴사형은 제휴 브랜드(benefitCatalog).
 export function benefitCatalogByMid(mid: string): ProductOption[] {
   switch (mid) {
-    case '이벤트형': return EVENT_CATALOG;
+    case '이벤트형': return eventPromoCatalog();
     case '미션형': return MISSION_CATALOG;
     case '혜택프로그램형': return PROGRAM_CATALOG;
     case '이용지원형': return SUPPORT_CATALOG;

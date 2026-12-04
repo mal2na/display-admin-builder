@@ -333,7 +333,7 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
   const ctx = contextHeaderLabel(mid, layout);
   if (ctx) card.push({ label: ctx, value: OPT_OFF });
   card.push({ label: '코너 타이틀', value: REQ_V, req: true });
-  card.push({ label: '코너 랜딩 링크 버튼', value: OPT_ON });
+  card.push({ label: '랜딩 링크 버튼', value: OPT_ON });
   // CTA 워딩(SB ✅Release 11종 대조): 출석체크·캐러셀·이용지원 = '액션 버튼(CTA)', 그 외(리스트·룰렛) = '하단 CTA'.
   //   미션(리스트)만 값에 '코너 랜딩 링크와 택1 필수'(둘 중 최소 1개 노출) 조건.
   const ctaLabel = isAttendance || isCarousel || isSupport ? '액션 버튼(CTA)' : '하단 CTA';

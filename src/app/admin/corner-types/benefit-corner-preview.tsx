@@ -49,7 +49,8 @@ export function BenefitCornerPreview({ mid, layout, variant }: { mid: string; la
   const itemPh = mid === '혜택프로그램형' || mid === '바코드형' ? '{혜택 내용}' : `{${iWord} 내용}`;
   // 캐러셀은 카드 디자인({카테고리}/{혜택명 or 콘텐츠명}/[99%]/{Badge or Label})이라 generic 아이템을 주입하지 않고 캐러셀 렌더의 중분류별 폴백을 쓴다(SB 29527-70899·69648).
   const skipGenericItems = design === 'carousel';
-  const items = skipGenericItems ? [] : [0, 1].map((i) => comp(`it${i}`, '상품형', [atom(`t${i}`, itemPh), atom(`s${i}`, itemPh)]));
+  // 리스트 아이템 3개 — 전시화면관리(혜택형 count:3)와 코너 추가·코너 유형 관리 썸네일을 같은 개수로 맞춘다(2026-12-04 사용자: 2개/3개 불일치 → 3개씩 통일). 캐러셀만 중분류별 폴백 사용.
+  const items = skipGenericItems ? [] : [0, 1, 2].map((i) => comp(`it${i}`, '상품형', [atom(`t${i}`, itemPh), atom(`s${i}`, itemPh)]));
   const corner: PreviewCorner = {
     id: 'preview', name: '미리보기', cornerType: '혜택형', title: null, maxItems: null,
     // 타이틀 플레이스홀더 — 중분류명(형 포함)·띄어쓰기 유지 {제휴사형/미션형/혜택 프로그램형 타이틀}(SB 30510-276408·29527-69980). 아이템 내용은 형 없음(iWord). 서브CTA = {랜딩 링크 버튼}.
