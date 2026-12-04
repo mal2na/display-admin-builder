@@ -1453,6 +1453,12 @@ async function main() {
     }
   }
 
+  // 혜택 홈 2개 템플릿(로그인·비로그인)은 '상단 퀵메뉴'만 남기고 비운 상태로 연다 — 운영자가 빈 캔버스에서 코너를 추가(2026-12-04 사용자 요청: 상단 퀵메뉴 빼고 다 빠진 상태).
+  //  위 전 케이스 기본 배치(혜택형 10종)·샘플 배너 등은 배치에서 제거하고, 코너 인스턴스/유형은 '코너 추가'·'코너 유형 관리'에 그대로 남긴다.
+  for (const tmplId of [template.id, beBase.id]) {
+    await prisma.templateCorner.deleteMany({ where: { templateId: tmplId, cornerId: { not: cornerTop.id } } });
+  }
+
   // ── 이벤트·미션 전용 코너 유형 (BO EVT Architecture "코너 유형 정의") — 3계열 14종 ──
   //   전시 8종과 별개. 코너 유형 관리에서 [이벤트/미션] 상위 분기 하위로 노출된다.
   let evIdx = 1;
