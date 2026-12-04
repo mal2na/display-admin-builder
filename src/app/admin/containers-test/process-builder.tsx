@@ -63,6 +63,7 @@ function Tip({ text }: { text: string }) {
 import type { ProcessData, PTemplate, PCorner, LibCorner } from './process-data';
 import type { ProductOption } from '../corner-types/corner-type-manager';
 import { seedCategories, isPageExposed, type MenuPage } from '@/lib/menu/model';
+import { BENEFIT_PROGRAMS, programToOptions, type BenefitProgram } from '@/lib/benefit-programs';
 
 const EXPOSE_OPTS = ['항상 노출', '조건 노출', '로그인 시 노출', '비로그인 시 노출', '미노출'];
 
@@ -836,6 +837,97 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single, promo, 
   );
 }
 
+// 혜택 프로그램형 전용 불러오기 모달 — '한 카드 = 한 프로그램'(2026-12-04 사용자: 한 카드엔 하나만 불러온다).
+//  좌: 프로그램 리스트(라디오 택1) · 우: 그 프로그램의 혜택을 '체크박스 다중 선택'해 담을 것만 고른다(2026-12-04 사용자: 담길 혜택 여러 개 중에 고름). 타이틀(상단 문구)은 가져오지 않는다.
+function ProgramLoadModal({ current, onClose, onPick }: { current?: string | null; onClose: () => void; onPick: (p: BenefitProgram, benefits: BenefitProgram['benefits']) => void }) {
+  const [sel, setSel] = React.useState<string | null>(current ?? null);
+  const [q, setQ] = React.useState('');
+  const [checked, setChecked] = React.useState<Set<string>>(new Set());
+  const query = q.trim().toLowerCase();
+  const list = BENEFIT_PROGRAMS.filter((p) => !query || p.title.toLowerCase().includes(query));
+  const selected = BENEFIT_PROGRAMS.find((p) => p.key === sel) ?? null;
+  // 프로그램을 고르면 혜택은 '전부 미선택'으로 시작 — 운영자가 담을 혜택을 직접 클릭해 체크한다(2026-12-04 사용자: 초기부터 체크하지 말고 클릭하면 체크).
+  const pickProgram = (key: string) => {
+    setSel(key);
+    setChecked(new Set());
+  };
+  const toggleBenefit = (k: string) => setChecked((prev) => { const n = new Set(prev); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const allOn = !!selected && selected.benefits.length > 0 && selected.benefits.every((b) => checked.has(b.key));
+  const toggleAll = () => { if (!selected) return; setChecked(allOn ? new Set() : new Set(selected.benefits.map((b) => b.key))); };
+  const pickedBenefits = selected ? selected.benefits.filter((b) => checked.has(b.key)) : [];
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+      <div className="flex h-[72vh] w-full max-w-[760px] flex-col overflow-hidden rounded-[14px] bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2 border-b border-[var(--line2)] px-4 py-3">
+          <Search className="h-4 w-4 text-[var(--ac)]" />
+          <h2 className="text-[14px] font-bold text-[var(--ink)]">혜택 프로그램 불러오기</h2>
+          <span className="text-[12px] text-[var(--ink4)]">프로그램 1개를 고르고, 담을 혜택을 선택하세요</span>
+          <button type="button" onClick={onClose} className="ml-auto rounded-[6px] p-1 text-[var(--ink3)] hover:bg-[var(--th)]" aria-label="닫기"><X className="h-4 w-4" /></button>
+        </div>
+        <div className="border-b border-[var(--line2)] p-2.5">
+          <div className="flex items-center gap-2 rounded-[8px] border border-[var(--line3)] bg-white px-3">
+            <Search className="h-4 w-4 text-[var(--ink4)]" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="프로그램 검색…" className="h-9 flex-1 bg-transparent text-sm outline-none" autoFocus />
+          </div>
+        </div>
+        <div className="flex min-h-0 flex-1">
+          {/* 좌: 혜택 프로그램(페이지) 리스트 — 라디오 택1('한 카드 = 한 프로그램') */}
+          <div className="w-[260px] shrink-0 overflow-y-auto border-r border-[var(--line2)] p-2">
+            <p className="px-1 pb-1.5 pt-1 text-[12px] font-semibold text-[var(--ink3)]">혜택 프로그램 <span className="font-normal text-[var(--ink4)]">· {list.length}개</span></p>
+            {list.length === 0 ? <p className="py-10 text-center text-[13px] text-[var(--ink4)]">검색 결과가 없습니다.</p> : list.map((p) => {
+              const on = sel === p.key;
+              return (
+                <button key={p.key} type="button" onClick={() => pickProgram(p.key)} className={cn('mb-0.5 flex w-full items-center gap-2.5 rounded-[8px] px-2 py-2 text-left', on ? 'bg-[var(--ac2)]' : 'hover:bg-[var(--th)]')}>
+                  <span className={cn('grid h-4 w-4 shrink-0 place-items-center rounded-full border', on ? 'border-[var(--ac)]' : 'border-[var(--line3)]')}>{on && <span className="h-2 w-2 rounded-full bg-[var(--ac)]" />}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className={cn('block truncate text-[13px] font-semibold', on ? 'text-[var(--ac)]' : 'text-[var(--ink)]')}>{p.title}</span>
+                    <span className="block truncate text-[11px] text-[var(--ink4)]">혜택 {p.benefits.length}개</span>
+                  </span>
+                  <ChevronRight className={cn('h-4 w-4 shrink-0', on ? 'text-[var(--ac)]' : 'text-[var(--ink4)]')} />
+                </button>
+              );
+            })}
+          </div>
+          {/* 우: 선택한 프로그램의 혜택 — 체크박스 다중 선택(담을 혜택만 고른다). 타이틀은 가져오지 않음. */}
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            {!selected ? (
+              <p className="grid h-full place-items-center px-4 text-center text-[13px] leading-relaxed text-[var(--ink4)]">왼쪽에서 혜택 프로그램을 선택하면<br />담을 혜택을 고를 수 있습니다.</p>
+            ) : (
+              <>
+                <div className="mb-1.5 flex items-center justify-between px-1">
+                  <p className="text-[13px] font-bold text-[var(--ink)]">{selected.title} <span className="font-normal text-[var(--ink4)]">· 담을 혜택 {pickedBenefits.length}/{selected.benefits.length}</span></p>
+                  <button type="button" onClick={toggleAll} className="text-[12px] font-semibold text-[var(--ac)] hover:underline">{allOn ? '전체 해제' : '전체 선택'}</button>
+                </div>
+                <ul className="space-y-1">
+                  {selected.benefits.map((b) => {
+                    const on = checked.has(b.key);
+                    return (
+                      <li key={b.key}>
+                        <button type="button" onClick={() => toggleBenefit(b.key)} className={cn('flex w-full items-center gap-3 rounded-[8px] border px-3 py-2 text-left transition', on ? 'border-[var(--ac)] bg-[var(--ac2)]' : 'border-[var(--line2)] hover:bg-[var(--th)]')}>
+                          <span className={cn('grid h-[18px] w-[18px] shrink-0 place-items-center rounded-[5px] border', on ? 'border-[var(--ac)] bg-[var(--ac)] text-white' : 'border-[var(--line3)] text-transparent')}>{on && <Check className="h-3 w-3" />}</span>
+                          <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--th)] text-[var(--ink4)]"><ItemIcon src={null} brand={b.sub} iconClass="h-4 w-4" imgClass="h-full w-full object-cover" /></span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13px] font-semibold text-[var(--ink)]">{b.title}</span>
+                            <span className="block truncate text-[11px] text-[var(--ink4)]">{b.sub}</span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+          </div>
+        </div>
+        <div className="border-t border-[var(--line2)] p-3">
+          <button type="button" disabled={!selected || pickedBenefits.length === 0} onClick={() => selected && pickedBenefits.length > 0 && onPick(selected, pickedBenefits)}
+            className="h-[44px] w-full rounded-[10px] bg-[var(--ac)] text-[14px] font-bold text-white hover:bg-[var(--ac-h)] disabled:opacity-50">{!selected ? '프로그램을 선택하세요' : pickedBenefits.length === 0 ? '담을 혜택을 선택하세요' : `혜택 ${pickedBenefits.length}개 담기`}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // 퀵메뉴(업무 진입형) 전용 불러오기 모달 — 판매 카탈로그가 아니라 '메뉴 관리(전체메뉴)'의 분류→그룹→페이지에서 고른다(2026-12-03 사용자 요청).
 //  ProductLoadModal과 껍데기(좌 분류 / 우 검색·멀티선택 / 하단 담기)는 동일하되, 데이터가 메뉴 트리이고 FO 노출 가능한 페이지만 선택할 수 있다.
 function MenuLoadModal({ onClose, onAdd }: { onClose: () => void; onAdd: (pages: MenuPage[]) => void }) {
@@ -1368,6 +1460,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const isMissionRow = benefitMidKey === '미션형' && !isMission;
   // 이용지원형 = 자주 묻는 질문(FAQ) 구좌(2026-12-04 사용자: 이용지원형 프로토타입 데이터 기준). ③ 행 라벨을 FAQ용으로 — 콘텐츠명(질문) + 내용(리스트)/태그(캐러셀, 2단계 카테고리). FAQ 문구·랜딩은 FAQ 원장 소유 → 조회 전용.
   const isSupport = benefitMidKey === '이용지원형';
+  // 혜택프로그램형 = '한 카드 = 한 프로그램'(2026-12-04 사용자). 불러오기는 ProgramLoadModal(프로그램 택1 → 혜택 묶음 통째로).
+  const isProgram = benefitMidKey === '혜택프로그램형';
   const supportSubLabel = /가로|캐러셀/.test(detailStr) ? '태그' : '내용'; // 리스트형(세로형(카테고리형))=내용 · 캐러셀형(가로형(카테고리형))=태그
   // 혜택 리스트 전체(③ 아이템 테이블형 혜택 코너 — 제휴사·이벤트·혜택프로그램·미션 리스트·이용지원) = 깡통(빈 상태) 시작 + 불러오기 최대 4개(2026-12-04 사용자: 이용지원형 → 혜택 리스트 전체로 확대).
   //  출석체크·룰렛(isMission·셀렉터)·바코드(isBarcode·셀렉터)는 아이템 테이블을 안 쓰므로 제외.
@@ -1565,6 +1659,17 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       return corner.cornerType === '배너형' ? next.slice(0, bannerSingle ? 1 : 10) : isBenefitFill ? next.slice(0, FILL_MAX) : next;
     });
     setLoadForId(null);
+  };
+  // 혜택 프로그램 담기 — '한 카드 = 한 프로그램'(2026-12-04 사용자). 고른 프로그램에서 '체크한 혜택만' 카드에 통째로 교체한다.
+  //  타이틀(상단 문구)은 가져오지 않는다(2026-12-04 사용자). 미리보기 컴포넌트는 items 변경 → 동기화 effect가 재구성.
+  const loadProgram = (p: BenefitProgram, benefits: BenefitProgram['benefits']) => {
+    const opts = programToOptions(p, benefits);
+    updateItems(() => opts.map((o, i) => ({
+      id: `prog-${Date.now()}-${i}`,
+      label: o.title, icon: o.imageUrl ?? null, link: o.landing ?? `/${o.category ?? 'program'}/${o.key}`, sub: o.brand ?? undefined, mode: 'load' as const, cat: o.category ?? undefined,
+    })));
+    setLoadForId(null);
+    onToast(`${p.title} 혜택 ${benefits.length}개를 담았어요.`);
   };
   // 카드 1장 유형(프로필·상태) = 가져온 '완성 카드'를 미리보기 컴포넌트로 만들어 코너 preview에 실제 반영(2026-11-05 사용자 요청: 가져오면 그려져야 함).
   //  값은 @me 바인딩이라 미리보기는 sample로 표시(프로필=이름·휴대폰/등급, 상태=값·배지·라벨·아이콘).
@@ -2637,7 +2742,12 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           </DndContext>
           </div>
           {/* 불러오기 모달 — 유형별 카탈로그에서 멀티 셀렉으로 담기. 이용지원형(FAQ)만 FAQ 조회 모달(체크박스·최대 4개)로(2026-12-04 사용자: 디폴트 빈 상태 → FAQ 불러오기로 1~4개 채움, 4개 초과 토스트). */}
-          {loadForId && isSupport ? (() => {
+          {loadForId && isProgram ? (
+            // 혜택 프로그램형 = '한 카드 = 한 프로그램'. 프로그램 택1 → 그 프로그램의 혜택으로 카드 통째 교체(2026-12-04 사용자).
+            //  현재 담긴 프로그램(첫 혜택의 cat)을 current로 넘겨 재선택 시 그 프로그램이 미리 선택돼 보인다.
+            <ProgramLoadModal current={items.find((o) => o.cat)?.cat ? (BENEFIT_PROGRAMS.find((p) => p.title === items.find((o) => o.cat)?.cat)?.key ?? null) : null}
+              onClose={() => setLoadForId(null)} onPick={(p, bs) => loadProgram(p, bs)} />
+          ) : loadForId && isSupport ? (() => {
             // 남은 자리 = 최대 4 − 현재 담긴 FAQ 수. 행 교체(특정 행 불러오기)면 그 자리 1개를 비우므로 +1.
             const supportCount = items.filter(itemHasData).length;
             const remain = Math.max(0, FILL_MAX - supportCount + (loadForId !== APPEND_LOAD ? 1 : 0));
