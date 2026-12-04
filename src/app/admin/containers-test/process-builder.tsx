@@ -495,7 +495,7 @@ function ChipLoadModal({ catalog, current, onClose, onAdd, titlePrimary }: { cat
 //  좌: 1단계▸2단계 카테고리 트리(선택/전체 건수) · 우: 제목 검색 + 전체 선택 + 2단계 소제목으로 묶인 FAQ 리스트(이미 추가=비활성).
 //  2단계 카테고리는 ③ '내용'(리스트형)/'태그'(캐러셀형)에 자동으로 들어간다. 가져오기 = 선택 FAQ를 1단계별로 묶어 카테고리 탭+항목으로 추가.
 //  디자인은 빌더 기본 폼(디자인 토큰) — 구조·동작만 프로토타입과 동일.
-function FaqLoadModal({ catalog, existingTitles, subWord, onClose, onAdd }: { catalog: ProductOption[]; existingTitles: Set<string>; subWord: string; onClose: () => void; onAdd: (picks: { category: string; items: ProductOption[] }[]) => void }) {
+function FaqLoadModal({ catalog, existingTitles, subWord, maxPick, onLimit, onClose, onAdd }: { catalog: ProductOption[]; existingTitles: Set<string>; subWord: string; maxPick?: number; onLimit?: () => void; onClose: () => void; onAdd: (picks: { category: string; items: ProductOption[] }[]) => void }) {
   const cats = React.useMemo(() => [...new Set(catalog.map((c) => c.category).filter((c): c is string => !!c))], [catalog]);
   const subsOf = React.useCallback((c1: string) => [...new Set(catalog.filter((x) => x.category === c1).map((x) => x.brand).filter((b): b is string => !!b))], [catalog]);
   const [node, setNode] = React.useState<{ c1: string; c2: string }>({ c1: cats[0] ?? '', c2: '' });
@@ -503,7 +503,13 @@ function FaqLoadModal({ catalog, existingTitles, subWord, onClose, onAdd }: { ca
   const [q, setQ] = React.useState('');
   const [picked, setPicked] = React.useState<Set<string>>(new Set());
   const isAdded = (it: ProductOption) => existingTitles.has(it.title);
-  const toggle = (key: string) => setPicked((p) => { const n = new Set(p); n.has(key) ? n.delete(key) : n.add(key); return n; });
+  // 선택 상한(maxPick) — 초과해서 체크하면 토스트(onLimit)로 막고 더 담지 않는다(2026-12-04 사용자: 이용지원형 최대 4개).
+  //  onLimit(토스트=부모 setState)은 setPicked 업데이터 '밖'에서 호출 — 렌더 중 부모 업데이트 경고 회피.
+  const toggle = (key: string) => {
+    if (picked.has(key)) { setPicked((p) => { const n = new Set(p); n.delete(key); return n; }); return; }
+    if (maxPick != null && picked.size >= maxPick) { onLimit?.(); return; }
+    setPicked((p) => { const n = new Set(p); n.add(key); return n; });
+  };
   const pickedCnt = (pred: (f: ProductOption) => boolean) => catalog.filter((f) => pred(f) && picked.has(f.key)).length;
   const totalCnt = (pred: (f: ProductOption) => boolean) => catalog.filter(pred).length;
   // 현재 노드(1단계, 선택 시 2단계) + 검색에 맞는 FAQ. 소제목(2단계)별로 안정 정렬.
@@ -512,7 +518,14 @@ function FaqLoadModal({ catalog, existingTitles, subWord, onClose, onAdd }: { ca
     .sort((a, b) => subsOf(node.c1).indexOf(a.brand ?? '') - subsOf(node.c1).indexOf(b.brand ?? ''));
   const openable = list.filter((f) => !isAdded(f));
   const allOn = openable.length > 0 && openable.every((f) => picked.has(f.key));
-  const toggleAll = () => setPicked((p) => { const n = new Set(p); if (allOn) openable.forEach((f) => n.delete(f.key)); else openable.forEach((f) => n.add(f.key)); return n; });
+  const toggleAll = () => {
+    if (allOn) { setPicked((p) => { const n = new Set(p); openable.forEach((f) => n.delete(f.key)); return n; }); return; }
+    const n = new Set(picked);
+    let hit = false;
+    for (const f of openable) { if (n.has(f.key)) continue; if (maxPick != null && n.size >= maxPick) { hit = true; break; } n.add(f.key); }
+    setPicked(n);
+    if (hit) onLimit?.();
+  };
   const submit = () => {
     const byCat = new Map<string, ProductOption[]>();
     for (const f of catalog) if (picked.has(f.key)) { const a = byCat.get(f.category as string) ?? []; a.push(f); byCat.set(f.category as string, a); }
@@ -593,7 +606,7 @@ function FaqLoadModal({ catalog, existingTitles, subWord, onClose, onAdd }: { ca
           </div>
         </div>
         <div className="flex items-center gap-2 border-t border-[var(--line2)] p-3">
-          <span className="text-[12px] text-[var(--ink4)]">{picked.size}개 선택</span>
+          <span className="text-[12px] text-[var(--ink4)]">{picked.size}개 선택{maxPick != null ? ` · 최대 ${maxPick}개` : ''}</span>
           <button type="button" disabled={picked.size === 0} onClick={submit}
             className="ml-auto h-[40px] rounded-[10px] bg-[var(--ac)] px-6 text-[14px] font-bold text-white hover:bg-[var(--ac-h)] disabled:opacity-50">가져오기{picked.size > 0 ? ` (${picked.size})` : ''}</button>
         </div>
@@ -1349,6 +1362,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 이용지원형 = 자주 묻는 질문(FAQ) 구좌(2026-12-04 사용자: 이용지원형 프로토타입 데이터 기준). ③ 행 라벨을 FAQ용으로 — 콘텐츠명(질문) + 내용(리스트)/태그(캐러셀, 2단계 카테고리). FAQ 문구·랜딩은 FAQ 원장 소유 → 조회 전용.
   const isSupport = benefitMidKey === '이용지원형';
   const supportSubLabel = /가로|캐러셀/.test(detailStr) ? '태그' : '내용'; // 리스트형(세로형(카테고리형))=내용 · 캐러셀형(가로형(카테고리형))=태그
+  const SUPPORT_MAX = 4; // 이용지원형 FAQ — 컴포넌트 최대 4개(2026-12-04 사용자: FAQ 불러오기 체크박스로 최대 4개, 디폴트는 빈 상태).
   const loadFields = corner.cornerType === '콘텐츠 안내형' ? '이미지·제목·평점·예매율' : (isStatus || isProfile) ? '값 자동(@me)' : isBanner ? '배너 이미지·문구·랜딩' : isSupport ? 'FAQ 질문·카테고리·랜딩' : '로고·혜택 문구·브랜드';
   // 좌측 미리보기에 '실제로 보이는' 항목을 ③채우기 기본값으로 — 채워진 코너는 그 코너의 콘텐츠와 1:1 일치(2026-11-05 사용자 요청).
   const PV_PLACEHOLDER = /^(CornerTitle|ItemTitle|SubTitle|SubText|ButtonText|Caption\d*|Chip\d+|Title|라벨|주요 값|배너 타이틀|상품 \d|혜택 \d)/;
@@ -1402,7 +1416,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     // 단, 이미 불러와 저장된(미리보기에 실제 반영된) 항목이 있으면 그걸로 복원한다 — 다른 페이지 갔다 와도 ③ 리스트가 사라지지 않게(2026-12-04 사용자 요청: 좌측 미리보기는 남는데 ③에서 사라짐). 신규 shell은 previewItems()가 플레이스홀더를 걸러 [].
     //  리스트형(세로형) 혜택 코너는 ③ 컴포넌트를 '빈 제휴사 컴포넌트 3개'로 시작한다 — 좌측 미리보기 3슬롯과 개수를 맞춘다(2026-12-04 사용자: 컴포넌트에도 비어있는 상태로 3개). 로드/입력 전이라 전부 빈 행, 하단 '불러오기'로 담으면 빈 행을 치우고 채운다.
     //  운영자 편성 + 추천(과 전부 추천)인 리스트형은 ③ 컴포넌트를 '아예 0개'로 시작한다 — 좌측 미리보기는 디폴트 레이아웃(추천 보충 슬롯)을 그대로 보여주고, 운영자가 한 개 채우면 미리보기가 1개로, 두 개면 2개로 바뀐다(2026-12-04 사용자 요청: 빈 행이 미리 깔려 있으면 헷갈림). 운영자 편성(직접)만 빈 행 3개로 시작.
-    if (isBenefitType && !chipMode) { const pv = previewItems(); if (pv.length) return pv; return (isBenefitList && fillMode === '운영자 직접') ? Array.from({ length: 3 }, (_, i) => ({ id: `empty-${i}`, label: '', mode: 'load' as const })) : []; }
+    // 이용지원형(FAQ) = 디폴트 빈 상태 — 미리 깔린 행이 있으면 여러 개를 FAQ 불러오기로 담을 때 하나씩 고쳐야 해 불편(2026-12-04 사용자). FAQ 불러오기로만 1~4개 채운다.
+    if (isBenefitType && !chipMode) { const pv = previewItems(); if (pv.length) return pv; return (isBenefitList && fillMode === '운영자 직접' && !isSupport) ? Array.from({ length: 3 }, (_, i) => ({ id: `empty-${i}`, label: '', mode: 'load' as const })) : []; }
     // 카테고리형 — 활성 카테고리(칩)에 해당하는 카탈로그 항목으로 시드. 카테고리를 바꾸면 그 카테고리 리스트로 교체된다(2026-11-09 사용자 요청: 카페·베이커리·외식 전환 시 변경).
     if (chipMode && isCategory && catalog.length) {
       const activeCat = chips[chipIdx];
@@ -1534,8 +1549,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
         label: p.title, icon: p.imageUrl ?? null, link: p.landing ?? `/${(p.category ?? 'menu')}/${p.key}`, sub: p.size ?? p.brand ?? undefined, mode: 'load', btnLabel: p.cta, cat: p.category ?? undefined,
       }));
       const next = idx < 0 ? [...xs, ...mapped] : [...xs.slice(0, idx), ...mapped, ...xs.slice(idx + 1)];
-      // 배너형 상한 — 단수형 1개·복수형 10개(2026-12-03 사용자 요청). 초과분은 담지 않는다.
-      return corner.cornerType === '배너형' ? next.slice(0, bannerSingle ? 1 : 10) : next;
+      // 배너형 상한 — 단수형 1개·복수형 10개(2026-12-03 사용자 요청). 이용지원형(FAQ) 상한 — 4개(2026-12-04 사용자). 초과분은 담지 않는다.
+      return corner.cornerType === '배너형' ? next.slice(0, bannerSingle ? 1 : 10) : isSupport ? next.slice(0, SUPPORT_MAX) : next;
     });
     setLoadForId(null);
   };
@@ -2399,7 +2414,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           <DndContext sensors={itemSensors} collisionDetection={closestCorners} onDragEnd={onItemDragEnd}>
           <SortableContext items={items.map((o) => o.id)} strategy={verticalListSortingStrategy}>
           <div>
-            {items.length === 0 && <p className="px-3 py-5 text-center text-[12px] text-[var(--ink4)]">아직 {itemWord}가 없어요 · {isBanner ? <>&lsquo;배너 불러오기&rsquo;로 등록된 배너에서 담으세요{bannerSingle && <><br /><span className="text-[11px]">단수형은 배너 1개만 담을 수 있어요.</span></>}</> : <>&lsquo;{itemWord} 추가&rsquo;로 {canLoad ? (loadOnly ? '등록된 ' + itemWord + '에서 담으세요' : '카탈로그에서 끌어오세요') : '추가하세요'}</>}</p>}
+            {items.length === 0 && <p className="px-3 py-5 text-center text-[12px] text-[var(--ink4)]">{isSupport ? <>담긴 FAQ가 없어요 · 아래 &lsquo;FAQ 불러오기&rsquo;로 <b className="text-[var(--ink2)]">최대 {SUPPORT_MAX}개</b>까지 담으세요</> : isBanner ? <>아직 {itemWord}가 없어요 · &lsquo;배너 불러오기&rsquo;로 등록된 배너에서 담으세요{bannerSingle && <><br /><span className="text-[11px]">단수형은 배너 1개만 담을 수 있어요.</span></>}</> : <>아직 {itemWord}가 없어요 · &lsquo;{itemWord} 추가&rsquo;로 {canLoad ? (loadOnly ? '등록된 ' + itemWord + '에서 담으세요' : '카탈로그에서 끌어오세요') : '추가하세요'}</>}</p>}
             {items.map((o, idx) => (
               <SortableFillRow key={o.id} id={o.id}>{(h) => {
               // 배너형 — 2열 테이블 행: [배너 이미지=진짜 배너 합성 미리보기(클릭→불러오기) | 타이틀·링크(읽기전용)] + 배너 조회/삭제. 문구는 불필요, 타이틀만(2026-11-12 사용자 확정).
@@ -2609,11 +2624,19 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           </SortableContext>
           </DndContext>
           </div>
-          {/* 불러오기 모달 — 유형별 카탈로그에서 멀티 셀렉으로 담기 */}
-          {loadForId && (
+          {/* 불러오기 모달 — 유형별 카탈로그에서 멀티 셀렉으로 담기. 이용지원형(FAQ)만 FAQ 조회 모달(체크박스·최대 4개)로(2026-12-04 사용자: 디폴트 빈 상태 → FAQ 불러오기로 1~4개 채움, 4개 초과 토스트). */}
+          {loadForId && isSupport ? (() => {
+            // 남은 자리 = 최대 4 − 현재 담긴 FAQ 수. 행 교체(특정 행 불러오기)면 그 자리 1개를 비우므로 +1.
+            const supportCount = items.filter(itemHasData).length;
+            const remain = Math.max(0, SUPPORT_MAX - supportCount + (loadForId !== APPEND_LOAD ? 1 : 0));
+            const existingTitles = new Set(items.map((o) => o.label).filter((s): s is string => !!s));
+            return <FaqLoadModal catalog={catalog} existingTitles={existingTitles} subWord={supportSubLabel} maxPick={remain}
+              onLimit={() => onToast(`FAQ는 최대 ${SUPPORT_MAX}개까지 담을 수 있어요.`)} onClose={() => setLoadForId(null)}
+              onAdd={(picks) => { const flat = picks.flatMap((p) => p.items); addFromCatalog(flat); onToast(`FAQ ${flat.length}건을 담았어요.`); }} />;
+          })() : loadForId ? (
             <ProductLoadModal catalog={catalog} cornerType={isStatus ? '상태 안내형' : corner.cornerType} single={isBanner && bannerSingle} promo={benefitMidKey === '이벤트형'} mission={benefitMidKey === '미션형'} onClose={() => setLoadForId(null)}
               onAdd={(ps) => { addFromCatalog(ps); if (isBanner) loadCardsToPreview(ps); onToast(`${ps.length}개 담음`); }} />
-          )}
+          ) : null}
           {/* 아이콘 선택 모달 — 행 아이콘 영역 클릭 시(2026-11-05 사용자 요청) */}
           {iconForId && (
             <IconPickerModal current={items.find((x) => x.id === iconForId)?.icon ?? null} onClose={() => setIconForId(null)}
