@@ -1053,7 +1053,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     if (isQuickMenu) return '운영자 고정 + 추천';  // 퀵메뉴(카테고리 탭)는 6+6 — 구좌 전체 추천 불가
     if (isHome) return '운영자 고정 + 추천';  // 메인형·추천형 = 운영자 편성 + 추천(2026-12-03 사용자: 구좌 전체 추천 아님)
     if (missionNoFullRec) return corner.recSource === '운영자 편성' ? '운영자 직접' : '운영자 고정 + 추천';  // 출석체크·룰렛 = 운영자 편성+추천(껍데기 고정·ID 추천) 기본, 운영자 편성(동일 노출)은 선택 시(2026-12-04)
-    if (isBarcode) return '운영자 고정 + 추천';  // 바코드형 = 운영자 편성+추천만(2026-12-04 사용자: 룰렛처럼 단일 노출 구좌, 운영자 편성+추천만 남김)
+    if (isBarcode) return corner.recSource === '운영자 편성' ? '운영자 직접' : '운영자 고정 + 추천';  // 바코드형 = 미션형처럼 운영자 편성(바코드 택1) ↔ 운영자 편성+추천(어떤 바코드인지 추천이 택1), 전부 추천만 차단(2026-12-04 사용자)
     // 배너형 = 운영자 편성 / 운영자 편성+추천만(구좌 전체 추천 없음). 단수·복수 모두 두 방식 허용. 2026-12-03 사용자. (isBanner는 아래서 정의되므로 cornerType 직접 비교 — TDZ 회피)
     if (corner.cornerType === '배너형') return (corner.recSource && corner.recSource !== '운영자 편성') ? '운영자 고정 + 추천' : '운영자 직접';
     const rec = corner.recSource ?? '';
@@ -1201,6 +1201,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 바코드 유형 — 일반 바코드 / 매직 바코드(SB BO-AIM-DSP-PG557 코너 레이아웃). 데모 로컬 상태.
   // 바코드 2종(2026-12-02 사용자: 쿠폰 바코드 제외): 통합(상시)·매직 중 택1. 멤버십 바코드=원타임(런타임 발급).
   const [barcodeKind, setBarcodeKind] = React.useState<'통합 바코드' | '매직 바코드'>('통합 바코드');
+  // 바코드 '택1' — 운영자 편성(운영자 직접)에서 세 바코드 중 하나를 골라 모두에게 노출(2026-12-04 사용자). 운영자 편성+추천에선 어떤 바코드인지 추천이 택1.
+  const BARCODE_OPTS = ['통합 바코드', '매직 바코드', '쿠폰 바코드'] as const;
+  const [linkedBarcode, setLinkedBarcode] = React.useState<string>(() => { const t = bcAtoms.find((a) => a.atomType === 'TEXT')?.content; return (BARCODE_OPTS as readonly string[]).includes(String(t)) ? String(t) : ''; });
   // 버튼 텍스트(ButtonText) = 미리보기의 '서브 타이틀'(타이틀 아래 보조 문구, 예: T 영화예매). CTA(전체보기)와는 별개(2026-11-05 사용자 요청).
   const [buttonTextVal, setButtonTextVal] = React.useState(() => (pv?.subTitle && pv.subTitle !== 'ButtonText' ? pv.subTitle : ''));
   // CTA 라벨(전체보기 등) = 하단 더보기 버튼. CTA 옵션을 켤 때만 입력, 버튼 텍스트와 별개(2026-11-05 사용자 요청).
@@ -1907,6 +1910,40 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     );
   };
 
+  // 바코드 '택1' 선택 → 좌측 미리보기 바코드 카드 라벨에 반영(BarcodeCard는 components[0]의 TEXT atom을 라벨로 씀). 2026-12-04 사용자: 운영자 편성이면 세 바코드 중 하나로 노출.
+  const linkBarcode = (name: string) => {
+    setLinkedBarcode(name);
+    onPreviewPatch({ components: name ? [{
+      id: 'barcode-sel', name, componentType: '정보형',
+      atoms: [
+        { id: 'bc-tt', name: '바코드명', atomType: 'TEXT', content: name, imageUrl: null, altText: null, linkUrl: null },
+        { id: 'bc-no', name: '번호', atomType: 'INFO', content: null, imageUrl: null, altText: null, linkUrl: null },
+        { id: 'bc-bar', name: '바코드', atomType: 'BARCODE', content: String(barcodeRefresh), imageUrl: null, altText: null, linkUrl: null },
+      ],
+    }] : [] });
+  };
+  // 바코드형 운영자 편성 — 세 바코드(통합·매직·쿠폰) 중 하나를 골라 모두에게 동일 노출(미션 '고정 미션'과 동형). 운영자 편성+추천은 아래 read-only 안내로 분기.
+  const barcodeSelectorEl = () => (
+    <div className="rounded-[12px] border border-[var(--line2)] bg-white p-4">
+      <FormBlock table title="고정 바코드" desc="개인화 없이 모두에게 동일한 바코드 1개">
+        <FormRow label="바코드 선택" req>
+          <div className="relative">
+            <select value={linkedBarcode} onChange={(e) => linkBarcode(e.target.value)}
+              className="h-[32px] w-full appearance-none rounded-[6px] border border-[var(--line2)] bg-white px-2 pr-8 text-[13px] text-[var(--ink)] focus:border-[var(--ac)] focus:outline-none">
+              <option value="">노출할 바코드 선택…</option>
+              {BARCODE_OPTS.map((b) => <option key={b} value={b}>{b}</option>)}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink4)]" />
+          </div>
+        </FormRow>
+      </FormBlock>
+      <div className="mt-2 flex items-start gap-2 rounded-[8px] border border-[var(--line2)] bg-[var(--th)] px-3 py-2.5">
+        <Barcode className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ac)]" />
+        <p className="min-w-0 text-[12px] leading-relaxed text-[var(--ink4)]">바코드 번호는 회원 인증 기반 <b className="text-[var(--ink2)]">런타임 발급</b>이에요. 운영자는 어떤 바코드를 노출할지만 고릅니다.</p>
+      </div>
+    </div>
+  );
+
   const fillContentEl = (<>
           {fillForFallback && (
             <div className="mb-3 flex items-start gap-1.5 rounded-[8px] bg-[#fff8ef] px-3 py-2 text-[12px] leading-relaxed text-[#b67a12]">
@@ -2191,15 +2228,21 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             </FormBlock>
             </div>
           </>)}
-          {/* ── 바코드형 컴포넌트 탭 — 멤버십 바코드는 조회 전용(런타임 발급). 개인화 기준은 아래 추천 설정 박스(역시 컴포넌트 탭)에서. 2026-12-04 사용자 요청: 코너 카드/컴포넌트 분리 + 개인화 기준을 컴포넌트로. ── */}
-          {isBarcode && fillTab === '아이템' && (
+          {/* ── 바코드형 컴포넌트 탭 — 운영자 편성(운영자 직접)이면 세 바코드 중 '택1' 셀렉터, 운영자 편성+추천이면 '어떤 바코드인지 추천이 택1'(조회 전용 안내). 2026-12-04 사용자 요청: 미션형처럼 운영자 편성 살리고 바코드 선택. 개인화 기준은 아래 추천 설정 박스(역시 컴포넌트 탭)에서. ── */}
+          {isBarcode && fillTab === '아이템' && fillMode === '운영자 직접' && (
+            <div>
+              <SubTitle>컴포넌트</SubTitle>
+              <div className="mt-2">{barcodeSelectorEl()}</div>
+            </div>
+          )}
+          {isBarcode && fillTab === '아이템' && fillMode !== '운영자 직접' && (
             <div className="rounded-[12px] border border-[var(--line2)] bg-white p-4">
               <SubTitle>컴포넌트</SubTitle>
               <div className="mt-2 flex items-start gap-2 rounded-[8px] border border-[var(--line2)] bg-[var(--th)] px-3 py-2.5">
                 <Barcode className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ac)]" />
                 <div className="min-w-0 text-[12px] leading-relaxed text-[var(--ink2)]">
-                  <p className="font-semibold">멤버십 바코드</p>
-                  <p className="text-[var(--ink4)]">바코드 번호는 회원 인증 기반 <b className="text-[var(--ink2)]">런타임 발급</b> — 조회 전용이며 빌더에서 편집하지 않아요.</p>
+                  <p className="font-semibold">멤버십 바코드 · 추천 택1</p>
+                  <p className="text-[var(--ink4)]">세 바코드(통합·매직·쿠폰) 중 <b className="text-[var(--ink2)]">어떤 바코드를 보여줄지 추천이 고객마다 택1</b>해요. 바코드 번호는 회원 인증 기반 <b className="text-[var(--ink2)]">런타임 발급</b> — 조회 전용이에요.</p>
                 </div>
               </div>
             </div>
@@ -2842,11 +2885,14 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               // 배너형 = '운영자 편성' + '운영자 편성 + 추천'만 허용, '구좌 전체 추천'만 차단(추천이 순번·소재를 개인화 기준·노출 개수로 채움). 2026-12-03 사용자 요청.
               // 바코드형 = 룰렛처럼 단일 노출 구좌 → '운영자 편성 + 추천' 하나만 활성(2026-12-04 사용자). 그 외는 기존 규칙.
               const blocked = isBarcode
-                ? mode !== '운영자 고정 + 추천'
+                ? mode === '전부 추천'  // 바코드형 = 운영자 편성 ↔ 운영자 편성+추천 2택, '전부 추천'만 차단(런타임 발급 시스템 카드라 껍데기까지 위임 불가). 2026-12-04 사용자: 미션형처럼 운영자 편성 살림.
                 : (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (missionNoFullRec && mode === '전부 추천') || (recChoice && !recChoiceFull && mode === '전부 추천') || (isBanner && mode === '전부 추천');
               // 미션(출석·룰렛)은 '미션 1개 통째 노출'이라 설명을 단일 노출 기준으로 재서술(라벨은 공용 유지).
+              // 바코드형도 '바코드 1개 노출'이라 미션과 동일하게 재서술(2026-12-04 사용자: 운영자 편성=바코드 택1, 운영자+추천=어떤 바코드인지 추천 택1).
               const sub2 = missionNoFullRec
                 ? (mode === '운영자 직접' ? `모두에게 동일한 ${missionUnit} 1개를 고정 노출해요 (개인화 없음)` : mode === '운영자 고정 + 추천' ? `껍데기는 운영자가 고정, 어떤 ${missionUnit}인지 추천이 골라요` : sub)
+                : isBarcode
+                ? (mode === '운영자 직접' ? '모두에게 동일한 바코드 1개를 고정 노출해요 (개인화 없음)' : mode === '운영자 고정 + 추천' ? '껍데기는 운영자가 고정, 어떤 바코드인지 추천이 골라요' : sub)
                 : sub;
               return (
                 <button key={method} type="button" disabled={blocked} onClick={() => { if (!blocked) pickFillMode(mode); }}
@@ -4034,7 +4080,7 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
               ...c.preview,  // mainTitle(코너 타이틀)·subTitle(서브 CTA 버튼 텍스트) 등 입력값 그대로 사용
               bigBanner: c.preview.bigBanner ?? false,         // 상단 이미지: 기본 OFF(N) · Y로 켜면 ON(2026-11-30 사용자 요청: 모든 코너 디폴트 N)
               subTitle: noMissionExtras ? null : c.preview.subTitle,                 // 출석체크·룰렛: 랜딩 링크 버튼 없음
-              contextHeader: noMissionExtras ? false : (ctxAllowed ? (c.preview.contextHeader ?? true) : false), // 출석체크·룰렛: 추천 맥락 헤더 없음 / 그 외는 운영자 편성+추천만 노출
+              contextHeader: (noMissionExtras || fbMode) ? false : (ctxAllowed ? (c.preview.contextHeader ?? true) : false), // 출석체크·룰렛: 추천 맥락 헤더 없음 · 폴백(미리보기) 뷰에선 추천 비활성이라 추천 맥락 헤더 아예 없음(2026-12-04 사용자: 폴백만 — 좌측 미리보기) / 그 외는 운영자 편성+추천만 노출
               information: !!c.preview.information,              // 추가 인포메이션: 토글 Y일 때만(기본 N, 2026-11-30 사용자 요청)
               moreButtonUse: !!c.preview.moreButtonUse,          // 하단 CTA: 기본 OFF
             };
