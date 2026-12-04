@@ -23,7 +23,9 @@ export function benefitDesignKey(sbImage?: string | null): BenefitDesign | null 
 const PH = /^(CornerTitle|SubTitle|ButtonText|Title|Chip\d*|Label|전체|카테고리|메뉴\d*|제휴사|혜택|미션)/i;
 const clean = (s?: string | null) => (s && !PH.test(s.trim()) ? s.trim() : '');
 
-const txtAtoms = (atoms: PreviewAtom[]) => atoms.filter((a) => a.atomType === 'TEXT' || a.atomType === 'INFO');
+// 혜택 문구는 BENEFIT_TEXT 아톰으로 저장된다(compositionToPreviewCorner·blockComp). 이를 포함해야
+//  리스트 카드가 '큰 글씨=혜택 문구(BENEFIT_TEXT/TEXT), 작은 글씨=브랜드(INFO)'로 렌더된다(2026-12-04 사용자: SB node 30354-114037).
+const txtAtoms = (atoms: PreviewAtom[]) => atoms.filter((a) => a.atomType === 'BENEFIT_TEXT' || a.atomType === 'TEXT' || a.atomType === 'INFO');
 const imgOf = (atoms: PreviewAtom[]) => atoms.find((a) => a.imageUrl)?.imageUrl ?? null;
 
 type Item = { title: string; sub: string; image: string | null };
@@ -32,7 +34,9 @@ function itemsOf(components: PreviewComponent[] | undefined, fallbackTitle: stri
   const out: Item[] = [];
   for (const c of comps) {
     const ts = txtAtoms(c.atoms);
-    const title = clean(ts[0]?.content) || clean(c.name) || fallbackTitle;
+    // 큰 글씨 = 혜택 문구(ts[0]). 텍스트 아톰이 있는데 비어 있으면(운영자 미입력) 브랜드명(c.name)으로 새지 않고
+    //  placeholder를 쓴다 — c.name은 혜택형에서 브랜드명이라 큰 글씨에 올라오면 안 됨(2026-12-04 사용자).
+    const title = clean(ts[0]?.content) || (ts.length ? fallbackTitle : clean(c.name)) || fallbackTitle;
     const sub = clean(ts[1]?.content) || fallbackSub;
     out.push({ title, sub, image: imgOf(c.atoms) });
   }

@@ -28,7 +28,7 @@ import { cornerTypeChipClass, layoutLabel, displayLayout, cornerFieldSpec, ZONE_
 import { persoOptionsFor } from '@/lib/personalization-options';
 import { PRESET_SHAPE_GROUPS } from '@/lib/preset-shape-groups';
 import { presetDesignName } from '@/components/preview/preset-design-card';
-import { ChevronLeft, ChevronRight, ChevronDown, GripVertical, X, Plus, Minus, Maximize2, Copy, Pencil, ShieldCheck, EyeOff, Lock, LockOpen, Trash2, Sparkles, UserCog, Search, Link2, Check, ImageIcon, Info, AlertTriangle, Barcode, ArrowRight, LayoutGrid } from 'lucide-react';
+import { ChevronRight, ChevronDown, GripVertical, X, Plus, Minus, Maximize2, Copy, Pencil, ShieldCheck, EyeOff, Lock, LockOpen, Trash2, Sparkles, UserCog, Search, Link2, Check, ImageIcon, Info, AlertTriangle, Barcode, ArrowRight, LayoutGrid } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
 
 // 아이템 아이콘 — 'lucide:<Name>'은 벡터 아이콘, 그 외는 실제 이미지(포스터·로고). 2026-11-05 사용자 요청(메뉴 아이콘을 텍스트에 맞는 벡터로).
@@ -532,10 +532,28 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single }: { cat
   const [checked, setChecked] = React.useState<Set<string>>(new Set());
   const query = q.trim().toLowerCase();
   const list = catalog.filter((o) => (active === '전체' || (o.category ?? '기타') === active) && (!query || `${o.brand} ${o.title}`.toLowerCase().includes(query)));
+  // 혜택형 = 3단(분류 → 브랜드 → 혜택). 가운데 칸엔 '브랜드'만 떠서 브랜드×혜택 폭발을 막고,
+  //  브랜드를 누르면 '옆 칸(3단)'에 그 브랜드 혜택이 바로 뜬다(드릴인 아님, 2026-12-04 사용자). 상품·배너 등은 2단 평면 목록 유지.
+  const isBenefit = cornerType === '혜택·오퍼형' || cornerType === '혜택형';
+  const [brandSel, setBrandSel] = React.useState<string | null>(null);
+  const brandKey = (o: ProductOption) => o.brand || o.title;
+  const brandGroups = React.useMemo(() => {
+    const m = new Map<string, ProductOption[]>();
+    for (const o of list) { const b = brandKey(o); if (!m.has(b)) m.set(b, []); m.get(b)!.push(o); }
+    return Array.from(m, ([brand, items]) => ({ brand, items, logo: items.find((i) => i.imageUrl)?.imageUrl ?? null }));
+  }, [list]);
+  const detailItems = React.useMemo(() => (brandSel ? catalog.filter((o) => brandKey(o) === brandSel) : []), [brandSel, catalog]);
   // 단수형(배너 단수형 등)은 라디오 — 한 번에 하나만 선택(이전 선택을 교체). 다중형은 체크박스 누적(2026-12-03 사용자 요청: 배너 단수형 모달 라디오).
   const toggle = (k: string) => setChecked((prev) => {
     if (single) return prev.has(k) ? new Set() : new Set([k]);
     const n = new Set(prev); if (n.has(k)) n.delete(k); else n.add(k); return n;
+  });
+  // 혜택형 3단 디테일 = 브랜드당 '문구(혜택) 택1' — 라디오. 같은 브랜드의 다른 혜택을 고르면 이전 선택 해제(2026-12-04 사용자).
+  const pickBenefit = (k: string) => setChecked((prev) => {
+    const n = new Set(prev);
+    if (n.has(k)) { n.delete(k); return n; } // 같은 혜택 재클릭 → 해제
+    for (const it of detailItems) n.delete(it.key); // 같은 브랜드 혜택 중 기존 선택 해제
+    n.add(k); return n;
   });
   // 분류별 선택 개수(좌측 배지) — '항목만' 담는 것을 드러내되, 어느 분류에서 몇 개 골랐는지 보이게.
   const countIn = (c: string) => catalog.filter((o) => (o.category ?? '기타') === c && checked.has(o.key)).length;
@@ -544,20 +562,43 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single }: { cat
   const kindLabel = cornerType === '콘텐츠 안내형' ? '지금 등록된 영화에서 선택' : cornerType === '상태 안내형' ? '완성된 상태 카드를 통째로 선택 — 값은 고객 데이터로 자동' : cornerType === '프로필형' ? '완성된 프로필 카드를 통째로 선택 — 값은 고객 데이터로 자동' : cornerType === '배너형' ? '배너 캠페인 관리에 등록된 배너에서 선택(이미지·문구·랜딩 함께)' : cornerType === '업무 진입형' ? '메뉴 관리에 등록된 메뉴에서 선택' : `${kindWord} 분류에서 선택`;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div className="flex h-[72vh] w-full max-w-[760px] flex-col overflow-hidden rounded-[14px] bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
+      <div className={cn('flex h-[72vh] w-full flex-col overflow-hidden rounded-[14px] bg-white shadow-xl', isBenefit ? 'max-w-[860px]' : 'max-w-[760px]')} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-[var(--line2)] px-4 py-3">
           <Search className="h-4 w-4 text-[var(--ac)]" />
           <h2 className="text-[14px] font-bold text-[var(--ink)]">{kindWord} 불러오기</h2>
           <span className="text-[12px] text-[var(--ink4)]">{kindLabel} · 항목만 담기(카테고리 탭 없음)</span>
           <button type="button" onClick={onClose} className="ml-auto rounded-[6px] p-1 text-[var(--ink3)] hover:bg-[var(--th)]" aria-label="닫기"><X className="h-4 w-4" /></button>
         </div>
+        {/* 상단: 이름 검색(전체 폭) — 2026-12-04 사용자: 검색 필터를 맨 위로. */}
+        <div className="border-b border-[var(--line2)] p-2.5">
+          <div className="flex items-center gap-2 rounded-[8px] border border-[var(--line3)] bg-white px-3">
+            <Search className="h-4 w-4 text-[var(--ink4)]" />
+            <input value={q} onChange={(e) => { setQ(e.target.value); setBrandSel(null); }} placeholder="이름 검색…" className="h-9 flex-1 bg-transparent text-sm outline-none" autoFocus />
+          </div>
+        </div>
+        {/* 혜택형: 분류를 '상단 칩 행'으로(좌측 컬럼 제거) → 본문을 브랜드 | 혜택 2단으로 안정화(2026-12-04 사용자: 좌2·우1 불안정). */}
+        {isBenefit && (
+          <div className="flex flex-wrap gap-1.5 border-b border-[var(--line2)] px-2.5 py-2">
+            {cats.map((c) => {
+              const cnt = c === '전체' ? checked.size : countIn(c);
+              const on = active === c;
+              return (
+                <button key={c} type="button" onClick={() => { setActive(c); setBrandSel(null); }}
+                  className={cn('inline-flex items-center gap-1 rounded-full px-3 py-1 text-[12px] transition', on ? 'bg-[var(--ac)] font-semibold text-white' : 'bg-[var(--th)] text-[var(--ink2)] hover:bg-[var(--line2)]')}>
+                  {c}{cnt > 0 && <span className={cn('tabular-nums font-bold', on ? 'text-white' : 'text-[var(--ac)]')}>{cnt}</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div className="flex min-h-0 flex-1">
-          {/* 좌: 분류(탐색용 필터) — 3번과 달리 분류를 '담지' 않는다. 선택 개수 배지만 안내. */}
-          <div className="w-[190px] shrink-0 overflow-y-auto border-r border-[var(--line2)] p-2">
+          {/* 상품·배너 등: 좌측 분류 컬럼(혜택형은 위 칩 행으로 대체). */}
+          {!isBenefit && (
+          <div className="w-[170px] shrink-0 overflow-y-auto border-r border-[var(--line2)] p-2">
             {cats.map((c) => {
               const cnt = c === '전체' ? checked.size : countIn(c);
               return (
-                <button key={c} type="button" onClick={() => setActive(c)}
+                <button key={c} type="button" onClick={() => { setActive(c); setBrandSel(null); }}
                   className={cn('mb-0.5 flex w-full items-center gap-1.5 rounded-[8px] px-2.5 py-2 text-left text-[13px]', active === c ? 'bg-[var(--ac2)] font-semibold text-[var(--ac)]' : 'text-[var(--ink2)] hover:bg-[var(--th)]')}>
                   <span className="min-w-0 flex-1 truncate">{c}</span>
                   {cnt > 0 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[var(--ac)] px-1 text-[10px] font-bold text-white">{cnt}</span>}
@@ -565,14 +606,53 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single }: { cat
               );
             })}
           </div>
-          {/* 우: 검색 + 항목 멀티선택 */}
-          <div className="flex min-h-0 flex-1 flex-col">
-            <div className="border-b border-[var(--line2)] p-2.5">
-              <div className="flex items-center gap-2 rounded-[8px] border border-[var(--line3)] bg-white px-3">
-                <Search className="h-4 w-4 text-[var(--ink4)]" />
-                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="이름 검색…" className="h-9 flex-1 bg-transparent text-sm outline-none" autoFocus />
+          )}
+          {isBenefit ? (
+            <>
+              {/* 좌: 브랜드 목록(마스터) — 누르면 옆에 그 브랜드 혜택이 바로 뜬다(드릴인 아님). */}
+              <div className="w-[300px] shrink-0 overflow-y-auto border-r border-[var(--line2)] p-2">
+                <p className="px-1 pb-1.5 pt-1 text-[12px] font-semibold text-[var(--ink3)]">{active} <span className="font-normal text-[var(--ink4)]">· 브랜드 {brandGroups.length}개</span></p>
+                {brandGroups.length === 0 ? <p className="py-10 text-center text-[13px] text-[var(--ink4)]">검색 결과가 없습니다.</p> : brandGroups.map((g) => {
+                  const sel = g.items.filter((i) => checked.has(i.key)).length;
+                  const on = brandSel === g.brand;
+                  return (
+                    <button key={g.brand} type="button" onClick={() => setBrandSel(g.brand)} className={cn('flex w-full items-center gap-2.5 rounded-[8px] px-2 py-2 text-left', on ? 'bg-[var(--ac2)]' : 'hover:bg-[var(--th)]')}>
+                      <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-[8px] bg-[var(--ac2)] text-[var(--ac)]"><ItemIcon src={g.logo} brand={g.brand} iconClass="h-5 w-5" imgClass="h-full w-full object-cover" /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className={cn('block truncate text-[13px] font-semibold', on ? 'text-[var(--ac)]' : 'text-[var(--ink)]')}>{g.brand}</span>
+                        <span className="block truncate text-[11px] text-[var(--ink4)]">혜택 {g.items.length}개</span>
+                      </span>
+                      {sel > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-[var(--ac)] px-1 text-[10px] font-bold text-white">{sel}</span>}
+                      <ChevronRight className={cn('h-4 w-4 shrink-0', on ? 'text-[var(--ac)]' : 'text-[var(--ink4)]')} />
+                    </button>
+                  );
+                })}
               </div>
-            </div>
+              {/* 우: 선택한 브랜드의 혜택(디테일) — 문구 택1 라디오. */}
+              <div className="min-h-0 flex-1 overflow-y-auto p-2">
+                {!brandSel ? (
+                  <p className="grid h-full place-items-center px-4 text-center text-[13px] leading-relaxed text-[var(--ink4)]">왼쪽에서 브랜드를 선택하면<br />담을 수 있는 혜택이 여기 표시됩니다.</p>
+                ) : (
+                  <>
+                    <p className="px-1 pb-1.5 pt-1 text-[13px] font-bold text-[var(--ink)]">{brandSel} <span className="font-normal text-[var(--ink4)]">· 혜택 {detailItems.length}개 · 문구 1개만 선택</span></p>
+                    {detailItems.map((p) => {
+                      const on = checked.has(p.key);
+                      return (
+                        <button key={p.key} type="button" onClick={() => pickBenefit(p.key)} className={cn('flex w-full items-center gap-3 rounded-[8px] px-2 py-2 text-left', on ? 'bg-[var(--ac2)]' : 'hover:bg-[var(--th)]')}>
+                          <span className={cn('grid h-4 w-4 shrink-0 place-items-center rounded-full border', on ? 'border-[var(--ac)]' : 'border-[var(--line3)]')}>{on && <span className="h-2 w-2 rounded-full bg-[var(--ac)]" />}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13px] font-semibold text-[var(--ink)]">{p.title || <span className="text-[var(--ink4)]">(혜택 문구 미등록 · 운영자 입력)</span>}</span>
+                            <span className="block truncate text-[11px] text-[var(--ink4)]">{[p.brand, p.badge].filter(Boolean).join(' · ') || '혜택'}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </>
+                )}
+              </div>
+            </>
+          ) : (
+            /* 기본(상품·배너·메뉴 등) — 2단(분류 | 평면 목록) */
             <div className="min-h-0 flex-1 overflow-y-auto p-2">
               <p className="px-1 pb-1.5 pt-1 text-[12px] font-semibold text-[var(--ink3)]">{active} <span className="font-normal text-[var(--ink4)]">· {list.length}개</span></p>
               {list.length === 0 ? <p className="py-10 text-center text-[13px] text-[var(--ink4)]">검색 결과가 없습니다.</p> : list.map((p) => {
@@ -586,20 +666,14 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single }: { cat
                       <ItemIcon src={p.imageUrl} brand={p.brand || p.title} iconClass="h-5 w-5" imgClass="h-full w-full object-cover" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      {/* 혜택 유형 = 브랜드명(공차)을 위로 크게, 매핑 문구(혜택)를 아래로. 카테고리(카페·베이커리)는 표시하지 않음(2026-11-09 사용자 요청). */}
-                      {cornerType === '혜택·오퍼형' || cornerType === '혜택형' ? (<>
-                        <span className="block truncate text-[13px] font-semibold text-[var(--ink)]">{p.brand || p.title}</span>
-                        <span className="block truncate text-[11px] text-[var(--ink4)]">{p.title}</span>
-                      </>) : (<>
-                        <span className="block truncate text-[13px] font-semibold text-[var(--ink)]">{p.title}</span>
-                        <span className="block truncate text-[11px] text-[var(--ink4)]">{[p.brand, p.price].filter(Boolean).join(' · ')}</span>
-                      </>)}
+                      <span className="block truncate text-[13px] font-semibold text-[var(--ink)]">{p.title}</span>
+                      <span className="block truncate text-[11px] text-[var(--ink4)]">{[p.brand, p.price].filter(Boolean).join(' · ')}</span>
                     </span>
                   </button>
                 );
               })}
             </div>
-          </div>
+          )}
         </div>
         <div className="border-t border-[var(--line2)] p-3">
           <button type="button" disabled={checked.size === 0} onClick={submit}
@@ -1138,7 +1212,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     if (isChip) return Array.from({ length: 12 }, (_, i) => ({ id: `qm-${i}`, label: '', mode: 'load' as const }));
     // 혜택형도 '껍데기(깡통) 불러오기' — ③ 컴포넌트는 비워서 시작하고, 운영자가 '등록된 혜택에서 불러오기'(모달)로 직접 담는다(2026-11-26 사용자 요청: 껍데기인데 컴포넌트가 다 차있는 게 이상).
     //  카테고리 탭을 실제로 켠 경우(chipMode)만 제외 — 그땐 아래 카테고리별 시드가 처리. 카테고리형 '정의'만 가진 코너(세로형(카테고리형) 등)라도 카테고리 설정이 OFF(flat)면 빈 상태로 시작(2026-12-03 사용자 요청: 데이터 안 들어있는 상태로 제공).
-    if (isBenefitType && !chipMode) return [];
+    // 단, 이미 불러와 저장된(미리보기에 실제 반영된) 항목이 있으면 그걸로 복원한다 — 다른 페이지 갔다 와도 ③ 리스트가 사라지지 않게(2026-12-04 사용자 요청: 좌측 미리보기는 남는데 ③에서 사라짐). 신규 shell은 previewItems()가 플레이스홀더를 걸러 []라 깡통 시작 유지.
+    if (isBenefitType && !chipMode) { const pv = previewItems(); return pv.length ? pv : []; }
     // 카테고리형 — 활성 카테고리(칩)에 해당하는 카탈로그 항목으로 시드. 카테고리를 바꾸면 그 카테고리 리스트로 교체된다(2026-11-09 사용자 요청: 카페·베이커리·외식 전환 시 변경).
     if (chipMode && isCategory && catalog.length) {
       const activeCat = chips[chipIdx];
@@ -1329,7 +1404,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     }
     // 상품형·혜택·오퍼형 등 리스트 — 코너 유형 관리와 동일한 카드 UI. 운영자 고정만 실카드, CVM 보충은 점선 박스.
     const comp = corner.cornerType === '상품형' || corner.cornerType === '콘텐츠 안내형' ? '상품형' : '혜택형';
-    const its = ancs.map((o) => ({ title: o.label || '아이템', brand: o.sub, imageUrl: o.icon ?? undefined, linkUrl: o.link ?? undefined }));
+    // 혜택 문구(title)가 비어 있으면 '아이템' 같은 임시 텍스트 대신 ''로 넘겨, 카드가 유형별 플레이스홀더('{제휴사 내용}' 등)를 쓰게 한다(2026-12-04 사용자).
+    const its = ancs.map((o) => ({ title: o.label || '', brand: o.sub, imageUrl: o.icon ?? undefined, linkUrl: o.link ?? undefined }));
     const opComps = its.length === 0 ? [] : compositionToPreviewCorner({
       base: corner.cornerType, detail: corner.layoutDetail,
       composition: [{ componentType: comp as never, count: its.length, image: true, desc: true, items: its }],
@@ -1830,7 +1906,6 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                         </span>
                       ))}
                     </div>
-                    {chips.length > 0 && <p className="text-[11px] text-[var(--ink4)]">칩을 눌러 카테고리별 <b>컴포넌트 내용</b>을 구성해요</p>}
                   </div>
                 </FormRow>
               )}
@@ -1924,8 +1999,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           <SubTitle desc={isBanner ? undefined : `${itemWord} ${items.length}개`} tip={isBanner ? ("배너 소재는 ‘배너 캠페인 관리’에서 등록하고, 이 화면에서는 ‘배너 불러오기’로 선택해 구성합니다." + (bannerSingle ? " 단수형은 배너 1개만 담을 수 있어요." : "")) : undefined}>{isBanner ? '컴포넌트(요소)' : '컴포넌트'}</SubTitle>
           <div className={cn('border-y border-[var(--line2)]', isProduct && 'overflow-x-auto')}>
           {!isBanner && !isChip && !isProduct && items.length > 0 && (
-            <div className="grid grid-cols-[26px_42px_minmax(0,1.5fr)_minmax(0,1fr)_28px_22px] items-center gap-1.5 border-b border-[var(--line2)] bg-[var(--th)] px-2.5 py-2.5 text-[13px] font-medium text-[var(--ink2)] whitespace-nowrap">
-              <span className="text-center">순서</span><span className="text-center">이미지</span><span>타이틀</span><span>링크</span><span className="text-center" title="불러오기"><Search className="mx-auto h-3.5 w-3.5" /></span><span />
+            <div className={cn('grid items-center gap-1.5 border-b border-[var(--line2)] bg-[var(--th)] px-2.5 py-2.5 text-[13px] font-medium text-[var(--ink2)] whitespace-nowrap', isBenefitType ? 'grid-cols-[26px_42px_minmax(0,1fr)_64px_22px]' : 'grid-cols-[26px_42px_minmax(0,1.6fr)_minmax(0,1fr)_64px_22px]')}>
+              <span className="text-center">순서</span><span className="text-center">이미지</span><span>타이틀</span>{!isBenefitType && <span>링크</span>}<span className="text-center">불러오기</span><span />
             </div>
           )}
           {/* 상품형 테이블 컬럼 헤더 — No·이미지·컴포넌트 타이틀·할인율·가격·기간·서브 텍스트·경로 상세·(액션). SB PG557(2026-11-17 사용자 요청). */}
@@ -2058,7 +2133,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               const connected = o.mode === 'load';
               const linkEdit = !connected || !!rowEdit[o.id];
               return (
-              <div className="grid grid-cols-[26px_42px_minmax(0,1.5fr)_minmax(0,1fr)_28px_22px] items-center gap-1.5 px-2.5 py-2">
+              <div className={cn('grid items-center gap-1.5 px-2.5 py-2', isBenefitType ? 'grid-cols-[26px_42px_minmax(0,1fr)_64px_22px]' : 'grid-cols-[26px_42px_minmax(0,1.6fr)_minmax(0,1fr)_64px_22px]')}>
                 {/* 순서 */}
                 <span ref={h.setRef} {...h.props} className="flex cursor-grab touch-none justify-center text-[var(--ink4)]"><GripVertical className="h-4 w-4" /></span>
                 {/* 이미지 — 썸네일(불러온 이미지, 클릭 시 교체) */}
@@ -2066,26 +2141,41 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   className={cn('grid h-8 w-8 place-items-center overflow-hidden rounded-[6px] transition', o.icon ? 'border border-[var(--line2)] bg-[var(--th)]' : 'border border-dashed border-[var(--line3)] bg-white text-[var(--ink4)] hover:border-[var(--ac)] hover:text-[var(--ac)]')}>
                   {o.icon ? <ItemIcon src={o.icon} brand={o.sub || o.label} iconClass="h-4 w-4" imgClass="h-full w-full object-contain" /> : <ImageIcon className="h-4 w-4" />}
                 </button>
-                {/* 타이틀 — 콘텐츠 안내형은 제목도 콘텐츠 원장 소유라 수정 불가(불러오기만). 2026-11-12 사용자 요청. */}
-                <div className="flex min-w-0 items-center gap-1">
-                  {isContentGuide ? (
-                    <span className="flex h-[30px] min-w-0 flex-1 items-center truncate rounded-[6px] bg-[var(--th)] px-2 text-[13px] text-[var(--ink2)]" title="제목 — 콘텐츠 연결이라 수정 불가(불러오기로 교체)">{o.label || <span className="text-[var(--ink4)]">콘텐츠 제목</span>}</span>
-                  ) : (
-                  <input value={o.label} onChange={(e) => setItemLabel(o.id, e.target.value)} placeholder={isBenefitType ? '혜택 문구 (비어 있으면 AI 추천)' : `${itemWord} 제목`} className="h-[30px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
-                  )}
-                  {isBenefitType && (
-                    <button type="button" onClick={() => genAiCopy(o)} title={`${o.sub || o.label || '이 브랜드'}에 맞는 혜택 문구를 하나 생성해요 (초안 · 눌러서 다른 후보)`}
-                      className="grid h-[30px] w-7 shrink-0 place-items-center rounded-[6px] border border-[#cfd2ff] bg-[var(--ac2)] text-[var(--ac)] hover:bg-[#e6e8ff]"><Sparkles className="h-3.5 w-3.5" /></button>
-                  )}
-                </div>
-                {/* 링크 */}
+                {/* 타이틀 셀 */}
+                {isBenefitType ? (
+                  /* 혜택형: 상단=혜택 문구 입력(불러오기 전까지 길게) + 'AI 추천'(상단 입력에만). 하단=브랜드명·링크 둘 다 조회 전용 비활성 인풋(제휴사 혜택 원장 소유). 별도 링크 칼럼·'콘텐츠 연결' 라벨 제거(2026-12-04 사용자 요청). */
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <button type="button" onClick={() => genAiCopy(o)} title={`${o.sub || o.label || '이 브랜드'}에 맞는 혜택 문구를 하나 생성해요 (초안 · 눌러서 다른 후보)`}
+                        className="flex h-[30px] shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] border border-[#cfd2ff] bg-[var(--ac2)] px-2 text-[11px] font-semibold text-[var(--ac)] hover:bg-[#e6e8ff]"><Sparkles className="h-3.5 w-3.5" /> AI 추천</button>
+                      <input value={o.label} onChange={(e) => setItemLabel(o.id, e.target.value)} placeholder="혜택 문구 (비어 있으면 AI 추천)" className="h-[30px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                    </div>
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <input value={o.sub ?? ''} disabled readOnly placeholder="브랜드명 (원장)" title="브랜드명 — 제휴사 혜택 원장이 소유해 조회 전용이에요."
+                        className="h-[28px] w-[38%] min-w-0 shrink-0 cursor-not-allowed rounded-[6px] border border-[var(--line2)] bg-[var(--th)] px-2 text-[12px] text-[var(--ink3)]" />
+                      <input value={o.link ?? ''} disabled readOnly placeholder="연결 링크 (원장)" title="연결 링크 — 제휴사 혜택 원장이 소유해 조회 전용이에요."
+                        className="h-[28px] min-w-0 flex-1 cursor-not-allowed rounded-[6px] border border-[var(--line2)] bg-[var(--th)] px-2 text-[12px] text-[var(--ink3)]" />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex min-w-0 flex-col gap-1">
+                    {isContentGuide ? (
+                      <span className="flex h-[30px] min-w-0 items-center truncate rounded-[6px] bg-[var(--th)] px-2 text-[13px] text-[var(--ink2)]" title="제목 — 콘텐츠 연결이라 수정 불가(불러오기로 교체)">{o.label || <span className="text-[var(--ink4)]">콘텐츠 제목</span>}</span>
+                    ) : (
+                      <input value={o.label} onChange={(e) => setItemLabel(o.id, e.target.value)} placeholder={`${itemWord} 제목`} className="h-[30px] w-full min-w-0 rounded-[6px] border border-[var(--line2)] px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                    )}
+                  </div>
+                )}
+                {/* 링크 칼럼 — 혜택형은 제거(하단 인풋으로 이동), 그 외 유지 */}
+                {!isBenefitType && (
                 <div className="min-w-0">
                   <LinkEditRow link={o.link} editing={linkEdit} onToggle={() => toggleRowEdit(o.id)} onChange={(v) => setItemLink(o.id, v)} source={isContentGuide ? '콘텐츠' : '원장'} locked={isContentGuide || LOCK_PRESET} />
                 </div>
-                {/* 불러오기 — 아이콘 버튼(좁은 패널) */}
+                )}
+                {/* 불러오기 — 텍스트 버튼(2026-12-04 사용자 요청: 돋보기 → [불러오기]) */}
                 <div className="flex justify-center">
                   {canLoad ? (
-                    <button type="button" onClick={() => setLoadForId(o.id)} title="카탈로그에서 불러오기" className="grid h-7 w-7 place-items-center rounded-[6px] border border-[var(--line2)] bg-white text-[var(--ink3)] hover:border-[var(--ac)] hover:text-[var(--ac)]"><Search className="h-3.5 w-3.5" /></button>
+                    <button type="button" onClick={() => setLoadForId(o.id)} title="카탈로그에서 불러오기" className="whitespace-nowrap rounded-[6px] border border-[var(--line2)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)]">불러오기</button>
                   ) : <span className="text-[var(--ink4)]">-</span>}
                 </div>
                 {/* 삭제 */}
@@ -2383,7 +2473,6 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           </div>
           {forcePersonal && <p className="mt-1.5 text-[11px] text-[#6D28D9]">· 출석체크·룰렛형은 개인화 전용입니다(운영자 편성 불가).</p>}
           {recLockToMix && <p className="mt-1.5 text-[11px] text-[#6D28D9]">· 출석체크·룰렛형은 '운영자 편성 + 추천'으로만 운영돼요. 운영자가 연결할 미션과 껍데기(상단 이미지·타이틀·CTA)를 세팅하고, 아이템은 매핑 풀에서 추천이 고객마다 채워요.</p>}
-          {recChoice && <p className="mt-1.5 text-[11px] text-[var(--ink3)]">· {recChoiceFull ? "'운영자 편성' · '운영자 편성 + 추천' · '구좌 전체 추천' 중에서 고를 수 있어요." : "'운영자 편성'과 '운영자 편성 + 추천' 중에서 고를 수 있어요."}</p>}
         </Sec>
       )}
 
@@ -2486,6 +2575,41 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               </ul>
             </div>
             )}
+            {/* 후보 코너 유형 — 혜택형 '전부 추천'일 때만(여러 코너 껍데기 중 추천이 택). 개인화 기준 위로(2026-12-04 사용자 요청). 퀵메뉴는 아이템 추천이라 후보 선택 없이 개수만(2026-11-25 사용자 요청). */}
+            {isBenefitType && fillMode === '전부 추천' && (
+            <div className="pt-8 first:pt-0">
+              <SubTitle desc={`· ${persoTypes.length}`}>후보 코너 유형</SubTitle>
+              <div className="px-0.5 py-2.5">
+                {persoTypes.length === 0 ? (
+                  <p className="mb-2 rounded-[8px] border border-dashed border-[var(--line3)] bg-white px-3 py-3 text-center text-[12px] text-[var(--ink4)]">아직 담은 후보가 없어요. 아래에서 후보 유형을 불러오세요.</p>
+                ) : (
+                  <ul className="mb-2 space-y-1.5">
+                    {persoTypes.map((id, i) => {
+                      const t = BENEFIT_TYPE_LIST.find((x) => x.typeId === id);
+                      if (!t) return null;
+                      const img = sbPreviewSrc(t.mid, t.layout);
+                      return (
+                        <li key={id} className="flex items-center gap-2 rounded-[8px] border border-[var(--line2)] bg-white px-2 py-1.5">
+                          <span className="shrink-0 text-[11px] font-bold tabular-nums text-[var(--ink5)]">{i + 1}</span>
+                          <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-[5px] bg-[var(--th)]">
+                            {img ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={img} alt={t.name} className="h-full w-full object-cover object-top" /> : <LayoutGrid className="h-3.5 w-3.5 text-[var(--ink5)]" />}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-[var(--ink2)]">{t.name}</span>
+                          <button type="button" aria-label="후보 제거" onClick={() => setPersoTypes((a) => a.filter((x) => x !== id))} className="grid h-5 w-5 shrink-0 place-items-center rounded-[5px] text-[var(--ink4)] hover:bg-[var(--th)] hover:text-[var(--ink2)]"><X className="h-3 w-3" /></button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                <button type="button" onClick={() => setPersoPickerOpen(true)}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-[8px] border border-dashed border-[#c9b8ec] bg-white px-2 py-2 text-[12px] font-semibold text-[#6D28D9] transition hover:bg-[#faf7ff]">
+                  <Plus className="h-3.5 w-3.5" /> 후보 유형 불러오기
+                </button>
+              </div>
+            </div>
+            )}
+            {/* 후보 코너 유형 블록과 '개인화 기준' 타이틀이 딱 붙어 보이지 않게 32px 간격(2026-12-04 사용자 요청). 후보 코너 유형이 노출될 때만. */}
+            {isBenefitType && fillMode === '전부 추천' && <div aria-hidden className="h-8" />}
             {/* 개인화 기준(대분류) — 복수 선택. 코너 유형(중분류)마다 다름(SKT NC_정보 분류 시트). 운영자가 복수로 제안 → CVM이 조정(2026-11-26). '옵션'→'기준' 워딩 통일(2026-12-01). */}
             {/* 개인화 기준 = 대타이틀(불릿 없음) + 표. 안내문구 없이 표만(2026-12-03 사용자). 가로 3단, 행 눌러 복수 선택. */}
             <SubTitle desc={`· ${persoCats.length}`}>개인화 기준</SubTitle>
@@ -2518,38 +2642,6 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 );
               })}
             </div>
-            {/* 후보 코너 유형 — 혜택형 '전부 추천'일 때만(여러 코너 껍데기 중 추천이 택). 퀵메뉴는 아이템 추천이라 후보 선택 없이 개수만(2026-11-25 사용자 요청). */}
-            {isBenefitType && fillMode === '전부 추천' && (
-            <FormBlock title={`후보 코너 유형 · ${persoTypes.length}`}>
-              <div className="px-0.5 py-2.5">
-                {persoTypes.length === 0 ? (
-                  <p className="mb-2 rounded-[8px] border border-dashed border-[var(--line3)] bg-white px-3 py-3 text-center text-[12px] text-[var(--ink4)]">아직 담은 후보가 없어요. 아래에서 후보 유형을 불러오세요.</p>
-                ) : (
-                  <ul className="mb-2 space-y-1.5">
-                    {persoTypes.map((id, i) => {
-                      const t = BENEFIT_TYPE_LIST.find((x) => x.typeId === id);
-                      if (!t) return null;
-                      const img = sbPreviewSrc(t.mid, t.layout);
-                      return (
-                        <li key={id} className="flex items-center gap-2 rounded-[8px] border border-[var(--line2)] bg-white px-2 py-1.5">
-                          <span className="shrink-0 text-[11px] font-bold tabular-nums text-[var(--ink5)]">{i + 1}</span>
-                          <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-[5px] bg-[var(--th)]">
-                            {img ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={img} alt={t.name} className="h-full w-full object-cover object-top" /> : <LayoutGrid className="h-3.5 w-3.5 text-[var(--ink5)]" />}
-                          </span>
-                          <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-[var(--ink2)]">{t.name}</span>
-                          <button type="button" aria-label="후보 제거" onClick={() => setPersoTypes((a) => a.filter((x) => x !== id))} className="grid h-5 w-5 shrink-0 place-items-center rounded-[5px] text-[var(--ink4)] hover:bg-[var(--th)] hover:text-[var(--ink2)]"><X className="h-3 w-3" /></button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-                <button type="button" onClick={() => setPersoPickerOpen(true)}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-[8px] border border-dashed border-[#c9b8ec] bg-white px-2 py-2 text-[12px] font-semibold text-[#6D28D9] transition hover:bg-[#faf7ff]">
-                  <Plus className="h-3.5 w-3.5" /> 후보 유형 불러오기
-                </button>
-              </div>
-            </FormBlock>
-            )}
             {/* 단수형 배너는 노출 자리가 1개뿐이라 추천 개수(최소~최대)가 의미 없음 → 숨김(2026-12-03 사용자 요청). */}
             {!bannerSingle && (
             <FormBlock title={fillMode === '전부 추천' ? '노출 개수' : '추천 개수'}>
@@ -2568,7 +2660,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             {persoPickerOpen && (
               /* 후보 유형 불러오기 = '코너 추가'와 동일한 모달(LoadCornerModal). 개인화 가능 + '현재 코너와 같은 유형'만(혜택=혜택형만, 상품=상품형만, 2026-11-30 사용자 요청). LibCorner.id = `benefit-${typeId}` → 선택 결과를 후보 typeId로 환원. */
               <LoadCornerModal
-                corners={libCorners.filter((c) => c.canPersonal && cornerTypeLabel(c.cornerType) === cornerTypeLabel(corner.cornerType))}
+                corners={libCorners.filter((c) => c.canPersonal && cornerTypeLabel(c.cornerType) === cornerTypeLabel(corner.cornerType)
+                  // 출석체크형·룰렛형(미션 참여 정보)·바코드형(런타임 발급)은 '구좌 전체 추천' 후보에서 제외 — 콘텐츠 추천 대상이 아니다(2026-12-04 사용자 요청).
+                  && !/출석|룰렛|바코드/.test(`${c.subType ?? ''} ${c.layout ?? ''} ${c.layoutDetail ?? ''}`))}
                 targetZone="personal"
                 title="후보 유형 추가"
                 addLabel="후보로 담기"

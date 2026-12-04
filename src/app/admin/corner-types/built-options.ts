@@ -151,14 +151,25 @@ const BENEFIT_SUB_KO: Record<string, string> = {
   '금융/통신': '금융·통신', '생활/건강': '생활·건강', '패션/뷰티': '패션·뷰티', '키즈(ZEM)': '키즈',
 };
 const benefitSubKo = (sub: string) => BENEFIT_SUB_KO[sub] ?? sub;
+// 예시(2026-12-04 사용자) — '한 브랜드에 혜택 여러 개'를 불러오기 2단(브랜드→혜택 택1)으로 보여주기 위한 데모 데이터.
+//  배스킨라빈스의 '싱글레귤러 50% 할인'은 BSS 원장(KNOWN)에 이미 있고, 여기에 다른 혜택 2개를 더해 브랜드 안에 혜택 3개가 쌓인다.
+//  2단 모달이라 상위 목록은 '브랜드'만 뜨고(폭발 없음), 브랜드를 눌러야 혜택 목록이 펼쳐진다. 멤버십 단계에서 원장이 혜택 단위로 쪼개지면 정식화된다.
+const MULTI_BENEFIT_DEMO: ProductOption[] = [
+  { key: 'demo-br-10', title: '패밀리/하프갤런 10% 할인', brand: '배스킨라빈스', imageUrl: null, price: null, badge: '할인', category: '카페' },
+  { key: 'demo-br-cake', title: '아이스크림 케이크 3,000원 할인', brand: '배스킨라빈스', imageUrl: null, price: null, badge: '할인', category: '카페' },
+];
 // 혜택 카탈로그 — 혜택 = 가입·등급·이용·행동·조건에 따라 추가로 받는 가치(Value 중심). 제휴 할인·멤버십 혜택.
 //  맨 앞 3종은 미리보기와 일치하는 대표 혜택(REP_BENEFITS), 그 뒤로 전체 제휴 브랜드(카페·베이커리·외식·쇼핑·문화생활 … sub 분류).
 function benefitCatalog(): ProductOption[] {
   return [
     ...REP_BENEFITS,
+    ...MULTI_BENEFIT_DEMO,
     ...BSS_PRODUCTS.map((p) => ({
       key: p.key,
-      title: p.benefit || p.name,
+      // 혜택 문구(큰 글씨) = 전시 어드민 원장이 들고 있는 값. 원장에 혜택 문구가 있으면 기본값으로,
+      //  없으면 '' → 운영자가 타이핑(혹은 AI 초안). 브랜드명으로 폴백하지 않는다(브랜드명은 아래 brand=작은 글씨).
+      //  (2026-12-04 회의: "그 혜택 문구는 전시 어드민이 들고 있다" · 운영자 편집 가능.)
+      title: p.benefit || '',
       brand: p.name,
       imageUrl: p.logo || null,
       price: null,
