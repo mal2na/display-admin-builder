@@ -202,14 +202,16 @@ function eventPromoCatalog(): ProductOption[] {
 }
 // 미션형 리스트 = 적립/참여 미션 목록(SB v0.41 34100-156213). title=미션명 · brand=적립 설명(행 보조) · cta=우측 버튼 라벨 · category=상단 칩 필터.
 //  이미지(브랜드 로고)·이동 경로는 미션 원장 소유 → 런타임. 빌더는 담아서 버튼 라벨만 운영자가 세팅.
+// 미션 카탈로그 = '프로모션 관리'에 등록된 미션(대상=미션)에서 불러온다(2026-12-04 사용자 확정).
+//  category = 미션 유형(적립 / 돈 버는 미션 — FO 묶음), title = 미션 타이틀, brand = 문구(리워드), cta = FO 버튼 라벨, badge = 상태(프로모션 상태).
 const MISSION_CATALOG: ProductOption[] = [
-  { key: 'ms-instant', title: '바로적립', brand: '1P', cta: '지금 받기', imageUrl: null, price: null, badge: null, category: '적립' },
-  { key: 'ms-join', title: '참여적립', brand: '최대 200,000P', cta: '지금 받기', imageUrl: null, price: null, badge: null, category: '적립' },
-  { key: 'ms-shop', title: '쇼핑적립', brand: '결제마다 1.5% 포인트 적립', cta: '쇼핑하기', imageUrl: null, price: null, badge: null, category: '적립' },
-  { key: 'ms-transport', title: '돈 버는 교통', brand: '최대 10P', cta: '참여하기', imageUrl: null, price: null, badge: null, category: '돈 버는 미션' },
-  { key: 'ms-survey', title: '돈 버는 설문', brand: '최대 100P', cta: '참여하기', imageUrl: null, price: null, badge: null, category: '돈 버는 미션' },
-  { key: 'ms-attend', title: '출석 적립', brand: '매일 최대 5P', cta: '출석하기', imageUrl: null, price: null, badge: null, category: '적립' },
-  { key: 'ms-review', title: '리뷰 적립', brand: '최대 50P', cta: '리뷰 쓰기', imageUrl: null, price: null, badge: null, category: '적립' },
+  { key: 'ms-instant', title: '바로적립', brand: '1P', cta: '지금 받기', imageUrl: null, price: null, badge: '진행중', category: '적립' },
+  { key: 'ms-join', title: '참여적립', brand: '최대 200,000P', cta: '지금 받기', imageUrl: null, price: null, badge: '진행중', category: '적립' },
+  { key: 'ms-shop', title: '쇼핑적립', brand: '결제마다 1.5% 포인트 적립', cta: '쇼핑하기', imageUrl: null, price: null, badge: '진행중', category: '적립' },
+  { key: 'ms-transport', title: '돈 버는 교통', brand: '최대 10P', cta: '참여하기', imageUrl: null, price: null, badge: '진행중', category: '돈 버는 미션' },
+  { key: 'ms-survey', title: '돈 버는 설문', brand: '최대 100P', cta: '참여하기', imageUrl: null, price: null, badge: '진행중', category: '돈 버는 미션' },
+  { key: 'ms-attend', title: '출석 적립', brand: '매일 최대 5P', cta: '출석하기', imageUrl: null, price: null, badge: '진행중', category: '적립' },
+  { key: 'ms-review', title: '리뷰 적립', brand: '최대 50P', cta: '리뷰 쓰기', imageUrl: null, price: null, badge: '진행중', category: '돈 버는 미션' },
 ];
 const PROGRAM_CATALOG: ProductOption[] = [
   { key: 'pg-grade', title: 'T멤버십 등급 혜택', brand: 'T멤버십', imageUrl: null, price: null, badge: null, category: '혜택프로그램' },

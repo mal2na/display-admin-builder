@@ -70,7 +70,7 @@ const EXPOSE_OPTS = ['항상 노출', '조건 노출', '로그인 시 노출', '
 const ProductCatalogCtx = React.createContext<Record<string, ProductOption[]>>({});
 // ③ 채우기 아이템(칩형 메뉴 등) — 아이콘·텍스트·링크를 '불러오기(메뉴에서 한 번에)' 또는 '직접입력'으로 채운다(2026-11-05 사용자 요청).
 // linkType — 이동 링크를 '내부(앱 내 노출)'로 띄울지 '외부(아웃링크, 외부 브라우저)'로 띄울지. 과금 팝업 호출 기준(2026-11-10 회의: 내부=비과금·외부=과금, 미등록 링크는 과금). 기본 외부.
-type FillItem = { id: string; label: string; icon?: string | null; link?: string; linkType?: 'internal' | 'external'; sub?: string; mode: 'direct' | 'load'; priority?: '필수' | '후보'; btnLabel?: string };
+type FillItem = { id: string; label: string; icon?: string | null; link?: string; linkType?: 'internal' | 'external'; sub?: string; mode: 'direct' | 'load'; priority?: '필수' | '후보'; btnLabel?: string; cat?: string };
 const EMPTY_ITEMS: FillItem[] = [];
 const APPEND_LOAD = '__append__'; // '메뉴 추가' = 카탈로그에서 골라 현재 메뉴에 덧붙이기(2026-10-28 사용자 요청)
 // 라벨 → 딥링크 슬러그(링크를 비워두지 않고 세트로 채우기용, 2026-11-05 사용자 요청). 한글/영숫자 유지, 나머지는 '-'.
@@ -539,7 +539,8 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single, promo, 
   //  brandMode = 제휴사형 등 '브랜드→혜택 택1' 마스터-디테일(이벤트형은 제외). chipFilter = 상단 분류 칩(혜택형·이벤트형 공용).
   // 미션형 = 적립/참여 미션 평면 목록(브랜드×혜택 3단 아님) — 이벤트형(promo)과 같은 평면 리스트, 우측에 CTA 라벨 칩(2026-12-04 사용자).
   const brandMode = isBenefit && !promo && !mission;
-  const chipFilter = isBenefit || promo;
+  // 미션형도 '프로모션 미션 리스트형' — 상단 '미션 유형(적립/돈 버는 미션)' 칩 필터 + 평면 목록(2026-12-04 사용자 확정).
+  const chipFilter = isBenefit || promo || mission;
   const [brandSel, setBrandSel] = React.useState<string | null>(null);
   const brandKey = (o: ProductOption) => o.brand || o.title;
   const brandGroups = React.useMemo(() => {
@@ -564,7 +565,7 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single, promo, 
   const countIn = (c: string) => catalog.filter((o) => (o.category ?? '기타') === c && checked.has(o.key)).length;
   const submit = () => onAdd(catalog.filter((o) => checked.has(o.key)));
   const kindWord = promo ? '이벤트' : mission ? '미션' : cornerType === '상태 안내형' ? '상태 카드' : cornerType === '프로필형' ? '프로필 카드' : cornerType === '업무 진입형' ? '메뉴' : cornerType === '콘텐츠 안내형' ? '영화' : cornerType === '배너형' ? '배너' : cornerType === '혜택·오퍼형' ? '혜택' : '상품';
-  const kindLabel = promo ? '프로모션 관리에 등록된 이벤트에서 선택(이름·전시기간·상태 함께)' : mission ? '운영 중인 적립·참여 미션에서 선택(미션명·적립·버튼 함께)' : cornerType === '콘텐츠 안내형' ? '지금 등록된 영화에서 선택' : cornerType === '상태 안내형' ? '완성된 상태 카드를 통째로 선택 — 값은 고객 데이터로 자동' : cornerType === '프로필형' ? '완성된 프로필 카드를 통째로 선택 — 값은 고객 데이터로 자동' : cornerType === '배너형' ? '배너 캠페인 관리에 등록된 배너에서 선택(이미지·문구·랜딩 함께)' : cornerType === '업무 진입형' ? '메뉴 관리에 등록된 메뉴에서 선택' : `${kindWord} 분류에서 선택`;
+  const kindLabel = promo ? '프로모션 관리에 등록된 이벤트에서 선택(이름·전시기간·상태 함께)' : mission ? '프로모션 관리에 등록된 미션에서 선택(미션 유형·미션명·문구 함께)' : cornerType === '콘텐츠 안내형' ? '지금 등록된 영화에서 선택' : cornerType === '상태 안내형' ? '완성된 상태 카드를 통째로 선택 — 값은 고객 데이터로 자동' : cornerType === '프로필형' ? '완성된 프로필 카드를 통째로 선택 — 값은 고객 데이터로 자동' : cornerType === '배너형' ? '배너 캠페인 관리에 등록된 배너에서 선택(이미지·문구·랜딩 함께)' : cornerType === '업무 진입형' ? '메뉴 관리에 등록된 메뉴에서 선택' : `${kindWord} 분류에서 선택`;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
       <div className={cn('flex h-[72vh] w-full flex-col overflow-hidden rounded-[14px] bg-white shadow-xl', brandMode ? 'max-w-[860px]' : 'max-w-[760px]')} onClick={(e) => e.stopPropagation()}>
@@ -676,10 +677,14 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single, promo, 
                       </span>
                     )}
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-semibold text-[var(--ink)]">{p.title}</span>
-                      <span className="block truncate text-[11px] text-[var(--ink4)]">{[p.brand, p.price].filter(Boolean).join(' · ')}</span>
+                      {/* 미션 = 유형 배지(적립/돈 버는 미션) + 미션 타이틀 한 줄. 이벤트 등은 타이틀만. */}
+                      <span className="flex items-center gap-1.5">
+                        {mission && p.category && <span className="shrink-0 rounded-[4px] bg-[var(--ac2)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ac)]">{p.category}</span>}
+                        <span className="min-w-0 truncate text-[13px] font-semibold text-[var(--ink)]">{p.title}</span>
+                      </span>
+                      <span className="mt-0.5 block truncate text-[11px] text-[var(--ink4)]">{[p.brand, p.price].filter(Boolean).join(' · ')}</span>
                     </span>
-                    {promo && p.badge && (
+                    {(promo || mission) && p.badge && (
                       /* 상태 칩 — 프로모션 목록의 상태 표기를 그대로(진행중·기간종료 등) */
                       <span className={cn('shrink-0 rounded-[6px] px-1.5 py-0.5 text-[11px] font-semibold', /진행중/.test(p.badge) ? 'bg-[#e6f6ec] text-[#00a058]' : /중단|종료/.test(p.badge) ? 'bg-[var(--th)] text-[var(--ink4)]' : 'bg-[var(--ac2)] text-[var(--ac)]')}>{p.badge}</span>
                     )}
@@ -1352,7 +1357,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       const mapped: FillItem[] = ps.map((p, i) => ({
         id: i === 0 && idx >= 0 ? loadForId! : `load-${Date.now()}-${i}`,
         // 이동링크 = 배너 등 캠페인의 랜딩값을 그대로(없으면 카테고리 경로). 사이즈/브랜드는 보조 표기로(2026-11-05 사용자 요청).
-        label: p.title, icon: p.imageUrl ?? null, link: p.landing ?? `/${(p.category ?? 'menu')}/${p.key}`, sub: p.size ?? p.brand ?? undefined, mode: 'load', btnLabel: p.cta,
+        label: p.title, icon: p.imageUrl ?? null, link: p.landing ?? `/${(p.category ?? 'menu')}/${p.key}`, sub: p.size ?? p.brand ?? undefined, mode: 'load', btnLabel: p.cta, cat: p.category ?? undefined,
       }));
       const next = idx < 0 ? [...xs, ...mapped] : [...xs.slice(0, idx), ...mapped, ...xs.slice(idx + 1)];
       // 배너형 상한 — 단수형 1개·복수형 10개(2026-12-03 사용자 요청). 초과분은 담지 않는다.
@@ -2015,7 +2020,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {/* 미션형 — SB v0.41(34100) 행: 순서·이미지·미션명·적립·버튼(CTA 라벨)·조회·삭제. 미션명·적립=원장, 버튼 라벨=운영자 편집(2026-12-04 사용자: 리스트마다 버튼 세팅). */}
           {isMissionRow && !isBanner && !isChip && !isProduct && items.length > 0 && (
             <div className="grid grid-cols-[22px_40px_minmax(0,1.4fr)_minmax(58px,0.8fr)_minmax(70px,1fr)_auto_20px] items-center gap-1.5 border-b border-[var(--line2)] bg-[var(--th)] px-2.5 py-2.5 text-[13px] font-medium text-[var(--ink2)] whitespace-nowrap">
-              <span className="text-center">순서</span><span className="text-center">이미지</span><span>미션명</span><span>적립</span><span>버튼</span><span className="text-center">조회</span><span />
+              <span className="text-center">순서</span><span className="text-center">이미지</span><span>유형·미션명</span><span>문구</span><span>버튼</span><span className="text-center">조회</span><span />
             </div>
           )}
           {/* 혜택형(제휴사 등) — SB v0.41(34117) 단일 행: 순서·이미지·제휴사명·타이틀·경로 상세·조회·삭제(2026-12-04 사용자 요청: 한 줄로·조회 버튼 경로 뒤). */}
@@ -2166,11 +2171,13 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                     className={cn('grid h-9 w-9 place-items-center overflow-hidden rounded-[6px] transition', o.icon ? 'border border-[var(--line2)] bg-[var(--th)]' : 'border border-dashed border-[var(--line3)] bg-white text-[var(--ink4)] hover:border-[var(--ac)] hover:text-[var(--ac)]')}>
                     {o.icon ? <ItemIcon src={o.icon} brand={o.label} iconClass="h-4 w-4" imgClass="h-full w-full object-contain" /> : <ImageIcon className="h-4 w-4" />}
                   </button>
-                  {/* 미션명 — 미션 원장 소유(조회 전용) */}
-                  <input value={o.label} disabled readOnly placeholder="미션명 (원장)" title="미션명 — 연결된 미션 원장이 소유해 조회 전용이에요."
-                    className="h-[32px] min-w-0 cursor-not-allowed rounded-[6px] border border-[var(--line2)] bg-[var(--th)] px-2 text-[13px] text-[var(--ink3)]" />
-                  {/* 적립 — 미션 원장 소유(조회 전용) */}
-                  <input value={o.sub ?? ''} disabled readOnly placeholder="적립 (원장)" title="적립 — 연결된 미션 원장이 소유해 조회 전용이에요."
+                  {/* 미션명 — 미션 원장 소유(조회 전용). 앞에 미션 유형(적립/돈 버는 미션) 배지(2026-12-04 사용자: 미션 type 표기). */}
+                  <div className="flex h-[32px] min-w-0 items-center gap-1.5 rounded-[6px] border border-[var(--line2)] bg-[var(--th)] px-2" title="미션 유형·미션명 — 연결된 미션 원장이 소유해 조회 전용이에요.">
+                    {o.cat && <span className="shrink-0 rounded-[4px] bg-[var(--ac2)] px-1 py-0.5 text-[9px] font-semibold text-[var(--ac)]">{o.cat}</span>}
+                    <span className="min-w-0 flex-1 truncate text-[13px] text-[var(--ink3)]">{o.label || <span className="text-[var(--ink4)]">미션명 (원장)</span>}</span>
+                  </div>
+                  {/* 문구 — 미션 원장 소유(조회 전용). 리워드 문구(1P·최대 200,000P·결제마다 1.5%…). */}
+                  <input value={o.sub ?? ''} disabled readOnly placeholder="문구 (원장)" title="문구 — 연결된 미션 원장이 소유해 조회 전용이에요."
                     className="h-[32px] min-w-0 cursor-not-allowed rounded-[6px] border border-[var(--line2)] bg-[var(--th)] px-2 text-[12px] text-[var(--ink3)]" />
                   {/* 버튼 — CTA 라벨(운영자 편집). 이동은 미션 원장(런타임). */}
                   <input value={o.btnLabel ?? ''} onChange={(e) => setItemBtnLabel(o.id, e.target.value)} placeholder="버튼 라벨 (예: 지금 받기)" title="FO 우측 버튼 라벨 — 운영자가 직접 설정해요. 버튼 이동은 연결된 미션 원장이 처리해요."
