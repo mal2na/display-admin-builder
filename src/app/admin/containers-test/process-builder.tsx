@@ -491,6 +491,117 @@ function ChipLoadModal({ catalog, current, onClose, onAdd, titlePrimary }: { cat
   );
 }
 
+// 이용지원형 FAQ 불러오기 모달 — 프로토타입(이용지원형 프로토타입.html 'FAQ 조회')을 그대로 포팅(2026-12-04 사용자: 모달 불러오는건 그대로 가져와줘).
+//  좌: 1단계▸2단계 카테고리 트리(선택/전체 건수) · 우: 제목 검색 + 전체 선택 + 2단계 소제목으로 묶인 FAQ 리스트(이미 추가=비활성).
+//  2단계 카테고리는 ③ '내용'(리스트형)/'태그'(캐러셀형)에 자동으로 들어간다. 가져오기 = 선택 FAQ를 1단계별로 묶어 카테고리 탭+항목으로 추가.
+//  디자인은 빌더 기본 폼(디자인 토큰) — 구조·동작만 프로토타입과 동일.
+function FaqLoadModal({ catalog, existingTitles, subWord, onClose, onAdd }: { catalog: ProductOption[]; existingTitles: Set<string>; subWord: string; onClose: () => void; onAdd: (picks: { category: string; items: ProductOption[] }[]) => void }) {
+  const cats = React.useMemo(() => [...new Set(catalog.map((c) => c.category).filter((c): c is string => !!c))], [catalog]);
+  const subsOf = React.useCallback((c1: string) => [...new Set(catalog.filter((x) => x.category === c1).map((x) => x.brand).filter((b): b is string => !!b))], [catalog]);
+  const [node, setNode] = React.useState<{ c1: string; c2: string }>({ c1: cats[0] ?? '', c2: '' });
+  const [open, setOpen] = React.useState<Record<string, boolean>>(cats[0] ? { [cats[0]]: true } : {});
+  const [q, setQ] = React.useState('');
+  const [picked, setPicked] = React.useState<Set<string>>(new Set());
+  const isAdded = (it: ProductOption) => existingTitles.has(it.title);
+  const toggle = (key: string) => setPicked((p) => { const n = new Set(p); n.has(key) ? n.delete(key) : n.add(key); return n; });
+  const pickedCnt = (pred: (f: ProductOption) => boolean) => catalog.filter((f) => pred(f) && picked.has(f.key)).length;
+  const totalCnt = (pred: (f: ProductOption) => boolean) => catalog.filter(pred).length;
+  // 현재 노드(1단계, 선택 시 2단계) + 검색에 맞는 FAQ. 소제목(2단계)별로 안정 정렬.
+  const list = catalog
+    .filter((f) => f.category === node.c1 && (!node.c2 || f.brand === node.c2) && (!q || f.title.includes(q)))
+    .sort((a, b) => subsOf(node.c1).indexOf(a.brand ?? '') - subsOf(node.c1).indexOf(b.brand ?? ''));
+  const openable = list.filter((f) => !isAdded(f));
+  const allOn = openable.length > 0 && openable.every((f) => picked.has(f.key));
+  const toggleAll = () => setPicked((p) => { const n = new Set(p); if (allOn) openable.forEach((f) => n.delete(f.key)); else openable.forEach((f) => n.add(f.key)); return n; });
+  const submit = () => {
+    const byCat = new Map<string, ProductOption[]>();
+    for (const f of catalog) if (picked.has(f.key)) { const a = byCat.get(f.category as string) ?? []; a.push(f); byCat.set(f.category as string, a); }
+    onAdd([...byCat.entries()].map(([category, items]) => ({ category, items })));
+  };
+  let lastSub = '';
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+      <div className="flex h-[72vh] w-full max-w-[820px] flex-col overflow-hidden rounded-[14px] bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start gap-2 border-b border-[var(--line2)] px-4 py-3">
+          <div className="min-w-0">
+            <h2 className="text-[14px] font-bold text-[var(--ink)]">FAQ 조회</h2>
+            <p className="text-[12px] text-[var(--ink4)]">2단계 카테고리는 <b className="text-[var(--ink2)]">{subWord}</b>에 자동으로 들어갑니다.</p>
+          </div>
+          <button type="button" onClick={onClose} className="ml-auto rounded-[6px] p-1 text-[var(--ink3)] hover:bg-[var(--th)]" aria-label="닫기"><X className="h-4 w-4" /></button>
+        </div>
+        <div className="grid min-h-0 flex-1 grid-cols-[230px_minmax(0,1fr)]">
+          {/* 좌: 1단계▸2단계 트리 */}
+          <nav className="min-h-0 overflow-y-auto border-r border-[var(--line2)] bg-[var(--th2,#fafbfc)] p-2" aria-label="FAQ 카테고리">
+            {cats.map((c1) => {
+              const isOpen = !!open[c1]; const p1 = pickedCnt((f) => f.category === c1); const n1 = totalCnt((f) => f.category === c1);
+              const on1 = node.c1 === c1 && !node.c2;
+              return (
+                <div key={c1}>
+                  <button type="button" onClick={() => { setNode({ c1, c2: '' }); setOpen((o) => ({ ...o, [c1]: node.c1 === c1 && !node.c2 ? !o[c1] : true })); }}
+                    className={cn('flex w-full items-center gap-1 rounded-[6px] px-2 py-1.5 text-left text-[13px]', on1 ? 'bg-[var(--ac2)] font-semibold text-[var(--ac)]' : 'text-[var(--ink2)] hover:bg-[var(--surface-hover,#f1f3f5)]')}>
+                    <span className="grid h-3.5 w-3.5 shrink-0 place-items-center text-[var(--ink4)]">{isOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}</span>
+                    <span className="min-w-0 flex-1 truncate">{c1}</span>
+                    <span className={cn('shrink-0 text-[11px] tabular-nums', on1 ? 'text-[var(--ac)]' : 'text-[var(--ink4)]')}>{p1 ? `${p1} / ` : ''}{n1}</span>
+                  </button>
+                  {isOpen && (
+                    <div className="ml-[18px] border-l border-[var(--line2)] pl-1">
+                      {subsOf(c1).map((c2) => {
+                        const p2 = pickedCnt((f) => f.brand === c2 && f.category === c1); const n2 = totalCnt((f) => f.brand === c2 && f.category === c1);
+                        const on2 = node.c1 === c1 && node.c2 === c2;
+                        return (
+                          <button key={c2} type="button" onClick={() => setNode({ c1, c2 })}
+                            className={cn('flex w-full items-center gap-1 rounded-[6px] px-2 py-1.5 text-left text-[12px]', on2 ? 'bg-[var(--ac2)] font-semibold text-[var(--ac)]' : 'text-[var(--ink3)] hover:bg-[var(--surface-hover,#f1f3f5)]')}>
+                            <span className="min-w-0 flex-1 truncate">{c2}</span>
+                            <span className={cn('shrink-0 text-[11px] tabular-nums', on2 ? 'text-[var(--ac)]' : 'text-[var(--ink4)]')}>{p2 ? `${p2} / ` : ''}{n2}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </nav>
+          {/* 우: 검색 + 전체 선택 + FAQ 리스트(2단계 소제목 묶음) */}
+          <div className="flex min-h-0 flex-col p-3">
+            <div className="flex h-[36px] items-center gap-1.5 rounded-[6px] border border-[var(--line2)] px-2">
+              <Search className="h-3.5 w-3.5 shrink-0 text-[var(--ink4)]" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="FAQ 제목 검색" className="h-full min-w-0 flex-1 bg-transparent text-[13px] focus:outline-none" />
+            </div>
+            <label className="mt-2 flex items-center gap-2 rounded-[6px] bg-[var(--th)] px-2 py-1.5 text-[12px] font-semibold text-[var(--ink2)]">
+              <input type="checkbox" checked={allOn} disabled={openable.length === 0} onChange={toggleAll} className="h-3.5 w-3.5 accent-[var(--ac)]" />
+              <span>{node.c1}{node.c2 ? ` › ${node.c2}` : ''} 전체 선택</span>
+              <span className="ml-auto text-[11px] font-normal text-[var(--ink4)]">{list.length}건</span>
+            </label>
+            <div className="mt-1.5 min-h-0 flex-1 overflow-y-auto">
+              {list.length === 0 ? <p className="py-10 text-center text-[13px] text-[var(--ink4)]">조건에 맞는 FAQ가 없습니다.</p> : (() => { lastSub = ''; return list.map((f) => {
+                const added = isAdded(f); const on = picked.has(f.key);
+                const head = !node.c2 && f.brand !== lastSub ? (lastSub = f.brand ?? '') : null;
+                return (
+                  <React.Fragment key={f.key}>
+                    {head && <p className="px-1 pb-1 pt-2 text-[11px] font-bold text-[var(--ink4)]">{head}</p>}
+                    <button type="button" disabled={added} onClick={() => toggle(f.key)}
+                      className={cn('flex w-full items-center gap-2.5 rounded-[8px] px-2 py-1.5 text-left', added ? 'cursor-not-allowed opacity-55' : on ? 'bg-[var(--ac2)]' : 'hover:bg-[var(--th)]')}>
+                      <span className={cn('grid h-4 w-4 shrink-0 place-items-center rounded-[4px] border', on ? 'border-[var(--ac)] bg-[var(--ac)] text-white' : 'border-[var(--line3)]')}>{on && <Check className="h-3 w-3" />}</span>
+                      <span className="min-w-0 flex-1 truncate text-[13px] text-[var(--ink)]">{f.title}</span>
+                      {added && <span className="shrink-0 text-[11px] text-[var(--ink4)]">이미 추가됨</span>}
+                    </button>
+                  </React.Fragment>
+                );
+              }); })()}
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 border-t border-[var(--line2)] p-3">
+          <span className="text-[12px] text-[var(--ink4)]">{picked.size}개 선택</span>
+          <button type="button" disabled={picked.size === 0} onClick={submit}
+            className="ml-auto h-[40px] rounded-[10px] bg-[var(--ac)] px-6 text-[14px] font-bold text-white hover:bg-[var(--ac-h)] disabled:opacity-50">가져오기{picked.size > 0 ? ` (${picked.size})` : ''}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // 아이콘 선택 모달 — 메뉴/칩 아이템의 아이콘을 아이콘 세트에서 고른다(2026-11-05 사용자 요청: 아이콘 영역 클릭 시 모달).
 const MENU_ICON_SET = ['Grid2x2', 'LayoutGrid', 'Gift', 'Tag', 'Crown', 'Star', 'Ticket', 'Film', 'Globe', 'Smartphone', 'Headphones', 'Gauge', 'Receipt', 'Coins', 'Users', 'CreditCard', 'Boxes', 'Signal', 'IdCard', 'RefreshCw', 'Repeat', 'FileText', 'Bell', 'Heart', 'MapPin', 'Wallet', 'ShoppingBag', 'Percent', 'Calendar', 'Bookmark'];
 function IconPickerModal({ current, onClose, onPick }: { current?: string | null; onClose: () => void; onPick: (icon: string) => void }) {
@@ -1803,8 +1914,34 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             </div>
           )}
           {/* 칩 불러오기 모달 — 탭(코너 속성)에서 눌러도 뜨도록 탭 바깥(최상단)에 렌더(2026-11-05 사용자 요청). */}
-          {chipLoadOpen && (
-            <ChipLoadModal catalog={catalog} current={chips} titlePrimary={benefitMidKey === '이용지원형'} onClose={() => setChipLoadOpen(false)}
+          {/* 이용지원형(FAQ)만 프로토타입 'FAQ 조회' 모달(트리+검색+소제목+전체선택+중복방지)로, 그 외는 공용 2단 모달(2026-12-04 사용자: 이용지원형 모달 불러오는건 그대로 가져와줘). */}
+          {chipLoadOpen && isSupport && (() => {
+            const addItems = (picks: { category: string; items: ProductOption[] }[], toastKind: string) => {
+              const addedCats = picks.map((p) => p.category).filter((c) => !chips.includes(c));
+              const nextChips = [...chips, ...addedCats];
+              setChips(nextChips);
+              setItemsByKey((m) => {
+                const next = { ...m };
+                for (const p of picks) {
+                  const key = `${isCategory ? 'cat' : 'chip'}:${p.category}`;
+                  const base = next[key] ?? [];
+                  next[key] = [...base, ...p.items.map((it, i) => ({ id: `cat-${p.category}-${base.length + i}-${it.key}`, label: it.title || it.brand || '', icon: it.imageUrl ?? null, link: it.landing ?? undefined, sub: it.brand ?? undefined, mode: 'load' as const }))];
+                }
+                return next;
+              });
+              setDirty((d) => { const n = { ...d }; for (const p of picks) n[`${isCategory ? 'cat' : 'chip'}:${p.category}`] = true; return n; });
+              const firstCat = picks[0]?.category;
+              if (firstCat) setActiveChip(Math.max(0, nextChips.indexOf(firstCat)));
+              setChipLoadOpen(false);
+              const itemN = picks.reduce((s, p) => s + p.items.length, 0);
+              onToast(toastKind.replace('{n}', String(itemN)));
+            };
+            const existingTitles = new Set(Object.values(itemsByKey).flat().map((o) => o.label).filter((s): s is string => !!s));
+            return <FaqLoadModal catalog={catalog} existingTitles={existingTitles} subWord={supportSubLabel} onClose={() => setChipLoadOpen(false)}
+              onAdd={(picks) => addItems(picks, 'FAQ {n}건을 담았어요.')} />;
+          })()}
+          {chipLoadOpen && !isSupport && (
+            <ChipLoadModal catalog={catalog} current={chips} titlePrimary={false} onClose={() => setChipLoadOpen(false)}
               onAdd={(picks) => {
                 // 카테고리(칩) 추가 + 카테고리별 컴포넌트 리스트(itemsByKey)를 한 번에 세팅(2026-11-06).
                 setChips((prev) => [...prev, ...picks.map((p) => p.category).filter((c) => !prev.includes(c))]);
@@ -2023,7 +2160,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             {/* 코너 타이틀 — 바코드명(공통 속성). 2026-12-04 사용자: '코너 레이아웃'(바코드 유형·갱신 주기) 블록은 제외, 타이틀만 유지. */}
             <FormBlock table title="코너 타이틀">
               <FormRow label="코너 타이틀" en="CornerTitle">
-                <input value={barcodeLabel} onChange={(e) => { setBarcodeLabel(e.target.value); onPreviewPatch({ mainTitle: e.target.value || 'T멤버십' }); }} placeholder="코너 타이틀에 노출할 바코드명을 입력하세요" className="h-[32px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                <input value={barcodeLabel} onChange={(e) => { setBarcodeLabel(e.target.value); onPreviewPatch({ mainTitle: e.target.value || 'T멤버십' }); }} placeholder="코너 제목 입력" className="h-[32px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
               </FormRow>
             </FormBlock>
             {/* 랜딩 링크 버튼 설정 — 바코드형도 코너 타이틀 옆 랜딩 버튼 노출(SB 30599-303970, 2026-12-04 사용자: 바코드 밑 랜딩 링크 버튼 복원). 일반 코너 카드와 동일 폼. */}
