@@ -213,11 +213,17 @@ const MISSION_CATALOG: ProductOption[] = [
   { key: 'ms-attend', title: '출석 적립', brand: '매일 최대 5P', cta: '출석하기', imageUrl: null, price: null, badge: '진행중', category: '적립' },
   { key: 'ms-review', title: '리뷰 적립', brand: '최대 50P', cta: '리뷰 쓰기', imageUrl: null, price: null, badge: '진행중', category: '돈 버는 미션' },
 ];
+// 혜택프로그램형 구좌 = As-Is 내부 혜택 프로그램 8종(2026-12-04 사용자: 우선 as-is 기준으로).
+//  어드민 > 내부 프로그램(preset/page.tsx의 혜택프로그램형 basis와 동일). 세부 혜택 문구·랜딩은 프로그램 원장 소유 → 런타임.
 const PROGRAM_CATALOG: ProductOption[] = [
-  { key: 'pg-grade', title: 'T멤버십 등급 혜택', brand: 'T멤버십', imageUrl: null, price: null, badge: null, category: '혜택프로그램' },
-  { key: 'pg-universe', title: '우주패스 구독 혜택', brand: '우주패스', imageUrl: null, price: null, badge: null, category: '혜택프로그램' },
-  { key: 'pg-youth', title: '0 청년 요금제 혜택', brand: '0 청년', imageUrl: null, price: null, badge: null, category: '혜택프로그램' },
-  { key: 'pg-family', title: '결합가족 혜택', brand: '가족결합', imageUrl: null, price: null, badge: null, category: '혜택프로그램' },
+  { key: 'pg-tmembership', title: 'T 멤버십', brand: '', imageUrl: null, price: null, badge: null, category: '혜택프로그램' },
+  { key: 'pg-tday', title: 'T day', brand: '', imageUrl: null, price: null, badge: null, category: '혜택프로그램' },
+  { key: 'pg-vippick', title: 'VIP PICK', brand: '', imageUrl: null, price: null, badge: null, category: '혜택프로그램' },
+  { key: 'pg-global', title: '글로벌여행', brand: '', imageUrl: null, price: null, badge: null, category: '혜택프로그램' },
+  { key: 'pg-club', title: '클럽 멤버십', brand: '', imageUrl: null, price: null, badge: null, category: '혜택프로그램' },
+  { key: 'pg-longterm', title: 'T 장기고객', brand: '', imageUrl: null, price: null, badge: null, category: '혜택프로그램' },
+  { key: 'pg-open', title: '열린 멤버십', brand: '', imageUrl: null, price: null, badge: null, category: '혜택프로그램' },
+  { key: 'pg-gifticon', title: '기프티콘', brand: '', imageUrl: null, price: null, badge: null, category: '혜택프로그램' },
 ];
 const SUPPORT_CATALOG: ProductOption[] = [
   { key: 'sp-datagift', title: '데이터 선물하기', brand: '이용지원', imageUrl: null, price: null, badge: null, category: '이용지원' },

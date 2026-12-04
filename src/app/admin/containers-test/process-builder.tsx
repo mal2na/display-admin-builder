@@ -934,6 +934,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     if (isQuickMenu) return '운영자 고정 + 추천';  // 퀵메뉴(카테고리 탭)는 6+6 — 구좌 전체 추천 불가
     if (isHome) return '운영자 고정 + 추천';  // 메인형·추천형 = 운영자 편성 + 추천(2026-12-03 사용자: 구좌 전체 추천 아님)
     if (missionNoFullRec) return corner.recSource === '운영자 편성' ? '운영자 직접' : '운영자 고정 + 추천';  // 출석체크·룰렛 = 운영자 편성+추천(껍데기 고정·ID 추천) 기본, 운영자 편성(동일 노출)은 선택 시(2026-12-04)
+    if (isBarcode) return '운영자 고정 + 추천';  // 바코드형 = 운영자 편성+추천만(2026-12-04 사용자: 룰렛처럼 단일 노출 구좌, 운영자 편성+추천만 남김)
     // 배너형 = 운영자 편성 / 운영자 편성+추천만(구좌 전체 추천 없음). 단수·복수 모두 두 방식 허용. 2026-12-03 사용자. (isBanner는 아래서 정의되므로 cornerType 직접 비교 — TDZ 회피)
     if (corner.cornerType === '배너형') return (corner.recSource && corner.recSource !== '운영자 편성') ? '운영자 고정 + 추천' : '운영자 직접';
     const rec = corner.recSource ?? '';
@@ -1169,7 +1170,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       information: infoOn,  // 추가 인포메이션 기본값 — 구좌 전체 추천 미리보기(cvmContent)는 이 값을 무시하므로 개인화 코너에서도 복원(2026-11-30 사용자 요청).
     };
     // 코너 랜딩 링크(서브 CTA) — 코너 타이틀이 있는 코너는 사용 여부(subCtaOn) 기본 Y → 값이 비어도 '{Label}'로 노출. N이면 숨김(2026-11-30 사용자 요청: 랜딩 링크가 모든 코너에서 안 뜨던 문제).
-    if (hasCornerTitle) patch.subTitle = (subCtaOn && specHasLanding) ? (buttonTextVal || 'ButtonText') : null;
+    if (hasCornerTitle || isBarcode) patch.subTitle = (subCtaOn && (specHasLanding || isBarcode)) ? (buttonTextVal || 'ButtonText') : null;
     onPreviewPatch(patch);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -2028,6 +2029,32 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 <p className="flex items-start gap-1 rounded-[6px] bg-[var(--th)] px-2 py-1.5 text-[11px] leading-relaxed text-[var(--ink3)]"><Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-[var(--ac)]" /> 바코드 번호는 회원 인증 기반 <b className="mx-0.5">런타임 발급</b> — 미리보기엔 sample 번호로 표시됩니다.</p>
               </div>
             </FormBlock>
+            {/* 랜딩 링크 버튼 설정 — 바코드형도 코너 타이틀 옆 랜딩 버튼 노출(SB 30599-303970, 2026-12-04 사용자: 바코드 밑 랜딩 링크 버튼 복원). 일반 코너 카드와 동일 폼. */}
+            <FormBlock table title="랜딩 링크 버튼 설정">
+              <FormRow label="사용 여부" req>
+                <RadioRow options={['Y', 'N'] as const} value={subCtaOn ? 'Y' : 'N'} onChange={(v) => { const on = v === 'Y'; setSubCtaOn(on); onPreviewPatch({ subTitle: on ? (buttonTextVal || 'ButtonText') : null }); }} />
+              </FormRow>
+              {subCtaOn && (<>
+              <FormRow label="버튼명" req>
+                <input value={buttonTextVal} onChange={(e) => { setButtonTextVal(e.target.value); onPreviewPatch({ subTitle: e.target.value || 'ButtonText' }); }} placeholder="예: 더 보기" className="h-[32px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+              </FormRow>
+              <FormRow label="이동 경로" req>
+                <RadioRow options={['페이지', '상품', '프로모션', '직접 입력'] as const} value={txtRoute} onChange={setTxtRoute} />
+              </FormRow>
+              <FormRow label="경로 상세" req>
+                <div className="flex items-center gap-1.5">
+                  {txtRoute !== '직접 입력' && <button type="button" onClick={() => onToast(`${txtRoute} 경로 불러오기 (데모)`)} className="inline-flex h-[32px] shrink-0 items-center gap-1 rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[12px] font-medium text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)]"><Search className="h-3.5 w-3.5" /> 불러오기</button>}
+                  <div className="flex h-[32px] min-w-0 flex-1 items-center gap-1 rounded-[6px] border border-[var(--line2)] px-2">
+                    <Link2 className="h-3.5 w-3.5 shrink-0 text-[var(--ink4)]" />
+                    <input value={txtLink} onChange={(e) => setTxtLink(e.target.value)} placeholder="예: /membership/starbucks" className="h-full min-w-0 flex-1 bg-transparent text-[12px] focus:outline-none" />
+                  </div>
+                </div>
+              </FormRow>
+              <FormRow label="이동 방식" req>
+                <RadioRow options={['화면 이동', '앱 내 브라우저', '외부 브라우저'] as const} value={txtOpen} onChange={setTxtOpen} />
+              </FormRow>
+              </>)}
+            </FormBlock>
             </div>
           </>)}
           {/* ── 미션(출석체크·룰렛) 컴포넌트 — '컴포넌트' 탭에서 '모두에게 보여줄 미션 1개'를 고른다(운영자 편성). 운영자 편성+추천의 추천 선택은 아래 추천 설정 박스(역시 컴포넌트 탭)에서. 2026-12-04 사용자 요청: 코너 카드/컴포넌트 분리 + 미션·추천 선택을 컴포넌트로. ── */}
@@ -2666,7 +2693,10 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               // 미션(출석·룰렛) = '여러 출석체크 중 맞는 1개를 보여준다'(단일 노출) → 운영자 편성 ↔ 운영자 편성 + 추천 2택, '전부 추천(구좌 전체 추천)'만 차단. 2026-12-04 사용자 재확정.
               //  '운영자 편성 + 추천' = 껍데기는 운영자가 고정하고 '어떤 출석체크냐(ID)'만 추천이 택1(= 다중 슬롯의 '일부 자리 고정'이 아님).
               // 배너형 = '운영자 편성' + '운영자 편성 + 추천'만 허용, '구좌 전체 추천'만 차단(추천이 순번·소재를 개인화 기준·노출 개수로 채움). 2026-12-03 사용자 요청.
-              const blocked = (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (missionNoFullRec && mode === '전부 추천') || (recChoice && !recChoiceFull && mode === '전부 추천') || (isBanner && mode === '전부 추천');
+              // 바코드형 = 룰렛처럼 단일 노출 구좌 → '운영자 편성 + 추천' 하나만 활성(2026-12-04 사용자). 그 외는 기존 규칙.
+              const blocked = isBarcode
+                ? mode !== '운영자 고정 + 추천'
+                : (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (missionNoFullRec && mode === '전부 추천') || (recChoice && !recChoiceFull && mode === '전부 추천') || (isBanner && mode === '전부 추천');
               // 미션(출석·룰렛)은 '미션 1개 통째 노출'이라 설명을 단일 노출 기준으로 재서술(라벨은 공용 유지).
               const sub2 = missionNoFullRec
                 ? (mode === '운영자 직접' ? `모두에게 동일한 ${missionUnit} 1개를 고정 노출해요 (개인화 없음)` : mode === '운영자 고정 + 추천' ? `껍데기는 운영자가 고정, 어떤 ${missionUnit}인지 추천이 골라요` : sub)
