@@ -28,7 +28,7 @@ import { cornerTypeChipClass, layoutLabel, displayLayout, cornerFieldSpec, ZONE_
 import { persoOptionsFor } from '@/lib/personalization-options';
 import { PRESET_SHAPE_GROUPS } from '@/lib/preset-shape-groups';
 import { presetDesignName } from '@/components/preview/preset-design-card';
-import { ChevronRight, ChevronDown, GripVertical, X, Plus, Minus, Maximize2, Copy, Pencil, ShieldCheck, EyeOff, Lock, LockOpen, Trash2, Sparkles, UserCog, Search, Link2, Check, ImageIcon, Info, AlertTriangle, Barcode, ArrowRight, LayoutGrid } from 'lucide-react';
+import { ChevronRight, ChevronDown, GripVertical, X, Plus, Minus, Maximize2, Copy, Pencil, ShieldCheck, EyeOff, Lock, LockOpen, Trash2, Sparkles, UserCog, Search, Link2, Check, ImageIcon, Info, AlertTriangle, Barcode, ArrowRight, LayoutGrid, Ticket } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
 
 // 아이템 아이콘 — 'lucide:<Name>'은 벡터 아이콘, 그 외는 실제 이미지(포스터·로고). 2026-11-05 사용자 요청(메뉴 아이콘을 텍스트에 맞는 벡터로).
@@ -523,7 +523,7 @@ function IconPickerModal({ current, onClose, onPick }: { current?: string | null
 
 // '채우기 → 불러오기' 모달(2단) — 좌: 분류, 우: 그 분류의 항목 멀티선택(2026-11-09 사용자 요청: 3번 카테고리 모달처럼 좌우 2단으로).
 //  ※ 3번(ChipLoadModal)과의 차이 = 여기서는 '항목만' 담는다(카테고리 탭/칩을 만들지 않음). 좌측 분류는 탐색용 필터일 뿐이고, 담기면 평면 리스트(onAdd(ps))로만 들어간다.
-function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single }: { catalog: ProductOption[]; cornerType: string; onClose: () => void; onAdd: (ps: ProductOption[]) => void; single?: boolean }) {
+function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single, promo }: { catalog: ProductOption[]; cornerType: string; onClose: () => void; onAdd: (ps: ProductOption[]) => void; single?: boolean; promo?: boolean }) {
   const [q, setQ] = React.useState('');
   // 좌측 분류 = '전체' + 카탈로그 실제 카테고리. 전체는 전 항목(검색 가능), 나머지는 해당 분류만.
   const realCats = React.useMemo(() => { const s: string[] = []; for (const o of catalog) { const c = o.category ?? '기타'; if (!s.includes(c)) s.push(c); } return s; }, [catalog]);
@@ -535,6 +535,10 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single }: { cat
   // 혜택형 = 3단(분류 → 브랜드 → 혜택). 가운데 칸엔 '브랜드'만 떠서 브랜드×혜택 폭발을 막고,
   //  브랜드를 누르면 '옆 칸(3단)'에 그 브랜드 혜택이 바로 뜬다(드릴인 아님, 2026-12-04 사용자). 상품·배너 등은 2단 평면 목록 유지.
   const isBenefit = cornerType === '혜택·오퍼형' || cornerType === '혜택형';
+  // 이벤트형 = 프로모션 이벤트 리스트 불러오기(2026-12-04 사용자). 브랜드×혜택 3단이 아니라 '이벤트 평면 목록 + 유형 칩 필터'로 띄운다.
+  //  brandMode = 제휴사형 등 '브랜드→혜택 택1' 마스터-디테일(이벤트형은 제외). chipFilter = 상단 분류 칩(혜택형·이벤트형 공용).
+  const brandMode = isBenefit && !promo;
+  const chipFilter = isBenefit || promo;
   const [brandSel, setBrandSel] = React.useState<string | null>(null);
   const brandKey = (o: ProductOption) => o.brand || o.title;
   const brandGroups = React.useMemo(() => {
@@ -558,11 +562,11 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single }: { cat
   // 분류별 선택 개수(좌측 배지) — '항목만' 담는 것을 드러내되, 어느 분류에서 몇 개 골랐는지 보이게.
   const countIn = (c: string) => catalog.filter((o) => (o.category ?? '기타') === c && checked.has(o.key)).length;
   const submit = () => onAdd(catalog.filter((o) => checked.has(o.key)));
-  const kindWord = cornerType === '상태 안내형' ? '상태 카드' : cornerType === '프로필형' ? '프로필 카드' : cornerType === '업무 진입형' ? '메뉴' : cornerType === '콘텐츠 안내형' ? '영화' : cornerType === '배너형' ? '배너' : cornerType === '혜택·오퍼형' ? '혜택' : '상품';
-  const kindLabel = cornerType === '콘텐츠 안내형' ? '지금 등록된 영화에서 선택' : cornerType === '상태 안내형' ? '완성된 상태 카드를 통째로 선택 — 값은 고객 데이터로 자동' : cornerType === '프로필형' ? '완성된 프로필 카드를 통째로 선택 — 값은 고객 데이터로 자동' : cornerType === '배너형' ? '배너 캠페인 관리에 등록된 배너에서 선택(이미지·문구·랜딩 함께)' : cornerType === '업무 진입형' ? '메뉴 관리에 등록된 메뉴에서 선택' : `${kindWord} 분류에서 선택`;
+  const kindWord = promo ? '이벤트' : cornerType === '상태 안내형' ? '상태 카드' : cornerType === '프로필형' ? '프로필 카드' : cornerType === '업무 진입형' ? '메뉴' : cornerType === '콘텐츠 안내형' ? '영화' : cornerType === '배너형' ? '배너' : cornerType === '혜택·오퍼형' ? '혜택' : '상품';
+  const kindLabel = promo ? '프로모션 관리에 등록된 이벤트에서 선택(이름·전시기간·상태 함께)' : cornerType === '콘텐츠 안내형' ? '지금 등록된 영화에서 선택' : cornerType === '상태 안내형' ? '완성된 상태 카드를 통째로 선택 — 값은 고객 데이터로 자동' : cornerType === '프로필형' ? '완성된 프로필 카드를 통째로 선택 — 값은 고객 데이터로 자동' : cornerType === '배너형' ? '배너 캠페인 관리에 등록된 배너에서 선택(이미지·문구·랜딩 함께)' : cornerType === '업무 진입형' ? '메뉴 관리에 등록된 메뉴에서 선택' : `${kindWord} 분류에서 선택`;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div className={cn('flex h-[72vh] w-full flex-col overflow-hidden rounded-[14px] bg-white shadow-xl', isBenefit ? 'max-w-[860px]' : 'max-w-[760px]')} onClick={(e) => e.stopPropagation()}>
+      <div className={cn('flex h-[72vh] w-full flex-col overflow-hidden rounded-[14px] bg-white shadow-xl', brandMode ? 'max-w-[860px]' : 'max-w-[760px]')} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-[var(--line2)] px-4 py-3">
           <Search className="h-4 w-4 text-[var(--ac)]" />
           <h2 className="text-[14px] font-bold text-[var(--ink)]">{kindWord} 불러오기</h2>
@@ -576,8 +580,8 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single }: { cat
             <input value={q} onChange={(e) => { setQ(e.target.value); setBrandSel(null); }} placeholder="이름 검색…" className="h-9 flex-1 bg-transparent text-sm outline-none" autoFocus />
           </div>
         </div>
-        {/* 혜택형: 분류를 '상단 칩 행'으로(좌측 컬럼 제거) → 본문을 브랜드 | 혜택 2단으로 안정화(2026-12-04 사용자: 좌2·우1 불안정). */}
-        {isBenefit && (
+        {/* 혜택형·이벤트형: 분류를 '상단 칩 행'으로(좌측 컬럼 제거) → 본문을 브랜드|혜택(혜택형) 또는 이벤트 평면 목록(이벤트형)으로 안정화(2026-12-04 사용자). */}
+        {chipFilter && (
           <div className="flex flex-wrap gap-1.5 border-b border-[var(--line2)] px-2.5 py-2">
             {cats.map((c) => {
               const cnt = c === '전체' ? checked.size : countIn(c);
@@ -592,8 +596,8 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single }: { cat
           </div>
         )}
         <div className="flex min-h-0 flex-1">
-          {/* 상품·배너 등: 좌측 분류 컬럼(혜택형은 위 칩 행으로 대체). */}
-          {!isBenefit && (
+          {/* 상품·배너 등: 좌측 분류 컬럼(혜택형·이벤트형은 위 칩 행으로 대체). */}
+          {!chipFilter && (
           <div className="w-[170px] shrink-0 overflow-y-auto border-r border-[var(--line2)] p-2">
             {cats.map((c) => {
               const cnt = c === '전체' ? checked.size : countIn(c);
@@ -607,7 +611,7 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single }: { cat
             })}
           </div>
           )}
-          {isBenefit ? (
+          {brandMode ? (
             <>
               {/* 좌: 브랜드 목록(마스터) — 누르면 옆에 그 브랜드 혜택이 바로 뜬다(드릴인 아님). */}
               <div className="w-[300px] shrink-0 overflow-y-auto border-r border-[var(--line2)] p-2">
@@ -652,9 +656,9 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single }: { cat
               </div>
             </>
           ) : (
-            /* 기본(상품·배너·메뉴 등) — 2단(분류 | 평면 목록) */
+            /* 이벤트형(promo)=프로모션 이벤트 평면 목록 / 그 외(상품·배너·메뉴)=분류 | 평면 목록 */
             <div className="min-h-0 flex-1 overflow-y-auto p-2">
-              <p className="px-1 pb-1.5 pt-1 text-[12px] font-semibold text-[var(--ink3)]">{active} <span className="font-normal text-[var(--ink4)]">· {list.length}개</span></p>
+              <p className="px-1 pb-1.5 pt-1 text-[12px] font-semibold text-[var(--ink3)]">{active} <span className="font-normal text-[var(--ink4)]">· {promo ? '이벤트' : ''} {list.length}개</span></p>
               {list.length === 0 ? <p className="py-10 text-center text-[13px] text-[var(--ink4)]">검색 결과가 없습니다.</p> : list.map((p) => {
                 const on = checked.has(p.key);
                 return (
@@ -662,13 +666,22 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single }: { cat
                     {single
                       ? <span className={cn('grid h-4 w-4 shrink-0 place-items-center rounded-full border', on ? 'border-[var(--ac)]' : 'border-[var(--line3)]')}>{on && <span className="h-2 w-2 rounded-full bg-[var(--ac)]" />}</span>
                       : <span className={cn('grid h-4 w-4 shrink-0 place-items-center rounded-[4px] border', on ? 'border-[var(--ac)] bg-[var(--ac)] text-white' : 'border-[var(--line3)]')}>{on && <Check className="h-3 w-3" />}</span>}
-                    <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[8px] bg-[var(--ac2)] text-[var(--ac)]">
-                      <ItemIcon src={p.imageUrl} brand={p.brand || p.title} iconClass="h-5 w-5" imgClass="h-full w-full object-cover" />
-                    </span>
+                    {promo ? (
+                      /* 이벤트 = 로고 대신 티켓 아이콘(프로모션엔 브랜드 이미지가 없음) */
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[8px] bg-[var(--ac2)] text-[var(--ac)]"><Ticket className="h-5 w-5" /></span>
+                    ) : (
+                      <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[8px] bg-[var(--ac2)] text-[var(--ac)]">
+                        <ItemIcon src={p.imageUrl} brand={p.brand || p.title} iconClass="h-5 w-5" imgClass="h-full w-full object-cover" />
+                      </span>
+                    )}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-semibold text-[var(--ink)]">{p.title}</span>
                       <span className="block truncate text-[11px] text-[var(--ink4)]">{[p.brand, p.price].filter(Boolean).join(' · ')}</span>
                     </span>
+                    {promo && p.badge && (
+                      /* 상태 칩 — 프로모션 목록의 상태 표기를 그대로(진행중·기간종료 등) */
+                      <span className={cn('shrink-0 rounded-[6px] px-1.5 py-0.5 text-[11px] font-semibold', /진행중/.test(p.badge) ? 'bg-[#e6f6ec] text-[#00a058]' : /중단|종료/.test(p.badge) ? 'bg-[var(--th)] text-[var(--ink4)]' : 'bg-[var(--ac2)] text-[var(--ac)]')}>{p.badge}</span>
+                    )}
                   </button>
                 );
               })}
@@ -677,7 +690,7 @@ function ProductLoadModal({ catalog, cornerType, onClose, onAdd, single }: { cat
         </div>
         <div className="border-t border-[var(--line2)] p-3">
           <button type="button" disabled={checked.size === 0} onClick={submit}
-            className="h-[44px] w-full rounded-[10px] bg-[var(--ac)] text-[14px] font-bold text-white hover:bg-[var(--ac-h)] disabled:opacity-50">{kindWord === '배너' ? '배너 가져오기' : (kindWord === '상태 카드' || kindWord === '프로필 카드') ? `${kindWord} 가져오기` : (kindWord === '메뉴' || kindWord === '영화' ? `${kindWord} 추가` : '이 항목 담기')}{!single && checked.size > 0 ? ` (${checked.size})` : ''}</button>
+            className="h-[44px] w-full rounded-[10px] bg-[var(--ac)] text-[14px] font-bold text-white hover:bg-[var(--ac-h)] disabled:opacity-50">{promo ? '이벤트 담기' : kindWord === '배너' ? '배너 가져오기' : (kindWord === '상태 카드' || kindWord === '프로필 카드') ? `${kindWord} 가져오기` : (kindWord === '메뉴' || kindWord === '영화' ? `${kindWord} 추가` : '이 항목 담기')}{!single && checked.size > 0 ? ` (${checked.size})` : ''}</button>
         </div>
       </div>
     </div>
@@ -1161,7 +1174,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   //  퀵메뉴는 '추가 퀵메뉴'가 자체 폴백, 미션(출석·룰렛)은 매핑 풀에서 추천이 대체(2026-12-03 사용자 요청: 제휴사형 리스트형은 운영자 편성으로 대체 누르면 5번에 떠야 함).
   const fillMixToFifth = fillMode === '운영자 고정 + 추천' && !isChip && !isMission;
   const fallbackToFifth = showFillMode && (fillMode === '전부 추천' || fillMixToFifth);
-  const itemWord = corner.cornerType === '콘텐츠 안내형' ? '영화' : isStatus ? '상태' : isProfile ? '고객정보' : corner.cornerType === '업무 진입형' ? '메뉴' : isBanner ? '배너' : isBenefitList ? '혜택' : '항목';
+  const itemWord = corner.cornerType === '콘텐츠 안내형' ? '영화' : isStatus ? '상태' : isProfile ? '고객정보' : corner.cornerType === '업무 진입형' ? '메뉴' : isBanner ? '배너' : benefitMidKey === '이벤트형' ? '이벤트' : isBenefitList ? '혜택' : '항목';
   const loadFields = corner.cornerType === '콘텐츠 안내형' ? '이미지·제목·평점·예매율' : (isStatus || isProfile) ? '값 자동(@me)' : isBanner ? '배너 이미지·문구·랜딩' : '로고·혜택 문구·브랜드';
   // 좌측 미리보기에 '실제로 보이는' 항목을 ③채우기 기본값으로 — 채워진 코너는 그 코너의 콘텐츠와 1:1 일치(2026-11-05 사용자 요청).
   const PV_PLACEHOLDER = /^(CornerTitle|ItemTitle|SubTitle|SubText|ButtonText|Caption\d*|Chip\d+|Title|라벨|주요 값|배너 타이틀|상품 \d|혜택 \d)/;
@@ -2190,7 +2203,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           </div>
           {/* 불러오기 모달 — 유형별 카탈로그에서 멀티 셀렉으로 담기 */}
           {loadForId && (
-            <ProductLoadModal catalog={catalog} cornerType={isStatus ? '상태 안내형' : corner.cornerType} single={isBanner && bannerSingle} onClose={() => setLoadForId(null)}
+            <ProductLoadModal catalog={catalog} cornerType={isStatus ? '상태 안내형' : corner.cornerType} single={isBanner && bannerSingle} promo={benefitMidKey === '이벤트형'} onClose={() => setLoadForId(null)}
               onAdd={(ps) => { addFromCatalog(ps); if (isBanner) loadCardsToPreview(ps); onToast(`${ps.length}개 담음`); }} />
           )}
           {/* 아이콘 선택 모달 — 행 아이콘 영역 클릭 시(2026-11-05 사용자 요청) */}
