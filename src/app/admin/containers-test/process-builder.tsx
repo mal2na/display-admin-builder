@@ -1654,7 +1654,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     return (
       <div className="mb-4 rounded-[10px] border border-[#e8ddff] bg-[#faf9ff] p-3">
         <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-bold text-[#6D28D9]"><Link2 className="h-3.5 w-3.5" /> 모두에게 보여줄 {unit}</p>
-        <p className="mb-2.5 text-[11px] leading-relaxed text-[var(--ink4)]">개인화 없이 <b className="text-[#6D28D9]">모두에게 동일한 {unit} 1개</b>를 노출합니다. 보상·진행은 연결된 미션에서 내려오고, 타이틀·노출 규격은 아래 코너 카드에서 설정합니다.</p>
+        <p className="mb-2.5 text-[11px] leading-relaxed text-[var(--ink4)]">개인화 없이 <b className="text-[#6D28D9]">모두에게 동일한 {unit} 1개</b>를 노출합니다. 보상·진행은 연결된 미션에서 내려오고, 타이틀·노출 규격은 <b>코너 카드</b> 탭에서 설정합니다.</p>
         <div className="relative">
           <select value={linkedMission} onChange={(e) => setLinkedMission(e.target.value)}
             className="h-[38px] w-full appearance-none rounded-[var(--r-field)] border border-[var(--line3)] bg-white px-3 pr-9 text-[13px] text-[var(--ink)] focus:border-[var(--ac)] focus:outline-none">
@@ -1696,14 +1696,15 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           )}
           {/* ── 코너 속성 / 아이템 탭 — 등록을 나눠서(2026-11-05 사용자 요청). 코너 속성이 없으면(배너형 등) 아이템만 노출. 카드 1장 유형(프로필·상태)은 탭 없음.
                컴포넌트가 0이면(출석체크·룰렛 등 연결할 미션으로만 구성 → 컴포넌트 탭이 빈 경우) 세그먼티드 컨트롤을 숨기고 코너 카드만 노출(2026-12-03 사용자 요청). ── */}
-          {(hasCornerTitle || hasButtonText || availOptions.length > 0) && !cardOnly && !isMission && (
+          {/* 출석체크·룰렛(미션)도 코너 카드/컴포넌트 탭으로 분리 — '모두에게 보여줄 미션' 선택·추천 선택을 컴포넌트 탭으로(2026-12-04 사용자 요청). */}
+          {(hasCornerTitle || hasButtonText || availOptions.length > 0) && !cardOnly && (
             <div className="mb-3 mt-1 flex gap-1.5 rounded-[8px] border border-[var(--line2)] bg-[var(--th)] p-1 text-[12px] font-semibold">
               <button type="button" onClick={() => setFillTab('코너')} className={cn('flex-1 rounded-[6px] border px-3 py-1.5 text-center transition', fillTab === '코너' ? 'border-[var(--line3)] bg-white text-[var(--ac)] shadow-sm' : 'border-transparent text-[var(--ink3)] hover:text-[var(--ink2)]')}>코너 카드</button>
-              <button type="button" onClick={() => setFillTab('아이템')} className={cn('flex-1 rounded-[6px] border px-3 py-1.5 text-center transition', fillTab === '아이템' ? 'border-[var(--line3)] bg-white text-[var(--ac)] shadow-sm' : 'border-transparent text-[var(--ink3)] hover:text-[var(--ink2)]')}>컴포넌트 <span className="font-normal opacity-70">· {items.length}</span></button>
+              <button type="button" onClick={() => setFillTab('아이템')} className={cn('flex-1 rounded-[6px] border px-3 py-1.5 text-center transition', fillTab === '아이템' ? 'border-[var(--line3)] bg-white text-[var(--ac)] shadow-sm' : 'border-transparent text-[var(--ink3)] hover:text-[var(--ink2)]')}>컴포넌트{!isMission && <span className="font-normal opacity-70"> · {items.length}</span>}</button>
             </div>
           )}
           {/* ── 코너 카드 — SB(BO-AIM-DSP-PG557) 폼블록: 배너 설정 · 코너 타이틀 · 버튼 설정 · 카테고리. 2026-11-12 사용자 요청(작업자 SB 정렬). 카드 1장 유형(상태 안내형)은 타이틀 없이 '카드 가져오기'만(2026-11-12 사용자 요청). ── */}
-          {(hasCornerTitle || hasButtonText || availOptions.length > 0) && (fillTab === '코너' || isMission) && !cardOnly && (
+          {(hasCornerTitle || hasButtonText || availOptions.length > 0) && fillTab === '코너' && !cardOnly && (
             <div className="mb-1">
               {/* 상단 이미지 → 추천 맥락 헤더 → 코너 타이틀 순(CN-DSP-0001 정의: 이미지가 맨 위, 2026-11-25 사용자 요청). */}
               {/* 배너 설정 — 배너 옵션이 있는 유형만 */}
@@ -1914,8 +1915,10 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             </FormBlock>
             </div>
           </>)}
-          {/* ── 아이템 탭(또는 코너 속성이 없는 유형)에서만 아이템 리스트 노출 ── */}
-          {!cardOnly && !isBarcode && (!(hasCornerTitle || hasButtonText || availOptions.length > 0) || fillTab === '아이템') && (
+          {/* ── 미션(출석체크·룰렛) 컴포넌트 — '컴포넌트' 탭에서 '모두에게 보여줄 미션 1개'를 고른다(운영자 편성). 운영자 편성+추천의 추천 선택은 아래 추천 설정 박스(역시 컴포넌트 탭)에서. 2026-12-04 사용자 요청: 코너 카드/컴포넌트 분리 + 미션·추천 선택을 컴포넌트로. ── */}
+          {isMission && fillTab === '아이템' && fillMode === '운영자 직접' && missionSelectorEl()}
+          {/* ── 아이템 탭(또는 코너 속성이 없는 유형)에서만 아이템 리스트 노출 — 미션은 위 전용 블록으로 대체 ── */}
+          {!cardOnly && !isBarcode && !isMission && (!(hasCornerTitle || hasButtonText || availOptions.length > 0) || fillTab === '아이템') && (
           <>
           {/* 카테고리 설정 + 컴포넌트를 하나의 박스로 묶는다(2026-12-03 사용자 요청: 개인화 기준 박스처럼 하나로). 내부는 카테고리 설정 ─ (간격) ─ 컴포넌트. */}
           <div className="rounded-[12px] border border-[var(--line2)] bg-white p-4">
@@ -2571,8 +2574,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       {!isHome && (src === '운영자 편성' || (isData && !isProfile) || fillForFallback || fillMode === '전부 추천') ? (
         <Sec n={nFillSec} title={forcePersonal ? '연결할 미션' : (fillForFallback && fillMode !== '전부 추천') ? '대체 항목 (추천이 비면 노출)' : (FILL_MODE_SEC_TITLE[fillMode] ?? '채우기')} hint={forcePersonal ? '노출할 미션을 선택합니다' : '노출할 데이터를 설정합니다'}>
 
-          {/* ── 미션 연결(출석체크·룰렛) — 운영자 편성(모두에게 동일 노출)일 때만 '모두에게 보여줄 미션 1개'를 고른다. 전부 추천이면 CVM이 고객마다 택1하므로 지정 없음(빈 구좌). 2026-12-04 사용자 재확정. ── */}
-          {isMission && fillMode === '운영자 직접' && missionSelectorEl()}
+          {/* 미션 연결(출석체크·룰렛)의 '모두에게 보여줄 미션 1개' 선택은 컴포넌트 탭(fillContentEl) 안으로 이동(2026-12-04 사용자 요청). */}
 
           {/* ── 컴포넌트(요소) 영역 — 개인화 기준 위 박스(네모)는 제거(2026-12-03 사용자 요청). 타이틀만 두고 바깥 박스 없음. '전부 추천'은 운영자 콘텐츠 없음. ── */}
           <div>
@@ -2632,7 +2634,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {/* 개인화(추천) 설정 — '운영자 고정 + 추천' 또는 '전부 추천'일 때. 위 '불러오기(추가)' 블록과 붙지 않게 상단 간격. 출석체크·룰렛(미션)은 '연결할 미션'으로 채우므로 이 영역 제외(2026-11-30 사용자 요청). 퀵메뉴는 전용 블록(quickMenuFillEl)에서 추천 개수까지 처리하므로 이 공용 개인화 box 제외(2026-12-03 SB v0.41).
               코너 카드/컴포넌트 탭이 있으면 '컴포넌트' 탭에서만(= 컴포넌트 리스트 아래) 노출하고 '코너 카드' 탭에는 숨긴다(2026-12-03 사용자 요청: 개인화 기준·추천 개수는 코너 카드에 안 뜨고 컴포넌트 밑으로). 탭이 없는 유형은 항상 노출. */}
           {/* '전부 추천'(구좌 전체 추천)은 코너 카드/컴포넌트 탭과 무관하게 개인화 박스(후보 코너 유형·추천 개수)를 항상 노출 — 탭 게이트에 가려 '코너 여러 개 선택' UI가 사라지던 버그(2026-12-03 사용자 요청). 운영자 편성+추천만 '컴포넌트' 탭에서(운영자 고정 리스트 아래). */}
-          {fillMode !== '운영자 직접' && !forcePersonal && !isChip && (fillMode === '전부 추천' || !((hasCornerTitle || hasButtonText || availOptions.length > 0) && !cardOnly && !isMission && fillTab === '코너')) && (
+          {fillMode !== '운영자 직접' && !forcePersonal && !isChip && (fillMode === '전부 추천' || !((hasCornerTitle || hasButtonText || availOptions.length > 0) && !cardOnly && fillTab === '코너')) && (
           /* 개인화(추천) 설정도 '운영자 고정 항목'과 짝을 맞춰 하나의 박스로 묶음(개인화 기준·추천 개수 등). 2026-12-03 사용자 요청. */
           <div className={cn('mb-4 mt-4 rounded-[12px] border border-[var(--line2)] bg-white p-4')}>
             {/* 안내문구(Sparkles 설명문) 제거 — 2026-12-03 사용자 요청: 쓸데없는 설명문 다 지움. */}
