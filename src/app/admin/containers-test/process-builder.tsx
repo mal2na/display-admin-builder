@@ -1225,8 +1225,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     if (isChip) return Array.from({ length: 12 }, (_, i) => ({ id: `qm-${i}`, label: '', mode: 'load' as const }));
     // 혜택형도 '껍데기(깡통) 불러오기' — ③ 컴포넌트는 비워서 시작하고, 운영자가 '등록된 혜택에서 불러오기'(모달)로 직접 담는다(2026-11-26 사용자 요청: 껍데기인데 컴포넌트가 다 차있는 게 이상).
     //  카테고리 탭을 실제로 켠 경우(chipMode)만 제외 — 그땐 아래 카테고리별 시드가 처리. 카테고리형 '정의'만 가진 코너(세로형(카테고리형) 등)라도 카테고리 설정이 OFF(flat)면 빈 상태로 시작(2026-12-03 사용자 요청: 데이터 안 들어있는 상태로 제공).
-    // 단, 이미 불러와 저장된(미리보기에 실제 반영된) 항목이 있으면 그걸로 복원한다 — 다른 페이지 갔다 와도 ③ 리스트가 사라지지 않게(2026-12-04 사용자 요청: 좌측 미리보기는 남는데 ③에서 사라짐). 신규 shell은 previewItems()가 플레이스홀더를 걸러 []라 깡통 시작 유지.
-    if (isBenefitType && !chipMode) { const pv = previewItems(); return pv.length ? pv : []; }
+    // 단, 이미 불러와 저장된(미리보기에 실제 반영된) 항목이 있으면 그걸로 복원한다 — 다른 페이지 갔다 와도 ③ 리스트가 사라지지 않게(2026-12-04 사용자 요청: 좌측 미리보기는 남는데 ③에서 사라짐). 신규 shell은 previewItems()가 플레이스홀더를 걸러 [].
+    //  리스트형(세로형) 혜택 코너는 ③ 컴포넌트를 '빈 제휴사 컴포넌트 3개'로 시작한다 — 좌측 미리보기 3슬롯과 개수를 맞춘다(2026-12-04 사용자: 컴포넌트에도 비어있는 상태로 3개). 로드/입력 전이라 전부 빈 행, 하단 '불러오기'로 담으면 빈 행을 치우고 채운다.
+    if (isBenefitType && !chipMode) { const pv = previewItems(); if (pv.length) return pv; return isBenefitList ? Array.from({ length: 3 }, (_, i) => ({ id: `empty-${i}`, label: '', mode: 'load' as const })) : []; }
     // 카테고리형 — 활성 카테고리(칩)에 해당하는 카탈로그 항목으로 시드. 카테고리를 바꾸면 그 카테고리 리스트로 교체된다(2026-11-09 사용자 요청: 카페·베이커리·외식 전환 시 변경).
     if (chipMode && isCategory && catalog.length) {
       const activeCat = chips[chipIdx];
@@ -1341,7 +1342,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 멀티 셀렉으로 담기 — 아이콘+텍스트+링크를 '한 번에' 불러온다. 첫 항목은 누른 행을 채우고, 나머지는 그 뒤 새 행으로.
   const addFromCatalog = (ps: ProductOption[]) => {
     if (ps.length === 0) return;
-    updateItems((xs) => {
+    updateItems((xs0) => {
+      // '빈 컴포넌트 3개' 시작(리스트형)에서 하단 '불러오기'(APPEND)로 담으면 손 안 댄 빈 행을 먼저 치운다(2026-12-04 사용자). 행별 불러오기(idx>=0)는 그 슬롯만 교체하므로 그대로 둔다.
+      const xs = loadForId === APPEND_LOAD ? xs0.filter((x) => x.label || x.icon || x.link || x.sub) : xs0;
       const idx = xs.findIndex((x) => x.id === loadForId);
       const mapped: FillItem[] = ps.map((p, i) => ({
         id: i === 0 && idx >= 0 ? loadForId! : `load-${Date.now()}-${i}`,
@@ -2000,20 +2003,21 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {/* 카테고리형 칩 관리(카테고리 선택·불러오기)는 위 '카테고리 탭 설정' 폼블록으로 통합 — SB PG558대로(2026-12-03 사용자 요청: 카테고리 UI를 SB 폼으로). 별도 칩 박스 제거. */}
           {/* 배너 안내문구(노란 경고 박스) 제거 → 아래 '컴포넌트(요소)' 타이틀의 ⓘ 툴팁으로 이동(2026-12-03 사용자 요청). */}
           {/* ── 아이템 — 실제 노출 항목 리스트. SB(상품 전시 수정) 표 규격: 회색 헤더 + 단일 보더 컨테이너 + 행 구분선(행은 인라인 편집 유지). ── */}
-          {chipMode && (
-            <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[12px]">
-              <span className="font-semibold text-[var(--ink2)]">{isCategory ? '카테고리' : '칩'} <span className="text-[var(--ac)]">&lsquo;{chips[chipIdx]}&rsquo;</span>의 {isCategory ? '컴포넌트' : '메뉴'}</span>
-              <span className="text-[var(--ink4)]">— 위 {isCategory ? '카테고리' : '칩'}를 눌러 따로 구성</span>
-            </div>
-          )}
+          {/* 카테고리 '카페'의 컴포넌트 — 위 카테고리를 눌러 따로 구성' 안내 제거(2026-12-04 사용자 요청). */}
           {/* 카테고리 설정 블록과 컴포넌트 영역이 붙어 보이지 않게 간격(2026-12-03 사용자 요청: 카테고리 설정이랑 컴포넌트 UI가 너무 붙어 있어). */}
           {(isCategory || availOptions.includes('칩')) && <div aria-hidden className="h-6" />}
           {/* 컴포넌트 라벨 + 양 옆 없는 테이블(border-y). 비배너형은 컬럼 헤더(순서·이미지·컴포넌트 타이틀·이동 링크·불러오기·삭제). 2026-11-11 사용자 요청. */}
           <SubTitle desc={isBanner ? undefined : `${itemWord} ${items.length}개`} tip={isBanner ? ("배너 소재는 ‘배너 캠페인 관리’에서 등록하고, 이 화면에서는 ‘배너 불러오기’로 선택해 구성합니다." + (bannerSingle ? " 단수형은 배너 1개만 담을 수 있어요." : "")) : undefined}>{isBanner ? '컴포넌트(요소)' : '컴포넌트'}</SubTitle>
           <div className={cn('border-y border-[var(--line2)]', isProduct && 'overflow-x-auto')}>
-          {!isBanner && !isChip && !isProduct && items.length > 0 && (
-            <div className={cn('grid items-center gap-1.5 border-b border-[var(--line2)] bg-[var(--th)] px-2.5 py-2.5 text-[13px] font-medium text-[var(--ink2)] whitespace-nowrap', isBenefitType ? 'grid-cols-[26px_42px_minmax(0,1fr)_64px_22px]' : 'grid-cols-[26px_42px_minmax(0,1.6fr)_minmax(0,1fr)_64px_22px]')}>
-              <span className="text-center">순서</span><span className="text-center">이미지</span><span>타이틀</span>{!isBenefitType && <span>링크</span>}<span className="text-center">불러오기</span><span />
+          {/* 혜택형 — SB v0.41(34117) 단일 행: 순서·이미지·제휴사명·타이틀·경로 상세·삭제(2026-12-04 사용자 요청: 한 줄로). */}
+          {isBenefitType && !isBanner && !isChip && !isProduct && items.length > 0 && (
+            <div className="grid grid-cols-[22px_40px_minmax(72px,0.82fr)_minmax(0,1.7fr)_minmax(72px,1fr)_20px] items-center gap-1.5 border-b border-[var(--line2)] bg-[var(--th)] px-2.5 py-2.5 text-[13px] font-medium text-[var(--ink2)] whitespace-nowrap">
+              <span className="text-center">순서</span><span className="text-center">이미지</span><span>제휴사명</span><span>타이틀</span><span>경로 상세</span><span />
+            </div>
+          )}
+          {!isBenefitType && !isBanner && !isChip && !isProduct && items.length > 0 && (
+            <div className="grid grid-cols-[26px_42px_minmax(0,1.6fr)_minmax(0,1fr)_64px_22px] items-center gap-1.5 border-b border-[var(--line2)] bg-[var(--th)] px-2.5 py-2.5 text-[13px] font-medium text-[var(--ink2)] whitespace-nowrap">
+              <span className="text-center">순서</span><span className="text-center">이미지</span><span>타이틀</span><span>링크</span><span className="text-center">불러오기</span><span />
             </div>
           )}
           {/* 상품형 테이블 컬럼 헤더 — No·이미지·컴포넌트 타이틀·할인율·가격·기간·서브 텍스트·경로 상세·(액션). SB PG557(2026-11-17 사용자 요청). */}
@@ -2141,12 +2145,43 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 </div>
                 );
               }
-              // 이미지 기반 유형(영화·혜택·상품) — 양 옆 없는 테이블 행(컬럼 헤더 정렬). 썸네일 클릭 시 이미지 교체. 2026-11-11 사용자 요청.
+              // 혜택형(제휴사·이벤트·혜택프로그램 등) — SB v0.41(34117) 단일 행: 순서·이미지·제휴사명(원장)·타이틀(편집)·경로 상세(원장)·삭제.
+              //  제휴사명·경로 상세는 제휴사 혜택 원장이 소유 → 조회 전용. 타이틀(혜택 문구)만 편집(AI 추천은 타이틀 셀 안 아이콘 버튼). 이미지 클릭 = 불러오기(2026-12-04 사용자 요청: 한 줄로).
+              if (isBenefitType) {
+                return (
+                <div className="grid grid-cols-[22px_40px_minmax(72px,0.82fr)_minmax(0,1.7fr)_minmax(72px,1fr)_20px] items-center gap-1.5 px-2.5 py-2">
+                  {/* 순서 */}
+                  <span ref={h.setRef} {...h.props} className="flex cursor-grab touch-none justify-center text-[var(--ink4)]"><GripVertical className="h-4 w-4" /></span>
+                  {/* 이미지 — 썸네일(클릭 시 불러오기) */}
+                  <button type="button" onClick={() => (canLoad ? setLoadForId(o.id) : onToast('불러오기 (데모)'))} title="혜택 불러오기"
+                    className={cn('grid h-9 w-9 place-items-center overflow-hidden rounded-[6px] transition', o.icon ? 'border border-[var(--line2)] bg-[var(--th)]' : 'border border-dashed border-[var(--line3)] bg-white text-[var(--ink4)] hover:border-[var(--ac)] hover:text-[var(--ac)]')}>
+                    {o.icon ? <ItemIcon src={o.icon} brand={o.sub || o.label} iconClass="h-4 w-4" imgClass="h-full w-full object-contain" /> : <ImageIcon className="h-4 w-4" />}
+                  </button>
+                  {/* 제휴사명 — 제휴사 혜택 원장 소유(조회 전용) */}
+                  <input value={o.sub ?? ''} disabled readOnly placeholder="제휴사명 (원장)" title="제휴사명 — 제휴사 혜택 원장이 소유해 조회 전용이에요."
+                    className="h-[32px] min-w-0 cursor-not-allowed rounded-[6px] border border-[var(--line2)] bg-[var(--th)] px-2 text-[13px] text-[var(--ink3)]" />
+                  {/* 타이틀 — 혜택 문구(편집). 비어 있으면 AI 추천으로 초안 생성(아이콘 버튼). */}
+                  <div className="flex min-w-0 items-center gap-1">
+                    <input value={o.label} onChange={(e) => setItemLabel(o.id, e.target.value)} placeholder="타이틀 (혜택 문구)" className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                    <button type="button" onClick={() => genAiCopy(o)} title={`${o.sub || o.label || '이 브랜드'}에 맞는 혜택 문구를 하나 생성해요 (초안 · 눌러서 다른 후보)`}
+                      className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[6px] border border-[#cfd2ff] bg-[var(--ac2)] text-[var(--ac)] hover:bg-[#e6e8ff]"><Sparkles className="h-3.5 w-3.5" /></button>
+                  </div>
+                  {/* 경로 상세 — 제휴사 혜택 원장 소유(조회 전용) */}
+                  <div className="flex h-[32px] min-w-0 items-center gap-1 rounded-[6px] border border-[var(--line2)] bg-[var(--th)] px-2" title="경로 상세 — 제휴사 혜택 원장이 소유해 조회 전용이에요.">
+                    <Link2 className="h-3.5 w-3.5 shrink-0 text-[var(--ink5)]" />
+                    <input value={o.link ?? ''} disabled readOnly placeholder="/path (원장)" className="h-full min-w-0 flex-1 cursor-not-allowed bg-transparent text-[12px] text-[var(--ink4)]" />
+                  </div>
+                  {/* 삭제 */}
+                  <button type="button" onClick={() => tryRemove(o)} className="grid h-6 w-6 place-items-center justify-self-center rounded-[6px] text-[var(--ink4)] hover:bg-[#fff0f1] hover:text-[var(--bad)]"><X className="h-3.5 w-3.5" /></button>
+                </div>
+                );
+              }
+              // 이미지 기반 유형(영화·콘텐츠·상품) — 양 옆 없는 테이블 행(컬럼 헤더 정렬). 썸네일 클릭 시 이미지 교체. 2026-11-11 사용자 요청.
               //  ③ 화면이 편집 상태 → 문구(제목)는 항상 편집 가능. '수정'은 원장에 연결된 '링크'에만(2026-11-10 사용자 요청).
               const connected = o.mode === 'load';
               const linkEdit = !connected || !!rowEdit[o.id];
               return (
-              <div className={cn('grid items-center gap-1.5 px-2.5 py-2', isBenefitType ? 'grid-cols-[26px_42px_minmax(0,1fr)_64px_22px]' : 'grid-cols-[26px_42px_minmax(0,1.6fr)_minmax(0,1fr)_64px_22px]')}>
+              <div className="grid grid-cols-[26px_42px_minmax(0,1.6fr)_minmax(0,1fr)_64px_22px] items-center gap-1.5 px-2.5 py-2">
                 {/* 순서 */}
                 <span ref={h.setRef} {...h.props} className="flex cursor-grab touch-none justify-center text-[var(--ink4)]"><GripVertical className="h-4 w-4" /></span>
                 {/* 이미지 — 썸네일(불러온 이미지, 클릭 시 교체) */}
@@ -2155,36 +2190,17 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   {o.icon ? <ItemIcon src={o.icon} brand={o.sub || o.label} iconClass="h-4 w-4" imgClass="h-full w-full object-contain" /> : <ImageIcon className="h-4 w-4" />}
                 </button>
                 {/* 타이틀 셀 */}
-                {isBenefitType ? (
-                  /* 혜택형: 상단=혜택 문구 입력(불러오기 전까지 길게) + 'AI 추천'(상단 입력에만). 하단=브랜드명·링크 둘 다 조회 전용 비활성 인풋(제휴사 혜택 원장 소유). 별도 링크 칼럼·'콘텐츠 연결' 라벨 제거(2026-12-04 사용자 요청). */
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      <button type="button" onClick={() => genAiCopy(o)} title={`${o.sub || o.label || '이 브랜드'}에 맞는 혜택 문구를 하나 생성해요 (초안 · 눌러서 다른 후보)`}
-                        className="flex h-[30px] shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] border border-[#cfd2ff] bg-[var(--ac2)] px-2 text-[11px] font-semibold text-[var(--ac)] hover:bg-[#e6e8ff]"><Sparkles className="h-3.5 w-3.5" /> AI 추천</button>
-                      <input value={o.label} onChange={(e) => setItemLabel(o.id, e.target.value)} placeholder="혜택 문구 (비어 있으면 AI 추천)" className="h-[30px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
-                    </div>
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      <input value={o.sub ?? ''} disabled readOnly placeholder="브랜드명 (원장)" title="브랜드명 — 제휴사 혜택 원장이 소유해 조회 전용이에요."
-                        className="h-[28px] w-[38%] min-w-0 shrink-0 cursor-not-allowed rounded-[6px] border border-[var(--line2)] bg-[var(--th)] px-2 text-[12px] text-[var(--ink3)]" />
-                      <input value={o.link ?? ''} disabled readOnly placeholder="연결 링크 (원장)" title="연결 링크 — 제휴사 혜택 원장이 소유해 조회 전용이에요."
-                        className="h-[28px] min-w-0 flex-1 cursor-not-allowed rounded-[6px] border border-[var(--line2)] bg-[var(--th)] px-2 text-[12px] text-[var(--ink3)]" />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex min-w-0 flex-col gap-1">
-                    {isContentGuide ? (
-                      <span className="flex h-[30px] min-w-0 items-center truncate rounded-[6px] bg-[var(--th)] px-2 text-[13px] text-[var(--ink2)]" title="제목 — 콘텐츠 연결이라 수정 불가(불러오기로 교체)">{o.label || <span className="text-[var(--ink4)]">콘텐츠 제목</span>}</span>
-                    ) : (
-                      <input value={o.label} onChange={(e) => setItemLabel(o.id, e.target.value)} placeholder={`${itemWord} 제목`} className="h-[30px] w-full min-w-0 rounded-[6px] border border-[var(--line2)] px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
-                    )}
-                  </div>
-                )}
-                {/* 링크 칼럼 — 혜택형은 제거(하단 인풋으로 이동), 그 외 유지 */}
-                {!isBenefitType && (
+                <div className="flex min-w-0 flex-col gap-1">
+                  {isContentGuide ? (
+                    <span className="flex h-[30px] min-w-0 items-center truncate rounded-[6px] bg-[var(--th)] px-2 text-[13px] text-[var(--ink2)]" title="제목 — 콘텐츠 연결이라 수정 불가(불러오기로 교체)">{o.label || <span className="text-[var(--ink4)]">콘텐츠 제목</span>}</span>
+                  ) : (
+                    <input value={o.label} onChange={(e) => setItemLabel(o.id, e.target.value)} placeholder={`${itemWord} 제목`} className="h-[30px] w-full min-w-0 rounded-[6px] border border-[var(--line2)] px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                  )}
+                </div>
+                {/* 링크 칼럼 */}
                 <div className="min-w-0">
                   <LinkEditRow link={o.link} editing={linkEdit} onToggle={() => toggleRowEdit(o.id)} onChange={(v) => setItemLink(o.id, v)} source={isContentGuide ? '콘텐츠' : '원장'} locked={isContentGuide || LOCK_PRESET} />
                 </div>
-                )}
                 {/* 불러오기 — 텍스트 버튼(2026-12-04 사용자 요청: 돋보기 → [불러오기]) */}
                 <div className="flex justify-center">
                   {canLoad ? (

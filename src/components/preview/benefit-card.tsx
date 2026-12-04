@@ -262,8 +262,10 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
     );
   }
 
-  // ── 리스트형(기본): 세로 리스트(썸네일 + 타이틀 + 보조). 최소 3행 — 코너 유형 관리·코너 추가 썸네일과 개수 통일(2026-12-04 사용자: 리스트형 3개씩).
-  const rows = itemsOf(corner.components, itemPh ?? '{혜택 프로그램 내용}', itemPh ?? '{혜택 프로그램 내용}', 3);
+  // ── 리스트형(기본): 세로 리스트(썸네일 + 타이틀 + 보조). 행 개수 = 실제 컴포넌트 개수를 따른다(최소 1).
+  //  껍데기 '3개씩'은 패딩이 아니라 실제 컴포넌트 3개(guideCornerPreview count:3 · BenefitCornerPreview 3슬롯)에서 나온다 →
+  //  운영자가 1개만 담으면 미리보기도 1개(③ 컴포넌트 개수와 일치, 2026-12-04 사용자: 미리보기=가져온 그대로).
+  const rows = itemsOf(corner.components, itemPh ?? '{혜택 프로그램 내용}', itemPh ?? '{혜택 프로그램 내용}', 1);
   return (
     <section className={CARD}>
       {showImage && <TopImage src={corner.bannerImageUrl ?? null} />}
