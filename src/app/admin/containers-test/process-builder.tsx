@@ -3344,14 +3344,10 @@ function LoadCornerModal({ corners, targetZone, onClose, onAdd, onToast, initial
   const gk = (c: Pick<LibCorner, 'cornerType' | 'subType'>) => c.subType ?? c.cornerType;
   // 최상위(top) — 혜택형 카탈로그(subType 있음)는 '혜택형', 그 외(배너형)는 유형 그대로. 3뎁스: top › mid › layout(2026-11-25).
   const topOf = (c: Pick<LibCorner, 'cornerType' | 'subType'>) => (c.subType ? '혜택형' : c.cornerType);
-  // 상단 탭·정렬 순서 — 퀵메뉴형(업무 진입형)을 제일 위로, 홈형(메인형)은 코너 추가에서 제외(2026-12-04 사용자 요청).
-  const TOP_ORDER = ['업무 진입형', '혜택형', '배너형'];
   // 껍데기 단위로 접기 — 같은 (그룹 · 배열) 는 대표 하나만. 제목 = '혜택형 · 제휴사형 · 리스트형' 3뎁스 경로(가운데점 통일, 2026-11-30 사용자 요청).
-  //  홈형 제외 + TOP_ORDER(업무 진입형 먼저) 순으로 정렬 → '전체' 목록에서도 퀵메뉴형이 맨 위.
   const shells = React.useMemo(() => {
     const seen = new Set<string>(); const out: (LibCorner & { shell: string; shellTop: string; shellTitle: string })[] = [];
     for (const c of corners) {
-      if (c.cornerType === '홈형') continue; // 홈형(메인형)은 코너 추가 목록에서 제외
       // 혜택형(subType)은 카탈로그 레이아웃명(리스트형·출석체크형·룰렛형…)으로 구분 — detail이 같아도 접히지 않게.
       const sl = c.subType ? (c.layout ?? shellLayout(c)) : shellLayout(c);
       const key = `${c.cornerType}|${c.subType ?? ''}|${sl}`;
@@ -3362,13 +3358,10 @@ function LoadCornerModal({ corners, targetZone, onClose, onAdd, onToast, initial
       const title = c.subType ? `${top} · ${c.subType} · ${lay}` : `${top} · ${lay}`;
       out.push({ ...c, shell: sl, shellTop: top, shellTitle: title });
     }
-    // TOP_ORDER 기준 안정 정렬(그룹 내부 순서 유지) — 업무 진입형(퀵메뉴형) 그룹이 맨 앞.
-    const rank = (t: string) => { const i = TOP_ORDER.indexOf(t); return i === -1 ? TOP_ORDER.length : i; };
-    out.sort((a, b) => rank(a.shellTop) - rank(b.shellTop));
     return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [corners]);
-  // 상단 탭 = 전체 + 최상위 코너 유형(업무 진입형·혜택형·배너형). 중분류(제휴사형 등)가 아니라 유형으로 묶는다(2026-11-26 사용자 요청).
+  // 상단 탭 = 전체 + 최상위 코너 유형(혜택형·배너형·업무 진입형). 중분류(제휴사형 등)가 아니라 유형으로 묶는다(2026-11-26 사용자 요청).
+  const TOP_ORDER = ['혜택형', '배너형', '업무 진입형', '홈형'];
   const TABS = React.useMemo(() => {
     const set = new Set(shells.map((c) => (c.subType ? '혜택형' : c.cornerType)));
     return ['전체', ...TOP_ORDER.filter((t) => set.has(t)), ...[...set].filter((t) => !TOP_ORDER.includes(t))];
