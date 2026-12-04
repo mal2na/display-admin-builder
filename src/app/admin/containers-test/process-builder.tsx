@@ -315,16 +315,6 @@ function Locked({ on, children }: { on?: boolean; children: React.ReactNode }) {
   if (!on) return <>{children}</>;
   return <div aria-disabled className="pointer-events-none select-none opacity-60">{children}</div>;
 }
-// 개인 데이터(@me) 안내 밴드 — 바코드·출석·룰렛·프로필·상태처럼 '본인 값'을 런타임에 가져오는 코너.
-//  수급(운영자/추천)과 다른 축임을 명시: CVM 추천이 주는 값이 아니라 로그인 고객의 원장([TBD])에서 자동 표시.
-function PersonalDataBand({ value }: { value: string }) {
-  return (
-    <div className="mb-3 flex items-start gap-1.5 rounded-[8px] border border-[#cfe0f5] bg-[#f3f8ff] px-3 py-2.5 text-[12px] leading-relaxed text-[#1f5fb8]">
-      <UserCog className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-      <span><b>{value}</b>은(는) <b>개인 데이터</b>로 <b>로그인 고객마다 본인 값</b>이 자동 표시돼요. 운영자·추천이 정하는 값이 아니고(원장 <b>[TBD]</b>), 아래 <b>수급 방식과 무관</b>합니다.</span>
-    </div>
-  );
-}
 // 폼블록. table=SB(30294-78183) 코너 콘텐츠 설정 연속 테이블 — 제목은 th-row-bg 서브헤더 행(풀폭·bold·14), 아래 FormRow(라벨|컨트롤) 데이터 행.
 //  블록 사이 간격 없이 붙여 하나의 표로(상단 테두리는 그룹 래퍼 border-t, 행 구분은 각 행 border-b). table 미지정은 기존 스타일(칩 섹션 등 — 제목 + border-t + 하단 간격).
 function FormBlock({ title, desc, locked, table, children }: { title: string; desc?: string; locked?: boolean; table?: boolean; children: React.ReactNode }) {
@@ -832,13 +822,6 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const recLockToMix = isMission;  // 출석체크·룰렛 = 운영자 편성 + 추천 잠금
   const recChoice = (isBenefitCorner || isBarcode) && corner.canPersonal && !isMission;  // 운영자 직접 + 운영자 편성 + 추천 선택
   const recChoiceFull = recChoice && isListLayout;  // 리스트형 = 구좌 전체 추천까지 선택 가능
-  // 개인 데이터(@me) 값 — 이 코너가 로그인 고객에게서 자동으로 가져오는 본인 값(수급 축과 별개, 원장 [TBD]).
-  const personalDataValue = isBarcode ? '멤버십 바코드 번호'
-    : isRoulette ? '응모 기회·당첨 결과'
-    : isMission ? '출석 일수·진행 상태'
-    : isProfile ? '이름·등급·휴대폰'
-    : isStatus ? '포인트·요금·사용량'
-    : null;
   // 빌더 ③ 필드 게이팅 — 혜택형 코너는 코너 유형 SB 정의(cornerAttrSpec)의 카드에 있는 필드만 노출(2026-12-01 사용자: 유형에 없는 컬럼은 빌더에서도 제거).
   //  예) 출석체크형 = 랜딩 링크 버튼·추가 인포메이션 없음. typeLabel '중분류 · 레이아웃'에서 파생, 비혜택형은 게이팅 안 함(모두 true).
   const benefitCornerType = corner.cornerType === '혜택·오퍼형';
@@ -1862,7 +1845,6 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           )}
           {/* ── 바코드형 = 상단 이미지 + 라벨·갱신 주기 정책. 번호는 회원별 런타임 발급(미리보기엔 sample). ── */}
           {isBarcode && (<>
-            {personalDataValue && <PersonalDataBand value={personalDataValue} />}
             <div>
             {/* 상단 이미지 — 바코드형도 상단 이미지(배너) 세팅 영역 제공(2026-11-30 사용자 요청). 미리보기에 직접 반영(옵션 싱크는 바코드 제외라 onPreviewPatch로). */}
             <FormBlock table title="상단 이미지">
@@ -2563,7 +2545,6 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
         <Sec n={nFillSec} title={forcePersonal ? '연결할 미션' : (fillForFallback && fillMode !== '전부 추천') ? '대체 항목 (추천이 비면 노출)' : (FILL_MODE_SEC_TITLE[fillMode] ?? '채우기')} hint={forcePersonal ? '노출할 미션을 선택합니다' : '노출할 데이터를 설정합니다'}>
 
           {/* ── 미션 연결(출석체크·룰렛) — 어떤 운영 중인 미션을 들고올지 선택. 타이틀·노출 규격은 아래 코너 카드에서 운영자가 설정(2026-11-30 사용자 요청: 드롭다운 유지 + 코너 카드 편집). ── */}
-          {isMission && personalDataValue && <PersonalDataBand value={personalDataValue} />}
           {isMission && (
           <div className="mb-4 rounded-[10px] border border-[#e8ddff] bg-[#faf9ff] p-3">
             <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-bold text-[#6D28D9]"><Link2 className="h-3.5 w-3.5" /> 연결할 미션</p>
@@ -3245,7 +3226,7 @@ function TemplateCard({ t, corners, onCornersChange, idx, open, active, onToggle
             <p className="mb-3.5 text-[14px] font-bold text-[var(--ink)]">코너 구성 <span className="font-semibold text-[var(--ink4)]">{corners.length}개</span> <span className="ml-1 text-[11px] font-normal text-[var(--ink4)]">드래그로 순서 변경 · 고정/개인화는 코너별 설정</span></p>
             {/* order3 레퍼런스: 좌측 순서변경 박스만 그레이 배경 + 해상도 기준 고정 높이(내부 스크롤) + 코너 추가 하단 고정.
                코너가 0개여도 밴드(Fixed·Dynamic)는 항상 표시 — 각 밴드에 '추가 가능' 노출(2026-10-21). */}
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-[360px_minmax(0,1fr)] lg:h-[calc(100vh-300px)] lg:min-h-[420px]">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-[340px_minmax(0,1fr)] lg:h-[calc(100vh-300px)] lg:min-h-[420px]">
               {/* 코너 순서변경 박스 — 그레이 배경, 리스트 스크롤. 코너 추가는 각 영역(픽스·개인화·운영) 안의 버튼으로만(2026-11-25 사용자 요청: 하단 중복 제거). */}
               <div className="flex min-h-0 flex-col rounded-[12px] border border-[var(--line2)] bg-[var(--th)] p-2.5">
                 <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
