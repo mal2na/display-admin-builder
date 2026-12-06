@@ -3835,10 +3835,10 @@ const REC_CARD_PRIORITY: { p: string; basis: string; content: string }[] = [
   { p: 'Fallback', basis: '유효한 추천 콘텐츠 없는 경우', content: '마이 기본 콘텐츠 (TBD) / 공통 서비스 안내' },
 ];
 // 추천 카드 우선순위 표 — 홈형 ③ '코너 콘텐츠 설정'에서 다른 코너 유형의 '개인화 기준' 표 자리에 노출(2026-12-06 사용자).
-//  스타일은 개인화 기준 표와 동일(불릿 SubTitle + 가로 보더만 테이블, bg --th 헤더). SB v0.41 34438-6234 '추천 카드 우선 순위' 그대로.
+//  불릿 SubTitle + 가로 보더만 테이블(bg --th 헤더). 바깥 박스 보더 없음 — 표 자체 border-t와 이중 보더가 돼서 제거(2026-12-06 사용자). SB v0.41 34438-6234 '추천 카드 우선 순위' 그대로.
 function RecCardPriorityTable() {
   return (
-    <div className="rounded-[12px] border border-[var(--line2)] bg-white p-4">
+    <div>
       <SubTitle desc="고객 상태에 따라 위에서부터 우선 노출 · 유효한 추천이 없으면 폴백">추천 카드 우선순위</SubTitle>
       <div className="border-t border-[var(--line2)]">
         <div className="grid grid-cols-[88px_1fr_1.25fr] gap-x-3 border-b border-[var(--line2)] bg-[var(--th)] px-1 py-2.5 text-[14px] font-semibold tracking-[-0.1px] text-[var(--ink2)]">
