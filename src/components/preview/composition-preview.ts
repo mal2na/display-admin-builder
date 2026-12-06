@@ -118,7 +118,9 @@ function blockCompRaw(b: CompositionBlock, i: number, ctx?: { base?: string; det
   //  좌측 미리보기 = 우측 '상품·혜택 묶기'가 그대로 반영되도록(2026-09-30 사용자 요청). 가격 있으면 상품 카드, 없으면 혜택 로고+문구.
   if ((b.componentType === '상품형' || b.componentType === '혜택형') && b.items?.[i - 1]) {
     const it = b.items[i - 1]!;
-    if (it.price) {
+    // 가격 있는 '상품형'만 상품 카드(브랜드→상품명 순). 혜택형(혜택프로그램 캐러셀)은 금액이 있어도 혜택 구조(혜택문구→브랜드)를 유지해야
+    //  itemsOf가 title=혜택명·sub=제휴사명으로 읽는다(2026-12-04 사용자: 제휴사명 위·타이틀 아래). 금액은 아래 혜택형 분기에서 PRICE atom으로 실린다.
+    if (it.price && b.componentType === '상품형') {
       return { ...base, name: it.title || it.brand || '상품', atoms: [
         ...(it.imageUrl && b.image !== false ? [atom({ name: '상품 이미지', atomType: 'IMAGE', imageUrl: it.imageUrl })] : []),
         ...(it.brand && it.brand !== it.title ? [atom({ name: '브랜드', atomType: 'TEXT', content: it.brand })] : []),
@@ -137,12 +139,11 @@ function blockCompRaw(b: CompositionBlock, i: number, ctx?: { base?: string; det
       ] };
     }
     // 가격 없는 혜택형(혜택 로고+문구) → BenefitRow용. 로고=이미지(b.image), 브랜드=부가(b.desc).
-    //  혜택프로그램 캐러셀 = 금액(PRICE)·뱃지(BADGE)를 추가로 실어 카드 금액 슬롯·뱃지로 노출(2026-12-04 사용자 요청). 리스트 렌더는 TEXT/INFO만 읽어 영향 없음.
+    //  혜택프로그램 캐러셀 = 금액(PRICE)을 추가로 실어 카드 금액 슬롯으로 노출(2026-12-04 사용자 요청). 리스트 렌더는 TEXT/INFO만 읽어 영향 없음.
     return { ...base, name: it.brand || it.title, atoms: [
       ...(it.imageUrl && b.image !== false ? [atom({ name: '로고', atomType: it.imageUrl.startsWith('icon:') ? 'ICON' : 'IMAGE', imageUrl: it.imageUrl })] : []),
       atom({ name: '혜택 문구', atomType: 'BENEFIT_TEXT', content: it.title }),
       ...(it.brand && b.desc !== false ? [atom({ name: '브랜드', atomType: 'INFO', content: it.brand })] : []),
-      ...(it.badge && b.badge ? [atom({ name: '배지', atomType: 'BADGE', content: it.badge })] : []),
       ...(it.price ? [atom({ name: '금액', atomType: 'PRICE', content: it.price })] : []),
     ] };
   }
