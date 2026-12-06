@@ -2907,35 +2907,37 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           </div>
         </Sec>
 
-        {/* 추천 엔진 채움 기준 — 추천 계열(운영자 편성+추천·구좌 전체 추천)에서만. SB v0.41 34438-6234 '추천 카드 우선 순위' 표 그대로. */}
-        {fillMode !== '운영자 직접' && <RecCardPriorityTable />}
+        {/* ③ 코너 콘텐츠 설정 — 다른 코너 유형 ③의 '개인화 기준' 표 자리에 '추천 카드 우선순위' 표를 둔다(2026-12-06 사용자). 로그인 고객은 이 기준(SB v0.41 34438-6234)으로 추천 엔진이 완성본을 채움. */}
+        <Sec n={3} title="코너 콘텐츠 설정" hint="노출할 데이터를 설정합니다">
+          <RecCardPriorityTable />
+        </Sec>
 
-        {/* ③ 코너 콘텐츠 설정 / 대체 노출(폴백) — 운영자 직접이면 코너 콘텐츠, 추천 계열이면 폴백(필수). 홈 최상단은 비울 수 없음. */}
-        <Sec n={3} title={fillMode === '운영자 직접' ? '코너 콘텐츠 설정' : '대체 노출 설정 (폴백)'} hint={fillMode === '운영자 직접' ? '추천 카드에 노출할 내용을 운영자가 직접 등록합니다' : '비로그인·최초 진입·추천 공백 시 노출할 카드를 운영자가 반드시 등록합니다'}>
-            {fillMode !== '운영자 직접' && (
-              <div className="mb-3 flex items-start gap-1.5 rounded-[8px] bg-[#fff8ef] px-3 py-2 text-[12px] leading-relaxed text-[#b67a12]">
-                <UserCog className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>홈 최상단은 비울 수 없어 <b>폴백이 필수</b>예요. 로그인 고객은 추천 엔진이 <b>위 기준</b>으로 채우고, <b>비로그인·최초 진입·추천 공백</b>이면 아래 카드를 노출합니다(빌더 미리보기도 이 카드).</span>
-              </div>
-            )}
-            {/* 폴백 선택 — 미노출 / 운영자 편성으로 대체. 홈은 비울 수 없어 '미노출' 비활성(2026-12-06 사용자). */}
-            {fillMode !== '운영자 직접' && (
-              <div className="mb-3 grid grid-cols-2 gap-2">
-                {(['운영자 편성으로 대체', '미노출'] as const).map((f) => {
-                  const on = fb === f;
-                  const disabled = f === '미노출';
-                  return (
-                    <button key={f} type="button" disabled={disabled} onClick={() => { if (!disabled) { setFb(f); onFallbackChange(f); onPreviewFallback(true); } }} className={cn('flex h-full w-full items-start gap-2 rounded-[8px] border px-2.5 py-2 text-left text-[12px]', disabled ? 'cursor-not-allowed border-[var(--line2)] bg-[#f6f7f9] opacity-55' : on ? 'border-[#f2c47a] bg-[#fff8ef]' : 'border-[var(--line2)] bg-white opacity-80')}>
-                      <span className={cn('mt-0.5 grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border', on && !disabled ? 'border-[#e59a2a] bg-[#e59a2a]' : 'border-[var(--line3)]')}>{on && !disabled && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
-                      <span className="min-w-0 flex-1">
-                        <b className={cn(disabled ? 'text-[var(--ink4)]' : 'text-[var(--ink)]')}>{f === '미노출' ? '미노출 (기본)' : '운영자 편성으로 대체'}</b>
-                        <span className="block text-[var(--ink4)]">{f === '미노출' ? '추천이 비면 이 코너는 노출되지 않아요.' : '추천이 비면 아래 등록한 카드를 대신 노출해요.'}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+        {/* ④ 대체 노출 설정(폴백) — 미노출(홈은 비활성) / 운영자 편성으로 대체. 홈 최상단은 비울 수 없어 폴백 필수. 다른 코너 유형의 ④와 동일(2026-12-06 사용자). */}
+        <Sec n={4} title="대체 노출 설정 (폴백)" hint="비로그인·최초 진입·추천 공백 시 노출을 설정합니다">
+          <div className="mb-3 flex items-start gap-1.5 rounded-[8px] bg-[#fff8ef] px-3 py-2 text-[12px] leading-relaxed text-[#b67a12]">
+            <UserCog className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <span>홈 최상단은 비울 수 없어 <b>폴백이 필수</b>예요. <b>비로그인·최초 진입·추천 공백</b>이면 아래에서 고른 방식으로 노출합니다(빌더 미리보기도 이 카드).</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {(['운영자 편성으로 대체', '미노출'] as const).map((f) => {
+              const on = fb === f;
+              const disabled = f === '미노출';
+              return (
+                <button key={f} type="button" disabled={disabled} onClick={() => { if (!disabled) { setFb(f); onFallbackChange(f); onPreviewFallback(true); } }} className={cn('flex h-full w-full items-start gap-2 rounded-[8px] border px-2.5 py-2 text-left text-[12px]', disabled ? 'cursor-not-allowed border-[var(--line2)] bg-[#f6f7f9] opacity-55' : on ? 'border-[#f2c47a] bg-[#fff8ef]' : 'border-[var(--line2)] bg-white opacity-80')}>
+                  <span className={cn('mt-0.5 grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border', on && !disabled ? 'border-[#e59a2a] bg-[#e59a2a]' : 'border-[var(--line3)]')}>{on && !disabled && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
+                  <span className="min-w-0 flex-1">
+                    <b className={cn(disabled ? 'text-[var(--ink4)]' : 'text-[var(--ink)]')}>{f === '미노출' ? '미노출 (기본)' : '운영자 편성으로 대체'}</b>
+                    <span className="block text-[var(--ink4)]">{f === '미노출' ? '추천이 비면 이 코너는 노출되지 않아요.' : '추천이 비면 아래 ⑤에 등록한 카드를 대신 노출해요.'}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </Sec>
+
+        {/* ⑤ 운영자 편성 대체 — 추천이 비면 노출할 폴백 카드를 운영자가 직접 등록. ④에서 '운영자 편성으로 대체'일 때만. 다른 코너 유형의 ⑤ '운영자 편성 대체'와 동일(2026-12-06 사용자). */}
+        {fb === '운영자 편성으로 대체' && (
+          <Sec n={5} title="운영자 편성 대체" hint="추천이 비면 노출할 폴백 카드를 운영자가 등록합니다">
             <div>
               {/* 상단 타이틀(§8-2) — 선택. 미입력 시 타이틀 없는 카드로 노출. */}
               <FormBlock table title="상단 타이틀">
@@ -3051,6 +3053,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               </FormBlock>
             </div>
           </Sec>
+        )}
       </>)}
 
       {/* ② 채우는 방식 — 콘텐츠를 누가·어떻게 채우는지. 채우기(③)·폴백(④)과 분리(2026-11-26 사용자 요청: AS-IS 구조). */}
@@ -3835,33 +3838,26 @@ const REC_CARD_PRIORITY: { p: string; basis: string; content: string }[] = [
   { p: 'P5', basis: '고객의 이용 이력 및 선호 기반 추천', content: '선호 브랜드 / 상품 / 구독 추천' },
   { p: 'Fallback', basis: '유효한 추천 콘텐츠 없는 경우', content: '마이 기본 콘텐츠 (TBD) / 공통 서비스 안내' },
 ];
+// 추천 카드 우선순위 표 — 홈형 ③ '코너 콘텐츠 설정'에서 다른 코너 유형의 '개인화 기준' 표 자리에 노출(2026-12-06 사용자).
+//  스타일은 개인화 기준 표와 동일(불릿 SubTitle + 가로 보더만 테이블, bg --th 헤더). SB v0.41 34438-6234 '추천 카드 우선 순위' 그대로.
 function RecCardPriorityTable() {
   return (
-    <div className="mb-4 rounded-[10px] border border-[#e8ddff] bg-[#faf9ff] p-3.5">
-      <p className="mb-1 flex items-center gap-1.5 text-[13px] font-bold text-[#6D28D9]"><Sparkles className="h-3.5 w-3.5" /> 추천 엔진이 이 기준으로 카드를 채웁니다</p>
-      <p className="mb-2.5 text-[11.5px] leading-relaxed text-[var(--ink4)]">추천 카드 우선 순위 — 고객 상태에 따라 위에서부터 우선 노출됩니다. 유효한 추천이 없으면 아래 폴백 카드가 노출돼요.</p>
-      <div className="overflow-hidden rounded-[8px] bg-white">
-        <table className="w-full border-collapse text-left">
-          <thead>
-            <tr className="border-y border-[#c4c9cf] bg-[#f1f3f5] text-[11.5px] font-bold text-[var(--ink)]">
-              <th className="w-[72px] px-3 py-2">우선 순위</th>
-              <th className="px-3 py-2">추천 기준</th>
-              <th className="px-3 py-2">제공 콘텐츠</th>
-            </tr>
-          </thead>
-          <tbody>
-            {REC_CARD_PRIORITY.map((r) => {
-              const fb = r.p === 'Fallback';
-              return (
-                <tr key={r.p} className="border-b border-[#eef0f6] align-top text-[12px] last:border-b-0">
-                  <td className={cn('px-3 py-2 font-bold', fb ? 'text-[#b67a12]' : 'text-[var(--ac)]')}>{r.p}</td>
-                  <td className="px-3 py-2 text-[var(--ink2)]">{r.basis}</td>
-                  <td className="px-3 py-2 text-[var(--ink3)]">{r.content}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+    <div className="rounded-[12px] border border-[var(--line2)] bg-white p-4">
+      <SubTitle desc="고객 상태에 따라 위에서부터 우선 노출 · 유효한 추천이 없으면 폴백">추천 카드 우선순위</SubTitle>
+      <div className="border-t border-[var(--line2)]">
+        <div className="grid grid-cols-[88px_1fr_1.25fr] gap-x-3 border-b border-[var(--line2)] bg-[var(--th)] px-1 py-2.5 text-[14px] font-semibold tracking-[-0.1px] text-[var(--ink2)]">
+          <span>우선 순위</span><span>추천 기준</span><span>제공 콘텐츠</span>
+        </div>
+        {REC_CARD_PRIORITY.map((r) => {
+          const fb = r.p === 'Fallback';
+          return (
+            <div key={r.p} className="grid grid-cols-[88px_1fr_1.25fr] gap-x-3 border-b border-[var(--line2)] bg-white px-1 py-3 text-[14px] leading-[20px] [word-break:keep-all]">
+              <span className={cn('font-bold', fb ? 'text-[#b67a12]' : 'text-[var(--ac)]')}>{r.p}</span>
+              <span className="text-[var(--ink2)]">{r.basis}</span>
+              <span className="text-[var(--ink4)]">{r.content}</span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
