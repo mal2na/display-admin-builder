@@ -64,7 +64,7 @@ const DIAGRAM_CSS = `
 const DIAGRAM_HTML = `
 <section class="card diagram" aria-label="전시관리 구조도">
 <svg viewBox="0 0 1260 940" role="img" aria-labelledby="dg-t">
-<title id="dg-t">DS 포탈의 원천 템플릿을 SB 스튜디오에서 코너 프리셋으로 구성하고, BO FE 개발 후 코너 원장이 등록되며, 코너 유형 관리가 이 원장을 조회하는 전시 어드민 구조.</title>
+<title id="dg-t">SB 스튜디오에서 코너 프리셋을 구성하고, BO FE 개발 후 코너 원장이 등록되며, 코너 유형 관리가 이 원장을 조회하는 전시 어드민 구조.</title>
 <defs>
   <marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker>
   <marker id="ma" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker>
@@ -76,20 +76,11 @@ const DIAGRAM_HTML = `
 <text class="tm t4" x="44" y="86">전시 어드민 밖에서</text>
 <text class="tm t4" x="44" y="104">재료와 데이터를 제공</text>
 
-<!-- DS 포탈 — 컴포넌트(원천 템플릿) 소유 -->
-<rect class="bx-ext" x="236" y="36" width="188" height="100" rx="8"/>
-<text class="tx t2" x="256" y="68">DS 포탈</text>
-<text class="tm t3" x="256" y="92">컴포넌트 소유</text>
-<text class="tm t4" x="256" y="112">원천 템플릿 · 규격 · 조합</text>
-
-<!-- SB 스튜디오 — DS 포탈 템플릿으로 코너 프리셋 구성 -->
+<!-- SB 스튜디오 — 코너 프리셋 구성(원천 컴포넌트는 SB 스튜디오가 보유) -->
 <rect class="bx-ext" x="452" y="36" width="242" height="100" rx="8"/>
 <text class="tx t2" x="472" y="68">SB 스튜디오</text>
-<text class="tm t3" x="472" y="92">DS 포탈 템플릿으로</text>
-<text class="tm t4" x="472" y="112">코너 프리셋 구성 (화면+기획 설계)</text>
-<!-- 1 DS 포탈 → SB 스튜디오 -->
-<path class="ar-a" d="M424 86H448" marker-end="url(#ma)"/>
-<circle class="num" cx="438" cy="86" r="9"/><text class="numt" x="438" y="90" text-anchor="middle">1</text>
+<text class="tm t3" x="472" y="92">코너 프리셋 구성</text>
+<text class="tm t4" x="472" y="112">화면 + 기획 설계</text>
 
 <!-- EPC+전시상품 정보 -->
 <rect class="bx-ext" x="724" y="36" width="188" height="100" rx="8"/>
@@ -126,13 +117,13 @@ const DIAGRAM_HTML = `
 <text class="tm t4" x="724" y="240">개발 완료 후</text>
 <text class="tm t4" x="724" y="258">코너 원장 등록</text>
 
-<!-- 2 SB 스튜디오 → 코너 개발 (프리셋으로 개발) -->
+<!-- 1 SB 스튜디오 → BO FE 코드 개발 (프리셋으로 개발) -->
 <path class="ar-a" d="M572 136V182" marker-end="url(#ma)"/>
-<circle class="num" cx="572" cy="159" r="9"/><text class="numt" x="572" y="163" text-anchor="middle">2</text>
+<circle class="num" cx="572" cy="159" r="9"/><text class="numt" x="572" y="163" text-anchor="middle">1</text>
 <text class="ta t4" x="590" y="163">코너 프리셋으로 개발</text>
 <!-- 3 개발 → 코너 원장 (원장 등록) -->
 <path class="ar-a" d="M630 227H700" marker-end="url(#ma)"/>
-<circle class="num" cx="665" cy="209" r="9"/><text class="numt" x="665" y="213" text-anchor="middle">3</text>
+<circle class="num" cx="665" cy="209" r="9"/><text class="numt" x="665" y="213" text-anchor="middle">2</text>
 
 <!-- ───── 전시 어드민 경계 ───── -->
 <rect class="z-adm" x="20" y="306" width="1220" height="552" rx="12"/>
@@ -141,7 +132,7 @@ const DIAGRAM_HTML = `
 
 <!-- 4 코너 원장 → 코너 유형 관리 (조회) -->
 <path class="ar-a" d="M774 270V320H400V338" marker-end="url(#ma)"/>
-<circle class="num" cx="586" cy="320" r="9"/><text class="numt" x="586" y="324" text-anchor="middle">4</text>
+<circle class="num" cx="586" cy="320" r="9"/><text class="numt" x="586" y="324" text-anchor="middle">3</text>
 <text class="ta t4" x="600" y="316">코너 원장 조회</text>
 
 <!-- 전체페이지 관리 -->
@@ -195,7 +186,7 @@ const DIAGRAM_HTML = `
 <text class="ta t4" x="310" y="682">저장</text>
 <path class="ar-a" d="M420 692V662" marker-end="url(#ma)"/>
 <text class="ta t4" x="430" y="682">빌더로 수정</text>
-<circle class="num" cx="274" cy="676" r="9"/><text class="numt" x="274" y="680" text-anchor="middle">8</text>
+<circle class="num" cx="274" cy="676" r="9"/><text class="numt" x="274" y="680" text-anchor="middle">7</text>
 
 <rect class="bx-build" x="56" y="696" width="1148" height="58" rx="10"/>
 <text class="tx t2" x="74" y="730">기존 화면 관리</text>
@@ -212,23 +203,23 @@ const DIAGRAM_HTML = `
 <text class="ta t4" x="40" y="462">페이지 등록</text>
 <!-- 5 코너 유형 관리 → Template (승인된 코너 유형을 Template에 쌓음) -->
 <path class="ar-a" d="M330 432V568" marker-end="url(#ma)"/>
-<circle class="num" cx="330" cy="458" r="9"/><text class="numt" x="330" y="462" text-anchor="middle">5</text>
+<circle class="num" cx="330" cy="458" r="9"/><text class="numt" x="330" y="462" text-anchor="middle">4</text>
 <text class="ta t4" x="346" y="462">승인된 코너 유형을 Template에 쌓음</text>
 <!-- 6 코너 유형 관리 → Corner (유형 가져와 내용 수정) -->
 <path class="ar-a" d="M476 386H600V554" marker-end="url(#ma)"/>
-<circle class="num" cx="600" cy="500" r="9"/><text class="numt" x="600" y="504" text-anchor="middle">6</text>
+<circle class="num" cx="600" cy="500" r="9"/><text class="numt" x="600" y="504" text-anchor="middle">5</text>
 <text class="ta t4" x="616" y="504">유형 가져와 내용 수정</text>
 <!-- 6 EPC → Corner (상품 불러오기) -->
 <path class="ar-a" d="M820 136V554" marker-end="url(#ma)"/>
-<circle class="num" cx="820" cy="500" r="9"/><text class="numt" x="820" y="504" text-anchor="middle">6</text>
+<circle class="num" cx="820" cy="500" r="9"/><text class="numt" x="820" y="504" text-anchor="middle">5</text>
 <text class="ta t4" x="836" y="504">상품 불러오기</text>
 <!-- 6 배너 캠페인 → Corner (배너 불러오기) -->
 <path class="ar-a" d="M970 432V554" marker-end="url(#ma)"/>
-<circle class="num" cx="970" cy="500" r="9"/><text class="numt" x="970" y="504" text-anchor="middle">6</text>
+<circle class="num" cx="970" cy="500" r="9"/><text class="numt" x="970" y="504" text-anchor="middle">5</text>
 <text class="ta t4" x="986" y="504">배너 불러오기</text>
 <!-- 7 CVM → Corner (개인화 요소 적용, 선택 · 점선) -->
 <path class="ar-opt" d="M1131 136V462H450V568" marker-end="url(#m)"/>
-<circle class="num" cx="1131" cy="250" r="9"/><text class="numt" x="1131" y="254" text-anchor="middle">7</text>
+<circle class="num" cx="1131" cy="250" r="9"/><text class="numt" x="1131" y="254" text-anchor="middle">6</text>
 <text class="tm t4" x="1147" y="250" font-weight="700">개인화 요소(선택)</text>
 <text class="tm t4" x="1147" y="268">· 코너 내 상품·혜택·업무</text>
 <text class="tm t4" x="1147" y="284">· 문구</text>
@@ -240,12 +231,11 @@ const DIAGRAM_HTML = `
 <section>
   <h2>순서</h2>
   <ol class="steps">
-    <li class="card"><span class="n">1</span><b>프리셋 구성</b><span>DS 포탈의 컴포넌트(원천 템플릿·규격)를 SB 스튜디오에서 가져와 코너 프리셋(화면+기획 설계)을 구성해요.</span></li>
-    <li class="card"><span class="n">2·3</span><b>개발 · 원장 등록</b><span>프리셋 기반으로 BO FE 코드를 개발하면 코너 원장(DB)에 등록돼요(디자인 스튜디오는 코너 컴포넌트를 라이브러리화).</span></li>
-    <li class="card"><span class="n">4</span><b>코너 원장 조회</b><span>코너 유형 관리는 등록된 코너 원장을 조회만 해요(정의 변경은 SB 스튜디오). 수정 불가 · 리스트 성격.</span></li>
-    <li class="card"><span class="n">5·6</span><b>쌓기 · 가져와 수정</b><span>Container는 전체페이지 관리에서 등록. 승인된 코너 유형을 Template에 쌓고, Corner로 가져와 콘텐츠 맵핑·개인화를 적용해요. 상품(EPC)·배너(캠페인)는 Corner로 바로 불러와요.</span></li>
-    <li class="card"><span class="n">7</span><b>CVM 설정 (선택)</b><span>개인화 요소(코너 내 상품·혜택·업무·문구·레이아웃·배치 순서)를 빌더의 Corner에서 적용해요.</span></li>
-    <li class="card"><span class="n">8</span><b>관리</b><span>저장한 화면은 기존 화면 관리에서 운영하고, 수정할 땐 빌더로 진입해요.</span></li>
+    <li class="card"><span class="n">1·2</span><b>프리셋 구성 · 개발 · 원장 등록</b><span>SB 스튜디오에서 코너 프리셋(화면+기획 설계)을 구성하고, 프리셋 기반으로 BO FE 코드를 개발하면 코너 원장(DB)에 등록돼요(디자인 스튜디오는 코너 컴포넌트를 라이브러리화).</span></li>
+    <li class="card"><span class="n">3</span><b>코너 원장 조회</b><span>코너 유형 관리는 등록된 코너 원장을 조회만 해요(정의 변경은 SB 스튜디오). 수정 불가 · 리스트 성격.</span></li>
+    <li class="card"><span class="n">4·5</span><b>쌓기 · 가져와 수정</b><span>Container는 전체페이지 관리에서 등록. 승인된 코너 유형을 Template에 쌓고, Corner로 가져와 콘텐츠 맵핑·개인화를 적용해요. 상품(EPC)·배너(캠페인)는 Corner로 바로 불러와요.</span></li>
+    <li class="card"><span class="n">6</span><b>CVM 설정 (선택)</b><span>개인화 요소(코너 내 상품·혜택·업무·문구·레이아웃·배치 순서)를 빌더의 Corner에서 적용해요.</span></li>
+    <li class="card"><span class="n">7</span><b>관리</b><span>저장한 화면은 기존 화면 관리에서 운영하고, 수정할 땐 빌더로 진입해요.</span></li>
   </ol>
 </section>
 
