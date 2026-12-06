@@ -60,6 +60,8 @@ function guideCornerPreview(base: string, detail: string | null, component: stri
 
 export type PCorner = {
   id: string; templateCornerId: string; name: string; cornerType: string; layout: string | null; layoutDetail: string | null; maxItems: number | null; preview: PreviewCorner;
+  /** 껍데기(깡통) 여부 — 원장 콘텐츠 없음 + 빌더 저장분 없음. 혜택 리스트/캐러셀 ③ 빈 상태 시작 기준(2026-12-04) */
+  isShell: boolean;
   /** 코너 유형 관리 15종 매핑 이름(제휴사형 · 리스트형 등) — 코너 구성 리스트 표시(2026-11-30). 없으면 cornerType 대분류로 폴백 */
   typeLabel: string | null;
   /** SB Figma 프리뷰 이미지(혜택형 코너) — 있으면 디바이스 미리보기를 이 이미지로 렌더(2026-11-25) */
@@ -133,11 +135,19 @@ export async function loadProcessData(containerId: string, activeTemplateId?: st
       //  Corner에는 componentType 컬럼이 없으므로 스캐폴드 컴포넌트(선택형 칩 제외)의 유형을 가이드 조합에 넘겨 코너 유형 관리와 일치시킨다.
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       //  CTA(더보기 버튼)는 빌더에선 '우선 다 꺼둔 상태'로 보여준다(2026-11-05 사용자 요청. 코너 유형 관리는 ON 유지). 켜면 빌더에서 토글.
-      preview: { ...(cornerIsFilled(tc.corner)
-        ? cornerToPreviewCorner(tc.corner)
-        : guideCornerPreview(tc.corner.cornerType, tc.corner.layoutDetail ?? tc.corner.cornerLayout,
-            ((tc.corner.cornerComponents ?? []).find((cc: any) => cc.component?.componentType !== '선택형')?.component?.componentType)
-            ?? (tc.corner.cornerComponents ?? [])[0]?.component?.componentType ?? null)), moreButtonUse: false },
+      preview: (() => {
+        const derived: PreviewCorner = { ...(cornerIsFilled(tc.corner)
+          ? cornerToPreviewCorner(tc.corner)
+          : guideCornerPreview(tc.corner.cornerType, tc.corner.layoutDetail ?? tc.corner.cornerLayout,
+              ((tc.corner.cornerComponents ?? []).find((cc: any) => cc.component?.componentType !== '선택형')?.component?.componentType)
+              ?? (tc.corner.cornerComponents ?? [])[0]?.component?.componentType ?? null)), moreButtonUse: false };
+        // 빌더에서 저장한 콘텐츠(preview)가 있으면 파생 preview 위에 덮어쓴다 — 불러온 컴포넌트·코너 타이틀 등이 페이지를 이동해도 유지(2026-12-04 사용자).
+        const cj = (tc as { contentJson?: string | null }).contentJson;
+        if (cj) { try { const sp = JSON.parse(cj)?.preview; if (sp && typeof sp === 'object') return { ...derived, ...sp } as PreviewCorner; } catch { /* 깨진 JSON이면 무시하고 파생 preview 사용 */ } }
+        return derived;
+      })(),
+      // 껍데기(shell) 여부 — 코너 원장에 실제 콘텐츠가 없고(스캐폴드) 빌더 저장분(contentJson)도 없으면 '깡통'. 빌더에서 혜택 리스트/캐러셀의 ③ 컴포넌트를 빈 상태로 시작하는 기준(2026-12-04 사용자: 모든 리스트·캐러셀 타입 깡통 시작). 실제 콘텐츠 코너(cornerIsFilled)·불러와 저장한 코너(contentJson)는 shell 아님 → 그대로 노출.
+      isShell: !cornerIsFilled(tc.corner) && !(tc as { contentJson?: string | null }).contentJson,
       // SB 프리뷰 이미지 — createBenefitCornerInstance가 sampleImageUrl에 저장한 /assets/sb-preview/* 경로만.
       sbImage: (typeof tc.corner.sampleImageUrl === 'string' && tc.corner.sampleImageUrl.startsWith('/assets/sb-preview/')) ? tc.corner.sampleImageUrl : null,
       // 개인화 영역 가능 여부 — 이용지원형(support*) = 수동 전용이라 false. 그 외는 가능(2026-11-25 운영여부 규칙).

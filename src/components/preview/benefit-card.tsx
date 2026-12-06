@@ -28,7 +28,7 @@ const clean = (s?: string | null) => (s && !PH.test(s.trim()) ? s.trim() : '');
 const txtAtoms = (atoms: PreviewAtom[]) => atoms.filter((a) => a.atomType === 'BENEFIT_TEXT' || a.atomType === 'TEXT' || a.atomType === 'INFO');
 const imgOf = (atoms: PreviewAtom[]) => atoms.find((a) => a.imageUrl)?.imageUrl ?? null;
 
-type Item = { title: string; sub: string; image: string | null };
+type Item = { title: string; sub: string; image: string | null; price?: string };
 function itemsOf(components: PreviewComponent[] | undefined, fallbackTitle: string, fallbackSub: string, n: number): Item[] {
   const comps = (components ?? []).filter((c) => c.componentType !== '선택형');
   const out: Item[] = [];
@@ -38,7 +38,9 @@ function itemsOf(components: PreviewComponent[] | undefined, fallbackTitle: stri
     //  placeholder를 쓴다 — c.name은 혜택형에서 브랜드명이라 큰 글씨에 올라오면 안 됨(2026-12-04 사용자).
     const title = clean(ts[0]?.content) || (ts.length ? fallbackTitle : clean(c.name)) || fallbackTitle;
     const sub = clean(ts[1]?.content) || fallbackSub;
-    out.push({ title, sub, image: imgOf(c.atoms) });
+    // 금액 = PRICE 아톰(혜택프로그램 캐러셀 카드 금액 슬롯, 2026-12-04). 값은 플레이스홀더 필터 없이 그대로(99%·월 00원 등).
+    const price = (c.atoms.find((a) => a.atomType === 'PRICE')?.content ?? '').trim() || undefined;
+    out.push({ title, sub, image: imgOf(c.atoms), price });
   }
   while (out.length < n) out.push({ title: fallbackTitle, sub: fallbackSub, image: null });
   return out.slice(0, Math.max(n, out.length === 0 ? n : out.length));
@@ -241,11 +243,11 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
     );
   }
 
-  // ── 캐러셀형: 가로 카드. 혜택프로그램 = {카테고리}/{혜택명}/99%/{Badge} / 이용지원 = {카테고리}/{콘텐츠명}/{Label}(99% 없음) (SB 29527-70899·69648).
+  // ── 캐러셀형: 가로 카드. 혜택프로그램 = {카테고리}/{혜택명}/금액 / 이용지원 = {카테고리}/{콘텐츠명} (SB 29527-70899·69648).
+  //  뱃지/태그 칩은 세팅이 아직 없어 혜택프로그램·이용지원형 모두 프리뷰에서 미노출(2026-12-04 사용자 요청).
   if (design === 'carousel') {
     const isProgram = mid === '혜택프로그램형';
     const cardTitlePh = isProgram ? '{혜택명}' : mid === '이용지원형' ? '{콘텐츠명}' : (itemPh ?? '{혜택명}');
-    const pill = isProgram ? '{Badge}' : '{Label}';
     const cards = itemsOf(corner.components, cardTitlePh, '{카테고리}', 3);
     return (
       <section className={CARD}>
@@ -259,8 +261,9 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
                 <div className="h-[108px] w-full rounded-[12px] bg-[#eceff6]" />
                 <p className="mt-2 text-[12px] font-medium tracking-[-0.4px] text-[#6c7691]">{c.sub}</p>
                 <p className="text-[15px] font-semibold tracking-[-0.4px] text-[#060c1f]">{c.title}</p>
-                {isProgram && <p className="mt-1 text-[15px] font-bold tracking-[-0.4px] text-[#3a38ec]">99%</p>}
-                <span className={`${isProgram ? 'mt-1.5' : 'mt-2'} inline-block rounded-[6px] bg-[#273b9d0d] px-2 py-0.5 text-[10.5px] font-medium tracking-[-0.4px] text-[#6c7691]`}>{pill}</span>
+                {isProgram && (c.price
+                  ? <p className="mt-1 text-[15px] font-bold tracking-[-0.4px] text-[#3a38ec]">{c.price}</p>
+                  : <p className="mt-1 text-[15px] font-bold tracking-[-0.4px] text-[#c4c9cf]">금액</p>)}
               </div>
             ))}
           </div>

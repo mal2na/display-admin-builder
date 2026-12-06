@@ -105,6 +105,13 @@ export async function savePersonalSlots(templateId: string, json: string) {
   // revalidate 하지 않음 — 저장 중 리렌더로 입력 끊김 방지(초안처럼 조용히 저장). 다음 로드시 반영.
 }
 
+// 빌더 코너 콘텐츠 저장 — 운영자가 채운 preview(불러온 컴포넌트·코너 타이틀·상단 이미지·옵션 등)를
+//  TemplateCorner.contentJson(JSON 문자열)에 저장한다. 페이지를 이동했다 돌아와도 유지(2026-12-04 사용자).
+//  revalidate 하지 않음 — 저장 중 리렌더로 입력/불러오기 흐름이 끊기지 않게 조용히 저장(savePersonalSlots와 동일). 다음 로드 시 반영.
+export async function saveTestCornerContent(templateCornerId: string, json: string) {
+  await prisma.templateCorner.update({ where: { id: templateCornerId }, data: { contentJson: json } });
+}
+
 // 코너 삭제 — 템플릿에서 코너 배치(TemplateCorner)만 제거. 코너 유형 관리의 원본 코너는 남는다.
 export async function removeCornerFromTemplate(templateId: string, templateCornerId: string) {
   await prisma.templateCorner.delete({ where: { id: templateCornerId } });

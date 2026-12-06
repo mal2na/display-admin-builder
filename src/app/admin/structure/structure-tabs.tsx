@@ -3,7 +3,7 @@
 // 구조도 / IA 탭.
 //  구조도 = 전시관리 구조도(원천→기준정보→운영IA→전시/관리→F/O). 폰트 Pretendard.
 //  IA = 관리 메뉴와 전시 데이터 계층 정리.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PageTabs } from '@/components/page-tabs';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -62,15 +62,6 @@ const DIAGRAM_CSS = `
 `;
 
 const DIAGRAM_HTML = `
-<div>
-  <p class="eyebrow">NEXT채널 어드민 · 전시/관리 영역 · 구조도 v1.0 (2026-11-17)</p>
-  <p class="thesis"><b>DS 포탈</b>이 컴포넌트(원천 템플릿·규격·조합)를 소유하고, <b>SB 스튜디오</b>에서 이를 가져와 <b>코너 프리셋</b>(화면+기획 설계)을 구성해요.<br>
-프리셋 기반으로 <b>BO FE 코드를 개발</b>하면 <b>코너 원장(DB)</b>에 등록되고, <b>코너 유형 관리</b>는 이 원장을 <b>조회</b>만 해요(정의 변경은 SB 스튜디오).<br>
-빌더에서는 등록된 <b>코너 유형을 불러와</b> Template에 쌓고, Corner에서 <b>콘텐츠 맵핑·개인화 설정</b>을 적용해요. <b>상품</b>(EPC+전시상품 정보)과 <b>배너</b>(배너 캠페인 관리)는 Corner로 바로 불러와요.<br>
-<b>화면</b>은 전체페이지 관리에서 Container를 등록한 뒤, Container › Template › Corner 순서로 만들어요. 어드민이 관리하는 건 <b>코너·템플릿·컨테이너</b>뿐이에요(아톰·컴포넌트는 관리 안 함).<br>
-<b>CVM</b>(점선)은 선택이에요. 개인화 요소(상품·혜택·업무·문구·레이아웃·배치 순서)는 빌더의 Corner에서 적용해요.</p>
-</div>
-
 <section class="card diagram" aria-label="전시관리 구조도">
 <svg viewBox="0 0 1260 940" role="img" aria-labelledby="dg-t">
 <title id="dg-t">DS 포탈의 원천 템플릿을 SB 스튜디오에서 코너 프리셋으로 구성하고, BO FE 개발 후 코너 원장이 등록되며, 코너 유형 관리가 이 원장을 조회하는 전시 어드민 구조.</title>
@@ -343,156 +334,457 @@ function PageBuilderRelation() {
   );
 }
 
+// 전체 구조도(전시/관리 · 이벤트/미션 · IA) — 사용자 제작 단일 HTML(public/structure-overview.html)을
+//  iframe으로 격리 임베드. 문서 자체 CSS/스크립트가 어드민 전역 스타일을 건드리지 않도록 iframe 사용.
+//  same-origin이라 내부 콘텐츠 높이에 맞춰 iframe 높이를 자동 조정(내부 탭 전환 포함).
+function OverviewFrame() {
+  const ref = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let ro: ResizeObserver | null = null;
+    const fit = () => {
+      try {
+        const doc = el.contentDocument;
+        if (!doc?.body) return;
+        el.style.height = `${Math.max(doc.body.scrollHeight, doc.documentElement.scrollHeight)}px`;
+      } catch {
+        /* cross-origin 방어 — 무시 */
+      }
+    };
+    const onLoad = () => {
+      fit();
+      try {
+        const doc = el.contentDocument;
+        if (doc?.body && 'ResizeObserver' in window) {
+          ro = new ResizeObserver(fit);
+          ro.observe(doc.body);
+        }
+      } catch {
+        /* 무시 */
+      }
+    };
+    el.addEventListener('load', onLoad);
+    if (el.contentDocument?.readyState === 'complete') onLoad();
+    return () => {
+      el.removeEventListener('load', onLoad);
+      ro?.disconnect();
+    };
+  }, []);
+  return (
+    <iframe
+      ref={ref}
+      src="/structure-overview.html"
+      title="전시 어드민 전체 구조도 — 전시/관리 · 이벤트/미션 · IA"
+      className="w-full rounded-xl border border-[#dce0e5] bg-white"
+      style={{ minHeight: 600 }}
+    />
+  );
+}
+
 function StructureView() {
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: DIAGRAM_CSS }} />
       <div className="sdg" dangerouslySetInnerHTML={{ __html: DIAGRAM_HTML }} />
       <PageBuilderRelation />
+
+      {/* 전체 구조도 — 전시/관리 · 이벤트/미션 · IA (사용자 제작 HTML 임베드). 위 '전시 관리-빌더 구조도' 다음에 배치. */}
+      <section className="mt-7">
+        <div className="mb-1 flex items-center gap-2">
+          <span className="rounded bg-[#3617ce] px-2 py-0.5 text-[11px] font-bold text-white">구조도</span>
+          <h3 className="text-[18px] font-bold text-slate-900">전시/관리 · 이벤트/미션 · IA — 전체 구조도</h3>
+        </div>
+        <p className="mb-3 text-[13px] leading-relaxed text-slate-500">
+          메뉴 간 연계, 전체페이지 관리 ↔ 빌더/전체메뉴/배너 관계, 이벤트·미션 구조, IA를 한 문서로 정리했어요. 문서 안의 <b className="text-slate-700">탭(전시/관리 · 이벤트/미션 · IA)</b>으로 전환할 수 있어요.
+        </p>
+        <OverviewFrame />
+      </section>
     </>
   );
 }
 
-// ───────────────────────── IA 탭 ─────────────────────────
-type IaItem = { name: string; path?: string; role: string; fields?: string; sub?: string[]; tag?: string; review?: boolean; partial?: boolean };
-type IaGroup = { group: string; items: IaItem[] };
-const ADMIN_IA: IaGroup[] = [
-  { group: '전시 관리', items: [
-    { name: '전시화면 관리', path: '/admin/containers-test', role: '메인·혜택·쇼핑 홈 등 채널 화면을 만드는 전시 빌더. 코너 유형에서 승인된 코너를 불러와 Template에 쌓고(배치·순서), 로그인/세그먼트별 분기와 전시 기간을 설정한다. 개인화(CVM)는 코너별로 제어.', fields: 'Container › Template › Corner › Component' },
-    { name: '코너 유형 관리', path: '/admin/corner-types', role: '디자인 시스템에 등록된 컴포넌트와 Composite 컴포넌트로 코너를 구성하고 검수(승인)를 요청. 디자인 시스템에 등록되어 있으면 새로 조합할 수 있고, 없는 컴포넌트·속성은 디자인 시스템에 추가를 요청. 표시 항목·노출 개수·카드 모양 등 쓸 수 있는 속성만 제어하며, 배너형은 배너 캠페인·상품/혜택형은 상품원장에서 소재를 담는다.', fields: '유형·배열·표시 항목·수급(CVM)' },
-    { name: '배너 캠페인 관리', path: '/admin/banner-campaigns', role: '어드민이 소유하는 배너 원장(SSOT). 규격별 배너 소재·문구(공통 1벌)·랜딩·전시 기간을 등록하고 승인한다. 코너 배너형은 여기 등록된 배너만 불러와 사용.', fields: '소재·문구·랜딩·기간·승인', review: true },
-    { name: '문구 관리', path: '/admin/messages', role: '코너 타이틀을 편집하고, 배너 문구는 현황만 조회(소유는 배너 캠페인). 세그먼트별 문구 베리에이션은 빌더에서 설정.', fields: '코너 타이틀 · 배너 문구(읽기전용)', tag: '테스트' },
-  ]},
-  { group: '프로모션 관리', items: [
-    { name: '프로모션 관리', path: '/admin/events', role: '이벤트 전용 빌더(전시/관리와 별개). 참여 조건·지급 조건을 조합해 이벤트를 구성하고 자체적으로 전시·승인한다.', fields: '참여·지급 조건', review: true },
-  ]},
-  { group: '운영 관리', items: [
-    { name: '댓글·리뷰 관리', path: '/admin/comments', role: '댓글 관리(이벤트 쪽)와 리뷰 관리(상품 쪽)에 흩어져 있던 기능을 운영 관리로 통합해 관리할 예정. 댓글/리뷰 조회·노출 통제·답글, 신고 접수와 사용자 차단을 한 곳에서.', fields: '노출여부·답변·신고·차단', tag: '통합 예정', review: true, partial: true },
-    // 순서: 전체페이지 → App 버전 → App 스플래시 → App 위젯 (2026-10-07 사용자 요청)
-    { name: '전체페이지 관리', path: '/admin/page-menu-b', role: '채널의 전체 페이지(=Container) 원장·IA 트리를 관리. 페이지는 템플릿이 아니라 Container 단위로 등록·상태·사용여부·Front 노출·운영 채널·상위-하위 트리를 관리한다. 「빌더 화면」 유형 페이지는 화면 빌더가 이 페이지를 불러와 1:1로 연결하고, URL·메타태그는 여기서만 입력한다. 페이지별 개발 설정은 상세의 「개발설정」 탭으로 흡수(별도 메뉴 없음).', fields: 'Container 단위 · 페이지 유형(빌더/개발/외부) · 상태·사용여부·Front·채널·IA 트리', review: true },
-    { name: 'App 버전 관리', path: '/admin/app-versions', role: '앱 버전과 업데이트 정책(권장/강제 업데이트)·안내 팝업을 관리한다.', fields: '권장/강제 업데이트·팝업', review: true },
-    { name: 'App 스플래시 관리', path: '/admin/app-splash', role: '앱 실행 시 노출되는 스플래시(런칭) 화면을 OS·기간별로 등록하고 승인·배포한다.', fields: 'OS·적용상태·승인', review: true },
-    { name: 'App 위젯 관리', path: '/admin/app-widgets', role: '홈/잠금 등 앱 위젯의 노출·순서·게시 기간을 관리. 위젯의 틀은 위젯 유형 관리에서 정의.', fields: '게시상태·배포·노출순서', sub: ['위젯 유형 관리'], review: true },
-  ]},
+// ───────────────────────── 리뷰 탭 ─────────────────────────
+//  리뷰 진행 순서(3세션 × 약 1h)를 한눈에. 각 세션의 아젠다를 번호 순서대로 배치하고,
+//  실제 메뉴에 대응하는 항목은 링크로 바로 이동. 근거: 2026-12-06 사용자 리뷰 순서.
+type ReviewLink = { label: string; path: string };
+type ReviewItem = { no: string; title: string; detail?: string; links?: ReviewLink[]; tags?: string[]; subs?: string[] };
+type ReviewSession = { n: number; title: string; audience: string; duration: string; items: ReviewItem[] };
+
+const REVIEW_SESSIONS: ReviewSession[] = [
+  {
+    n: 1, title: '이벤트 / 미션', audience: '이벤트·미션 실무자 질의응답', duration: '약 1h',
+    items: [
+      { no: '1', title: '이벤트·미션 메뉴 간 연계 설명', tags: ['장표'] },
+      { no: '2', title: '전체 구조도', detail: '설명', tags: ['장표'] },
+      { no: '3', title: '피드백 적용안 설명', detail: '장표로 대체, SB는 생략', tags: ['장표'] },
+      { no: '4', title: '프로모션 관리 — 미션 설명', links: [{ label: '프로모션 관리', path: '/admin/events' }], tags: ['SB', '프로토타입'] },
+      { no: '5', title: '조건 관리 설명', links: [{ label: '프로모션 관리', path: '/admin/events' }], tags: ['SB', '프로토타입'] },
+      { no: '6', title: '당첨자 관리', tags: ['SB'] },
+    ],
+  },
+  {
+    n: 2, title: '전시 / 관리', audience: '전시·관리 실무자 질의응답', duration: '약 1h',
+    items: [
+      { no: '1', title: '코너 유형 관리', links: [{ label: '코너 유형 관리', path: '/admin/corner-types' }], subs: ['개요', '코너 유형 15개 유형 설명'] },
+      {
+        no: '2', title: '전시화면 관리 빌더 설명', links: [{ label: '전시화면 관리', path: '/admin/containers-test' }],
+        subs: [
+          '개요',
+          '서비스 플로우 (등록 후 BO에서 등록된 FO 이미지)',
+          '컨테이너 관리 > 전시화면 관리 빌더 진입 간략 설명',
+          '빌더 케이스 설명 — 운영자 편성 · 운영자 편성+추천 · 구좌 전체 추천 위주',
+          '└ 메인형 (추천형: 타이틀 + 추천형)',
+          '└ 혜택형 — 이벤트형 [리스트형]',
+          '└ 혜택형 — 혜택프로그램 [캐러셀형]',
+          '└ 혜택형 — 이용지원형 [리스트형]',
+        ],
+      },
+    ],
+  },
+  {
+    n: 3, title: '개발 리뷰', audience: '김린아 질의응답', duration: '약 1h',
+    items: [
+      { no: '1', title: '개발 리뷰 대상 메뉴', detail: '지난 개발 리뷰 반영 현황' },
+      { no: '2', title: '전체 페이지 관리 리뷰 반영 상세', detail: '전체 페이지 관리 등록 관계도', links: [{ label: '전체페이지 관리', path: '/admin/page-menu-b' }] },
+      { no: '3', title: '전체 메뉴 관리 화면 가이드', links: [{ label: '전체페이지 관리', path: '/admin/page-menu-b' }] },
+      { no: '4', title: '팝업 관리', detail: '앱 팝업 순서(AS-IS FO설계 기반) 설정 영역', links: [{ label: 'App 버전 관리', path: '/admin/app-versions' }] },
+      { no: '5', title: '배너캠페인 관리 / App 버전 관리 리뷰 반영 상세', links: [{ label: '배너 캠페인 관리', path: '/admin/banner-campaigns' }, { label: 'App 버전 관리', path: '/admin/app-versions' }] },
+      {
+        no: '6', title: '리뷰장표 미포함 하위 메뉴 — 구두 대체 예정', tags: ['구두'],
+        subs: [
+          'App 위젯 관리 (배너 직접등록 → 배너캠페인 매핑 변경)',
+          'App 스플래시 관리 (1차 리뷰 이후 변동 없음)',
+          '로밍국가 관리 (FO설계 전으로 컬럼 AS-IS 기준, 데이터 국가별 통합)',
+        ],
+      },
+    ],
+  },
 ];
 
-function IaView() {
-  // 오늘 리뷰 체크 — 각 메뉴 라벨 위에 체크 컬럼. 리뷰 대상(review:true)은 기본 체크. partial:true는 '일부 리뷰'.
-  const [reviewChecked, setReviewChecked] = useState<Set<string>>(() => {
-    const s = new Set<string>();
-    ADMIN_IA.forEach((g) => g.items.forEach((it) => { if (it.review) s.add(it.name); }));
-    return s;
-  });
-  const toggleReview = (name: string) =>
-    setReviewChecked((prev) => {
-      const n = new Set(prev);
-      if (n.has(name)) n.delete(name); else n.add(name);
-      return n;
-    });
+function TagChip({ label }: { label: string }) {
+  const tone =
+    label === '장표' ? 'bg-[#eef0f6] text-slate-500'
+    : label === '구두' ? 'bg-amber-50 text-amber-700'
+    : 'bg-[#f1f2ff] text-[#3617ce]';
+  return <span className={cn('rounded px-1.5 py-0.5 text-[10.5px] font-bold', tone)}>{label}</span>;
+}
+
+function ReviewView() {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <section>
-        <h2 className="mb-1 flex items-center gap-2 text-[15px] font-extrabold text-slate-900"><span className="inline-block h-[14px] w-[4px] rounded-sm bg-[#3617ce]" />관리 메뉴 IA</h2>
-        <p className="mb-3 flex flex-wrap items-center gap-2 text-[13px] font-medium text-slate-600">
-          어드민(BO) 메뉴 구조 — 그룹별 메뉴와 역할·주요 항목. 메뉴명을 누르면 이동합니다.
-          <span className="rounded-md bg-[#f1f2ff] px-2 py-0.5 text-[12px] font-bold text-[#3617ce]">오늘 리뷰 {reviewChecked.size}개 체크</span>
+        <h2 className="mb-1 flex items-center gap-2 text-[15px] font-extrabold text-slate-900">
+          <span className="inline-block h-[14px] w-[4px] rounded-sm bg-[#3617ce]" />리뷰 진행 순서
+        </h2>
+        <p className="text-[13px] font-medium leading-relaxed text-slate-600">
+          3개 세션 · 각 세션 <b className="text-slate-800">실무자 질의응답까지 약 1h</b>. 세션 순서대로 진행하며, 메뉴 칩을 누르면 해당 화면으로 바로 이동합니다.
         </p>
-        <div className="flex flex-col gap-4">
-          {ADMIN_IA.map((g) => (
-            <div key={g.group} className="rounded-xl border border-[#dce0e5] bg-white">
-              <div className="border-b border-[#dce0e5] bg-[#f8f9fb] px-4 py-2.5 text-[13px] font-bold text-slate-700">{g.group}</div>
-              <ul className="divide-y divide-[#eef0f6]">
-                {g.items.map((it) => {
-                  const checked = reviewChecked.has(it.name);
-                  return (
-                  <li key={it.name} className={cn('flex flex-col gap-1 px-4 py-3.5 sm:flex-row sm:items-start sm:gap-4', checked && 'bg-[#f1f2ff]')}>
-                    <div className="sm:w-52 sm:shrink-0">
-                      <div className="mb-1.5 flex flex-wrap items-center gap-1">
-                        <label className={cn('inline-flex cursor-pointer select-none items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-bold', checked ? (it.partial ? 'border-amber-400 bg-amber-50 text-amber-700' : 'border-[#3617ce] bg-[#D9E9FF] text-[#2E7AFF]') : 'border-[#dce0e5] bg-white text-slate-400')}>
-                          <input type="checkbox" checked={checked} onChange={() => toggleReview(it.name)} className={cn('h-3 w-3', it.partial ? 'accent-amber-500' : 'accent-[#3617ce]')} />
-                          오늘 리뷰
-                        </label>
-                        {checked && it.partial && <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">일부만</span>}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {it.path ? (
-                          <Link href={it.path} className="text-[14px] font-bold text-[#3617ce] hover:underline">{it.name}</Link>
-                        ) : <span className="text-[14px] font-bold text-slate-900">{it.name}</span>}
-                        {it.tag && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">{it.tag}</span>}
-                      </div>
-                      {it.sub && <div className="mt-1 flex flex-wrap gap-1">{it.sub.map((s) => <span key={s} className="rounded-md bg-[#f8f9fb] px-1.5 py-0.5 text-[11px] font-medium text-slate-600">+ {s}</span>)}</div>}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-medium leading-relaxed text-slate-700">{it.role}</p>
-                      {it.fields && <p className="mt-1 font-mono text-[11.5px] font-medium text-[#3617ce]">{it.fields}</p>}
-                    </div>
-                  </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-        </div>
       </section>
 
-      <section>
-        <h2 className="mb-1 flex items-center gap-2 text-[15px] font-extrabold text-slate-900"><span className="inline-block h-[14px] w-[4px] rounded-sm bg-[#3617ce]" />채널 화면 구조</h2>
-        <p className="mb-3 text-[13px] font-medium leading-relaxed text-slate-600">
-          앱 메인 = <b className="text-slate-800">홈</b>(최상위·공통) + 하단 탭바로 전환되는 <b className="text-slate-800">혜택·쇼핑·마이</b>. 각각 전시화면 관리의 <b>Container</b> 1개이며, &lsquo;홈 위 / 탭 아래&rsquo; 관계는 Container 중첩이 아니라 여기 IA에서 정의한다.
-        </p>
-        <div className="rounded-xl border border-[#dce0e5] bg-white p-4">
-          {/* 홈 — 최상위 공통 */}
-          <div className="rounded-lg border border-[#3617ce] bg-[#f1f2ff] px-4 py-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md bg-[#3617ce] px-2 py-0.5 text-[11px] font-bold text-white">홈</span>
-              <span className="text-[13px] font-bold text-slate-900">AI 어시스턴트 랜딩 · 최상위 공통</span>
-              <span className="ml-auto font-mono text-[11px] text-[#3617ce]">Container(MAIN) · 기본/로그인/비로그인</span>
+      {/* 한눈에 — 3세션 요약 스트립 */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {REVIEW_SESSIONS.map((s) => (
+          <a key={s.n} href={`#session-${s.n}`} className="group rounded-xl border border-[#dce0e5] bg-white p-4 transition hover:border-[#3617ce] hover:bg-[#f8f9fb]">
+            <div className="mb-2 flex items-center gap-2">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#3617ce] text-[13px] font-extrabold text-white">{s.n}</span>
+              <span className="text-[11px] font-bold text-[#3617ce]">SESSION</span>
+              <span className="ml-auto shrink-0 whitespace-nowrap rounded-md bg-[#f1f2ff] px-1.5 py-0.5 text-[10.5px] font-bold text-[#3617ce]">{s.duration}</span>
             </div>
-            <p className="mt-1 text-[12px] leading-relaxed text-slate-600">인사말 · 추천(셀프개통 · 질문칩 · 여행상품) · 하단 AI 입력바. 모든 탭 위에 공통으로 얹힌다.</p>
+            <p className="text-[15px] font-extrabold text-slate-900">{s.title}</p>
+            <p className="mt-0.5 text-[12px] font-medium text-slate-500">{s.audience}</p>
+            <p className="mt-2 text-[11.5px] font-semibold text-slate-400">아젠다 {s.items.length}개</p>
+          </a>
+        ))}
+      </div>
+
+      {/* 세션별 상세 아젠다 */}
+      {REVIEW_SESSIONS.map((s) => (
+        <section key={s.n} id={`session-${s.n}`} className="scroll-mt-4 overflow-hidden rounded-xl border border-[#dce0e5] bg-white">
+          <div className="flex flex-wrap items-center gap-2 border-b border-[#dce0e5] bg-[#f1f2ff] px-4 py-3">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#3617ce] text-[13px] font-extrabold text-white">{s.n}</span>
+            <span className="text-[15px] font-extrabold text-slate-900">{s.title}</span>
+            <span className="text-[12px] font-medium text-slate-500">· {s.audience}</span>
+            <span className="ml-auto rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-[#3617ce]">{s.duration}</span>
           </div>
-          {/* 연결 */}
-          <div className="my-1.5 text-center text-[11.5px] font-medium text-slate-400">↓ 스크롤 · 하단 탭바로 본문 전환</div>
-          {/* 탭 3종 */}
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            {([['혜택 홈', '퀵메뉴 · 영화예매 · 0 Week'], ['쇼핑 홈', '단말기 · 요금제 · 구독'], ['마이 홈', '요금 · 포인트 · 결합']] as const).map(([t, s]) => (
-              <div key={t} className="rounded-lg border border-[#dce0e5] bg-white px-3 py-2.5">
-                <p className="text-[13px] font-bold text-slate-900">{t}</p>
-                <p className="mt-0.5 text-[11.5px] text-slate-600">{s}</p>
-                <p className="mt-1 font-mono text-[10.5px] text-[#3617ce]">Container · 기본/로그인/비로그인</p>
-              </div>
+          <ol className="divide-y divide-[#eef0f6]">
+            {s.items.map((it) => (
+              <li key={it.no} className="flex gap-3 px-4 py-3.5">
+                <span className="mt-0.5 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border border-[#c7bdff] bg-[#f8f9fb] text-[12px] font-bold text-[#3617ce]">{it.no}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="text-[14px] font-bold text-slate-900">{it.title}</span>
+                    {it.detail && <span className="text-[12.5px] font-medium text-slate-500">— {it.detail}</span>}
+                    {it.tags?.map((t) => <TagChip key={t} label={t} />)}
+                  </div>
+                  {it.links && (
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {it.links.map((l) => (
+                        <Link key={l.path + l.label} href={l.path} className="inline-flex items-center gap-1 rounded-md border border-[#c7bdff] bg-white px-2 py-0.5 text-[11.5px] font-bold text-[#3617ce] hover:bg-[#f1f2ff]">
+                          {l.label}<span className="text-[10px]">↗</span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  {it.subs && (
+                    <ul className="mt-1.5 space-y-1">
+                      {it.subs.map((sub) => (
+                        <li key={sub} className="flex gap-1.5 text-[12.5px] leading-relaxed text-slate-600">
+                          <span className="text-slate-300">·</span><span>{sub}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </li>
             ))}
-          </div>
-          {/* 하단 탭바 힌트 */}
-          <div className="mt-2 flex items-center justify-center gap-3 rounded-md bg-[#f8f9fb] py-1.5 text-[11.5px] font-medium text-slate-500">
-            <span className="font-semibold text-slate-600">하단 탭바</span>
-            <span className="text-slate-300">·</span>
-            <span>혜택</span><span>쇼핑</span><span>마이</span>
-          </div>
-        </div>
+          </ol>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+// ───────────────────────── 전체 메뉴 탭 ─────────────────────────
+//  어드민(BO) 전체 메뉴를 도메인별(전시/관리 · 이벤트/미션)로 나열 + 한 줄 설명. 메뉴명 클릭 시 이동.
+type MenuItem = { name: string; path?: string; desc: string; tag?: string };
+type MenuDomain = { domain: string; en: string; items: MenuItem[] };
+const ALL_MENUS: MenuDomain[] = [
+  {
+    domain: '전시 / 관리', en: 'Display & Manage',
+    items: [
+      { name: '전시화면 관리', path: '/admin/containers-test', desc: '채널 화면을 만드는 전시 빌더. 코너를 Template에 쌓고 분기·기간·개인화(수급)를 설정.' },
+      { name: '코너 유형 관리', path: '/admin/corner-types', desc: '등록된 코너 원장을 조회·승인. 유형·배열·표시 항목 등 규격 확인(정의 변경은 SB 스튜디오).' },
+      { name: '배너 캠페인 관리', path: '/admin/banner-campaigns', desc: '배너 원장(SSOT). 규격별 소재·문구·랜딩·전시 기간을 등록하고 승인.' },
+      { name: '전체페이지 관리', path: '/admin/page-menu-b', desc: '페이지(Container) 원장·IA 트리. 페이지 유형·상태·URL·운영 채널을 관리.' },
+      { name: '메뉴 관리', path: '/admin/menus', desc: '채널 네비게이션(메뉴) 구성과 노출 순서를 관리.' },
+      { name: '댓글·리뷰 관리', path: '/admin/comments', desc: '댓글·리뷰 조회·노출 통제·답글, 신고 접수·차단을 한 곳에서(운영 관리로 통합 예정).', tag: '통합 예정' },
+      { name: 'App 버전 관리', path: '/admin/app-versions', desc: '앱 버전과 업데이트 정책(권장/강제)·안내 팝업을 관리.' },
+      { name: 'App 스플래시 관리', path: '/admin/app-splash', desc: '앱 실행 스플래시(런칭) 화면을 OS·기간별로 등록·승인·배포.' },
+      { name: 'App 위젯 관리', path: '/admin/app-widgets', desc: '홈/잠금 등 앱 위젯의 노출·순서·게시 기간을 관리.' },
+      { name: '로밍국가 관리', path: '/admin/roaming-countries', desc: '로밍 국가 정보·요금 데이터를 관리(국가별 데이터 통합).' },
+      { name: '프리셋 관리', path: '/admin/corner-types/preset', desc: '코너 프리셋 백업·소통용 참고 화면.', tag: '백업' },
+    ],
+  },
+  {
+    domain: '이벤트 / 미션', en: 'Event & Mission',
+    items: [
+      { name: '프로모션 관리', path: '/admin/events', desc: '이벤트 전용 빌더(전시/관리와 별개). 참여·지급 조건을 조합해 이벤트를 구성·전시·승인.' },
+      { name: '조건 관리', path: '/admin/events/conditions', desc: '접근·참여·지급 조건(마스터)을 등록·관리해 프로모션에서 불러와 사용.' },
+      { name: '당첨자 관리', path: '/admin/events/winners', desc: '이벤트 당첨자 추첨·선정·조회.' },
+    ],
+  },
+];
+
+function AllMenusView() {
+  const total = ALL_MENUS.reduce((a, d) => a + d.items.length, 0);
+  return (
+    <div className="flex flex-col gap-6">
+      <section>
+        <h2 className="mb-1 flex items-center gap-2 text-[15px] font-extrabold text-slate-900">
+          <span className="inline-block h-[14px] w-[4px] rounded-sm bg-[#3617ce]" />전체 메뉴
+        </h2>
+        <p className="flex flex-wrap items-center gap-2 text-[13px] font-medium leading-relaxed text-slate-600">
+          어드민(BO) 전체 메뉴를 도메인별로 정리했습니다. 메뉴명을 누르면 해당 화면으로 이동합니다.
+          <span className="rounded-md bg-[#f1f2ff] px-2 py-0.5 text-[12px] font-bold text-[#3617ce]">총 {total}개 메뉴</span>
+        </p>
       </section>
 
-      <section>
-        <h2 className="mb-1 flex items-center gap-2 text-[15px] font-extrabold text-slate-900"><span className="inline-block h-[14px] w-[4px] rounded-sm bg-[#3617ce]" />전시 데이터 계층</h2>
-        <p className="mb-3 text-[13px] font-medium text-slate-600">화면이 실제로 구성되는 단위(작은 단위 → 큰 단위).</p>
-        <div className="flex flex-wrap items-center gap-2">
-          {[
-            { t: 'Atom', s: '표시 요소(문구·이미지·CTA)' },
-            { t: 'Component', s: 'Atom 조합(배너·카드·탭)' },
-            { t: 'Corner', s: '화면 영역(컴포넌트 묶음)' },
-            { t: 'Template', s: '코너 배치·분기' },
-            { t: 'Container', s: '채널에 나가는 화면' },
-          ].map((n, i, arr) => (
-            <div key={n.t} className="flex items-center gap-2">
-              <div className="rounded-lg border border-[#dce0e5] bg-white px-3 py-2">
-                <p className="text-[13px] font-bold text-slate-900">{n.t}</p>
-                <p className="mt-0.5 text-[11.5px] font-medium text-slate-600">{n.s}</p>
-              </div>
-              {i < arr.length - 1 && <span className="text-slate-300">→</span>}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {ALL_MENUS.map((d) => (
+          <section key={d.domain} className="overflow-hidden rounded-xl border border-[#dce0e5] bg-white">
+            <div className="flex items-center gap-2 border-b border-[#dce0e5] bg-[#f1f2ff] px-4 py-3">
+              <span className="text-[15px] font-extrabold text-slate-900">{d.domain}</span>
+              <span className="text-[11px] font-bold text-[#3617ce]">{d.en}</span>
+              <span className="ml-auto rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-[#3617ce]">{d.items.length}개</span>
             </div>
-          ))}
+            <ul className="divide-y divide-[#eef0f6]">
+              {d.items.map((it) => (
+                <li key={it.name} className="px-4 py-3">
+                  <div className="mb-0.5 flex flex-wrap items-center gap-1.5">
+                    {it.path ? (
+                      <Link href={it.path} className="text-[14px] font-bold text-[#3617ce] hover:underline">{it.name}</Link>
+                    ) : <span className="text-[14px] font-bold text-slate-900">{it.name}</span>}
+                    {it.tag && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">{it.tag}</span>}
+                  </div>
+                  <p className="text-[12.5px] font-medium leading-relaxed text-slate-600">{it.desc}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ───────────────────────── 리뷰 범위 탭 ─────────────────────────
+//  전시/관리 · 이벤트/미션으로 나눈 '금번 리뷰 범위' + 미포함(구두/보조). 근거: 2026-12-06 사용자 리뷰 순서.
+//  이벤트/미션 금번 리뷰 범위 = SB v0.4 개발리뷰 Figma 노드(2026-12-06 사용자 제공).
+const FIGMA_DEV = 'https://www.figma.com/design/zYURazGD1Hp45Pe9Gh5AY8/-%E2%9C%85Release--SB_%EC%A0%84%EC%8B%9C-%EB%A7%88%EC%BC%80%ED%8C%85--v0.4-%EA%B0%9C%EB%B0%9C%EB%A6%AC%EB%B7%B0-?node-id=';
+const fg = (node: string) => `${FIGMA_DEV}${node}`;
+type ScopeSub = { label: string; href: string; done?: boolean }; // done = 지난 리뷰에서 완료
+type ScopeItem = { no: string; title: string; desc?: string; path?: string; figma?: string; group?: ScopeSub[]; done?: boolean; detail?: boolean; now?: boolean };
+type ScopeExtra = { label: string; note?: string };
+type ScopeTier = { title: string; hint?: string; items: ScopeItem[] };
+type ScopeDomain = {
+  domain: string; en: string; sessions: string;
+  tiers?: ScopeTier[];        // 전시/관리: 핵심 → 나머지 2단
+  items?: ScopeItem[];        // 이벤트/미션: 단일 리스트 + extras
+  extraTitle?: string; extras?: ScopeExtra[];
+};
+const REVIEW_SCOPE: ScopeDomain[] = [
+  {
+    domain: '전시 / 관리', en: 'Display & Manage', sessions: '세션 2 · 세션 3',
+    tiers: [
+      {
+        title: '핵심 — 집중 설명', hint: '코너 유형 + 전시 화면(컨테이너 · 빌더)',
+        items: [
+          { no: '1', title: '코너 유형 관리', figma: fg('19009-9084'), desc: '개요 · 코너 유형 15종 설명' },
+          {
+            no: '2', title: '전시화면 관리 — 컨테이너 · 빌더',
+            desc: '서비스 플로우 · 빌더 진입 · 케이스(운영자 편성 / +추천 / 구좌 전체 추천)',
+            group: [
+              { label: '컨테이너 관리', href: fg('16386-13886') },
+              { label: '빌더', href: fg('22113-34278') },
+            ],
+          },
+        ],
+      },
+      {
+        title: '나머지',
+        items: [
+          { no: '1', title: '팝업 관리', figma: fg('17784-27325'), now: true, desc: '앱 팝업 순서(AS-IS FO설계 기반) 설정 영역' },
+          { no: '2', title: '배너 캠페인 관리', figma: fg('10157-1774'), done: true, detail: true },
+          { no: '3', title: '전체 페이지 관리', figma: fg('10966-7026'), done: true, detail: true, desc: '등록 관계도' },
+          { no: '4', title: '전체 메뉴 관리', figma: fg('4713-1599'), done: true, detail: true, desc: '화면 가이드' },
+          { no: '5', title: 'App 버전 관리', figma: fg('6430-208'), done: true },
+          { no: '6', title: 'App 스플래시 관리', figma: fg('7600-5675'), done: true },
+          { no: '7', title: 'App 위젯 관리', figma: fg('7682-3555'), done: true },
+          { no: '8', title: '로밍국가 관리', figma: fg('7877-5859'), done: true },
+        ],
+      },
+    ],
+  },
+  {
+    domain: '이벤트 / 미션', en: 'Event & Mission', sessions: '세션 1',
+    items: [
+      {
+        no: '1', title: '댓글 · 이벤트 · 미션',
+        desc: '댓글관리·이벤트는 지난 리뷰에서 완료 — 미션 설명과 함께 여기서 짚어요',
+        group: [
+          { label: '댓글관리', href: fg('6862-28358'), done: true },
+          { label: '프로모션관리: 이벤트', href: fg('4712-1597'), done: true },
+          { label: '프로모션관리: 미션', href: fg('22073-7577') },
+        ],
+      },
+      { no: '2', title: '당첨자 관리', figma: fg('16443-1643') },
+      { no: '3', title: '조건 관리', figma: fg('19002-84000') },
+    ],
+    extraTitle: '보조 설명 — 장표로 진행',
+    extras: [
+      { label: '이벤트·미션 메뉴 간 연계' },
+      { label: '전체 구조도' },
+      { label: '피드백 적용안', note: '장표로 대체, SB는 생략' },
+    ],
+  },
+];
+
+function ScopeBadges({ it }: { it: ScopeItem }) {
+  return (
+    <>
+      {it.now && <span className="rounded bg-[#f1f2ff] px-1.5 py-0.5 text-[10px] font-bold text-[#3617ce]">금번</span>}
+      {it.done && <span className="rounded bg-[#e7f6ec] px-1.5 py-0.5 text-[10px] font-bold text-[#00a058]">1차 리뷰 완료</span>}
+      {it.detail && <span className="rounded bg-[#fff4e5] px-1.5 py-0.5 text-[10px] font-bold text-[#b45309]">상세 설명 예정</span>}
+    </>
+  );
+}
+function ScopeItemRow({ it }: { it: ScopeItem }) {
+  return (
+    <li className="flex gap-3 rounded-lg border border-[#e8ecef] bg-[#f8f9fb] px-3 py-2.5">
+      <span className="mt-0.5 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-[#3617ce] text-[12px] font-bold text-white">{it.no}</span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {it.path ? (
+            <Link href={it.path} className="text-[13.5px] font-bold text-[#3617ce] hover:underline">{it.title}</Link>
+          ) : it.figma ? (
+            <a href={it.figma} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[13.5px] font-bold text-[#3617ce] hover:underline">{it.title}<span className="text-[10px]">↗</span></a>
+          ) : <span className="text-[13.5px] font-bold text-slate-900">{it.title}</span>}
+          <ScopeBadges it={it} />
         </div>
-        <p className="mt-2 text-[11.5px] text-slate-400">※ 코너는 DS(디자인 시스템)에서 조합·정의되고, 코너 유형 관리는 등록된 것으로 구성 — 자세한 흐름은 [구조도] 탭.</p>
+        {it.desc && <p className="mt-0.5 text-[12px] font-medium leading-relaxed text-slate-500">{it.desc}</p>}
+        {it.group && (
+          <ul className="mt-2 flex flex-col gap-1.5">
+            {it.group.map((g) => (
+              <li key={g.label} className="flex flex-wrap items-center gap-1.5">
+                <a href={g.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-md border border-[#c7bdff] bg-white px-2 py-0.5 text-[12px] font-bold text-[#3617ce] hover:bg-[#f1f2ff]">{g.label}<span className="text-[9px]">↗</span></a>
+                {g.done
+                  ? <span className="rounded bg-[#e7f6ec] px-1.5 py-0.5 text-[10px] font-bold text-[#00a058]">지난 리뷰 완료</span>
+                  : <span className="rounded bg-[#f1f2ff] px-1.5 py-0.5 text-[10px] font-bold text-[#3617ce]">금번 설명</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </li>
+  );
+}
+function ReviewScopeView() {
+  return (
+    <div className="flex flex-col gap-6">
+      <section>
+        <h2 className="mb-1 flex items-center gap-2 text-[15px] font-extrabold text-slate-900">
+          <span className="inline-block h-[14px] w-[4px] rounded-sm bg-[#3617ce]" />리뷰 범위
+        </h2>
+        <p className="text-[13px] font-medium leading-relaxed text-slate-600">
+          금번 리뷰 범위를 <b className="text-slate-800">전시/관리</b>와 <b className="text-slate-800">이벤트/미션</b>으로 나눴습니다. 메뉴명을 누르면 해당 화면으로 이동합니다.
+        </p>
       </section>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {REVIEW_SCOPE.map((d) => (
+          <section key={d.domain} className="flex flex-col overflow-hidden rounded-xl border border-[#c7bdff] bg-white">
+            <div className="flex flex-wrap items-center gap-2 border-b border-[#dce0e5] bg-[#f1f2ff] px-4 py-3">
+              <span className="text-[15px] font-extrabold text-slate-900">{d.domain}</span>
+              <span className="text-[11px] font-bold text-[#3617ce]">{d.en}</span>
+              <span className="ml-auto rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-[#3617ce]">{d.sessions}</span>
+            </div>
+            <div className="flex flex-1 flex-col p-4">
+              {d.tiers ? (
+                d.tiers.map((tier, ti) => (
+                  <div key={tier.title} className={ti > 0 ? 'mt-4' : ''}>
+                    <p className="mb-0.5 text-[12px] font-extrabold tracking-wide text-[#3617ce]">{tier.title}</p>
+                    {tier.hint && <p className="mb-2 text-[11.5px] font-medium text-slate-400">{tier.hint}</p>}
+                    <ol className="mt-1.5 flex flex-col gap-2">
+                      {tier.items.map((it) => <ScopeItemRow key={it.no} it={it} />)}
+                    </ol>
+                  </div>
+                ))
+              ) : (
+                <>
+                  <p className="mb-2.5 text-[12px] font-extrabold tracking-wide text-[#3617ce]">금번 리뷰 범위</p>
+                  <ol className="flex flex-col gap-2">
+                    {d.items?.map((it) => <ScopeItemRow key={it.no} it={it} />)}
+                  </ol>
+                  {d.extras && (
+                    <div className="mt-4 rounded-lg border border-dashed border-[#c4c9cf] bg-white p-3.5">
+                      <p className="mb-2 text-[11.5px] font-bold text-slate-500">{d.extraTitle}</p>
+                      <div className="flex flex-col gap-1.5">
+                        {d.extras.map((e) => (
+                          <div key={e.label} className="flex flex-wrap items-baseline gap-1.5">
+                            <span className="rounded-md bg-[#eef0f6] px-2 py-0.5 text-[11.5px] font-bold text-slate-600">{e.label}</span>
+                            {e.note && <span className="text-[11.5px] font-medium text-slate-400">{e.note}</span>}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }
@@ -676,15 +968,16 @@ function CvmView() {
 
 // ───────────────────────── 탭 셸 ─────────────────────────
 export function StructureTabs() {
-  const [tab, setTab] = useState<'map' | 'ia' | 'gov' | 'cvm'>('map');
+  // 거버넌스·CVM 노출 탭은 제외(2026-12-06 사용자 요청). GovernanceView·CvmView 정의는 추후 복구용으로 남겨둠.
+  const [tab, setTab] = useState<'map' | 'menus' | 'scope' | 'review'>('map');
   return (
     <div>
       <PageTabs
-        tabs={[{ key: 'map', label: '구조도' }, { key: 'ia', label: 'IA' }, { key: 'gov', label: '거버넌스' }, { key: 'cvm', label: 'CVM 노출' }]}
+        tabs={[{ key: 'map', label: '구조도' }, { key: 'menus', label: '전체 메뉴' }, { key: 'scope', label: '리뷰 범위' }, { key: 'review', label: '리뷰 순서' }]}
         value={tab}
-        onChange={(k) => setTab(k as 'map' | 'ia' | 'gov' | 'cvm')}
+        onChange={(k) => setTab(k as 'map' | 'menus' | 'scope' | 'review')}
       />
-      {tab === 'map' ? <StructureView /> : tab === 'ia' ? <IaView /> : tab === 'gov' ? <GovernanceView /> : <CvmView />}
+      {tab === 'map' ? <StructureView /> : tab === 'menus' ? <AllMenusView /> : tab === 'scope' ? <ReviewScopeView /> : <ReviewView />}
     </div>
   );
 }
