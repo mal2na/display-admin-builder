@@ -1048,7 +1048,6 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const isQuickMenu = corner.cornerType === '업무 진입형' && !isProfile && !isStatus && !isRecQuery;
   // 홈형 추천카드(DSP_05 CN-DSP-0100) = 개인화(CVM NBA 3개) / 운영(수동 입력) 택1. 전용 ②/③ 폼(2026-11-30 사용자 스펙).
   const isHome = corner.cornerType === '홈형';
-  const homeHasTitle = isHome && /타이틀/.test(`${layoutDetailStr} ${corner.name}`);
   // 출석체크형·룰렛형 = '무조건 개인화'(2026-11-25 사용자 요청). 운영자 구성 선택 불가 · 자동으로 개인화로 고정.
   // 미션(출석체크·룰렛) — 코너 카드(미션/룰렛 타이틀·내용)는 일반 코너처럼 편집하되(forcePersonal=false로 ②/③·코너 카드 유지), '연결할 미션' 드롭다운(어떤 출석체크/룰렛을 들고올지)은 살려둔다(2026-11-30 사용자 요청).
   const forcePersonal = false;
@@ -1164,7 +1163,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // fillMode 기본값 = 코너 recSource에서 파생(③ 섹션·미리보기 일치). null/운영자 편성 → 운영자 직접(내용 표시), CVM 콘텐츠 연동 → 전부 추천(빈 구좌). 새로고침해도 DB 그대로라 안 바뀜(2026-11-26 사용자 요청).
   const [fillMode, setFillMode] = React.useState<string>(() => {
     if (isQuickMenu) return '운영자 고정 + 추천';  // 퀵메뉴(카테고리 탭)는 6+6 — 구좌 전체 추천 불가
-    if (isHome) return '운영자 고정 + 추천';  // 메인형·추천형 = 운영자 편성 + 추천(2026-12-03 사용자: 구좌 전체 추천 아님)
+    if (isHome) return '전부 추천';  // 메인 홈 = 구좌 전체 추천 고정(운영자 편성·운영자 편성+추천은 비활성 노출, 2026-12-06 사용자)
     if (missionNoFullRec) return corner.recSource === '운영자 편성' ? '운영자 직접' : '운영자 고정 + 추천';  // 출석체크·룰렛 = 운영자 편성+추천(껍데기 고정·ID 추천) 기본, 운영자 편성(동일 노출)은 선택 시(2026-12-04)
     if (isBarcode) return '운영자 고정 + 추천';  // 바코드형 = '운영자 편성 + 추천' 고정 — 운영자 편성·전부 추천 둘 다 차단(2026-12-04 사용자: 운영자 편성 아예 막기). 어떤 바코드인지 추천이 택1.
     // 배너형 = 운영자 편성 / 운영자 편성+추천만(구좌 전체 추천 없음). 단수·복수 모두 두 방식 허용. 2026-12-03 사용자. (isBanner는 아래서 정의되므로 cornerType 직접 비교 — TDZ 회피)
@@ -1213,14 +1212,15 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const HOME_Q_SHOW = 2;    // FO 노출 개수
   const [homeQueries, setHomeQueries] = React.useState<string[]>(() => [homePv?.q1 ?? '', homePv?.q2 ?? '']);
   // (홈 폼값 → 미리보기 동기화 효과는 bannerImg 선언 이후로 이동 — 아래 참조)
-  // 메인형 = 구좌 전체 추천 고정(추천 전용 A안, 2026-12-01 사용자 확정) — recSource=CVM 콘텐츠 연동, 폴백=운영자 편성 대체(필수) 고정. 마운트 1회.
+  // 메인 홈 = 다른 유형처럼 운영자 편성 / 운영자 편성+추천 / 구좌 전체 추천 3단(2026-12-06 사용자). 폴백은 필수(홈 최상단은 비울 수 없음).
+  //  마운트 1회 — 추천 계열이면 개인화 플래그로 수급 카드 활성, 폴백이 '미노출'이면 '운영자 편성으로 대체'로 강제(필수).
   const homeFixRef = React.useRef(false);
   React.useEffect(() => {
     if (!isHome || homeFixRef.current) return;
     homeFixRef.current = true;
     onPersonalChange(true);
     setSrc('CVM 콘텐츠 연동'); onRecSourceChange('CVM 콘텐츠 연동');
-    setFb('운영자 편성으로 대체'); onFallbackChange('운영자 편성으로 대체');
+    if (corner.fallback === '미노출') { setFb('운영자 편성으로 대체'); onFallbackChange('운영자 편성으로 대체'); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isHome]);
   const RQ_SAMPLES = ['이번 달 통신비 아끼는 법', '지금 받을 수 있는 혜택은?', '내게 맞는 요금제 추천받기', '로밍 저렴하게 쓰는 법', '데이터 선물하는 방법', '멤버십 등급 올리는 법', '남은 데이터 확인하기', '가족 결합 할인 알아보기', '기기 할부금 조회하기', '요금제 바로 변경하기', 'T멤버십 쿠폰 받기', '오늘의 맞춤 혜택 보기', '해외 데이터 로밍 신청', '소액결제 한도 변경', '유독(구독) 추천받기', '약정 만료일 확인', '포인트 적립 내역 보기', '단말기 보험 가입 확인', '자동이체 할인 신청', 'VIP 전용 혜택 보기'];
@@ -1387,8 +1387,6 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   }, [isHome, homeMode, homeTopTitle, homeCardTitle, homeBtnLabel, homeRoute, homeOpenMode, homeBtnLink, bannerImg, homeQueries]);
   // 카테고리 설정(상품형·혜택 카테고리형) — 카테고리별 메뉴 메타(아이콘·링크·이동경로·열기방식). SB PG557 '카테고리 설정' 테이블(2026-11-17 사용자 요청).
   const [catOn, setCatOn] = React.useState(false); // 카테고리 설정 기본 N — 모든 코너 유형 공통(2026-12-03 사용자 요청). 운영자가 필요 시 Y로.
-  // 혜택프로그램 캐러셀 카드 뱃지 노출 — 코너 단위 on/off. 기본 Y(SB 29527-70899 카드에 뱃지 노출). 시드 showBadge=false는 마운트에서 progCarousel이면 true로 덮어씀.
-  const [showBadgeOn, setShowBadgeOn] = React.useState(true);
   type CatMeta = { icon: string | null; link: string; linkType: 'internal' | 'external'; mode: 'direct' | 'load' };
   const [catMeta, setCatMeta] = React.useState<Record<string, CatMeta>>({});
   const [catIconFor, setCatIconFor] = React.useState<string | null>(null);
@@ -1411,8 +1409,6 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     };
     // 코너 랜딩 링크(서브 CTA) — 코너 타이틀이 있는 코너는 사용 여부(subCtaOn) 기본 Y → 값이 비어도 '{Label}'로 노출. N이면 숨김(2026-11-30 사용자 요청: 랜딩 링크가 모든 코너에서 안 뜨던 문제).
     if (hasCornerTitle || isBarcode) patch.subTitle = (subCtaOn && (specHasLanding || isBarcode)) ? (buttonTextVal || 'ButtonText') : null;
-    // 혜택프로그램 캐러셀 — 카드 뱃지 기본 노출(Y). 시드가 showBadge=false로 깔려 있어도 progCarousel이면 토글 기본값(true)으로 덮어 좌측 미리보기 뱃지가 뜨게 한다.
-    if (progCarousel) patch.showBadge = showBadgeOn;
     onPreviewPatch(patch, true); // sync=true — 마운트 동기화라 저장 트리거 안 함.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1674,7 +1670,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     const opts = programToOptions(p, benefits);
     updateItems(() => opts.map((o, i) => ({
       id: `prog-${Date.now()}-${i}`,
-      label: o.title, icon: o.imageUrl ?? null, link: o.landing ?? `/${o.category ?? 'program'}/${o.key}`, sub: o.brand ?? undefined, mode: 'load' as const, cat: o.category ?? undefined,
+      // 혜택프로그램 캐러셀 = 금액(price)도 혜택과 함께 불러온다(2026-12-04 사용자 요청). 캐러셀형이 아니면 금액 슬롯이 없어 그대로 무시된다.
+      label: o.title, icon: o.imageUrl ?? null, link: o.landing ?? `/${o.category ?? 'program'}/${o.key}`, sub: o.brand ?? undefined, mode: 'load' as const, cat: o.category ?? undefined, price: o.price ?? undefined,
     })));
     setLoadForId(null);
     onToast(`${p.title} 혜택 ${benefits.length}개를 담았어요.`);
@@ -1747,11 +1744,11 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     // 상품형·혜택·오퍼형 등 리스트 — 코너 유형 관리와 동일한 카드 UI. 운영자 고정만 실카드, CVM 보충은 점선 박스.
     const comp = corner.cornerType === '상품형' || corner.cornerType === '콘텐츠 안내형' ? '상품형' : '혜택형';
     // 혜택 문구(title)가 비어 있으면 '아이템' 같은 임시 텍스트 대신 ''로 넘겨, 카드가 유형별 플레이스홀더('{제휴사 내용}' 등)를 쓰게 한다(2026-12-04 사용자).
-    //  혜택프로그램 캐러셀 = 행별 금액(price)·코너 뱃지(showBadgeOn)도 함께 넘겨 카드 금액 슬롯·뱃지로 그린다(2026-12-04 사용자 요청).
-    const its = ancs.map((o) => ({ title: o.label || '', brand: o.sub, imageUrl: o.icon ?? undefined, linkUrl: o.link ?? undefined, ...(progCarousel ? { price: o.price || undefined, badge: showBadgeOn ? '{Badge}' : undefined } : {}) }));
+    //  혜택프로그램 캐러셀 = 행별 금액(price)을 함께 넘겨 카드 금액 슬롯으로 그린다(2026-12-04 사용자 요청). 뱃지는 세팅 미정이라 미노출.
+    const its = ancs.map((o) => ({ title: o.label || '', brand: o.sub, imageUrl: o.icon ?? undefined, linkUrl: o.link ?? undefined, ...(progCarousel ? { price: o.price || undefined } : {}) }));
     const opComps = its.length === 0 ? [] : compositionToPreviewCorner({
       base: corner.cornerType, detail: corner.layoutDetail,
-      composition: [{ componentType: comp as never, count: its.length, image: true, desc: true, badge: progCarousel ? showBadgeOn : false, items: its }],
+      composition: [{ componentType: comp as never, count: its.length, image: true, desc: true, items: its }],
       placeholder: false, emptyImages: false,
     }).components;
     // 카테고리형(상품형·혜택·오퍼형 가로/세로형(카테고리형)) — 상단 카테고리 칩(선택형)을 항상 유지해서 붙인다.
@@ -2279,14 +2276,6 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                       <RadioRow options={['화면 이동', '앱 내 브라우저', '외부 브라우저'] as const} value={btnOpen} onChange={setBtnOpen} />
                     </FormRow>
                   </>)}
-                </FormBlock>
-              )}
-              {/* 카드 뱃지 — 혜택프로그램 캐러셀 카드의 뱃지 노출 on/off(SB 29527-70899 '뱃지' 수동 운영, 2026-12-04 사용자 요청). 뱃지 문구는 원장 소유(조회 전용)라 노출 여부만 제어. */}
-              {progCarousel && (
-                <FormBlock table title="카드 뱃지 설정">
-                  <FormRow label="노출 여부" req>
-                    <RadioRow options={['Y', 'N'] as const} value={showBadgeOn ? 'Y' : 'N'} onChange={(v) => { const on = v === 'Y'; setShowBadgeOn(on); onPreviewPatch({ showBadge: on }); }} />
-                  </FormRow>
                 </FormBlock>
               )}
             </div>
@@ -2892,34 +2881,61 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
 
       {/* ② 개인화 구성은 아래 '코너 콘텐츠 설정' 섹션 안으로 이동(2026-11-25 사용자 요청: 구성 방식이 코너 콘텐츠 설정으로 들어가야 함). */}
 
-      {/* ══ 메인형 추천형 — 추천 전용 고정(2026-12-01 사용자 확정 A안): 구좌 전체 추천 고정 + 폴백 카드 필수. 수급 선택·후보 선택 없음. ══ */}
+      {/* ══ 메인 홈 — 다른 유형처럼 운영자 편성 / 운영자 편성+추천 / 구좌 전체 추천 3단(2026-12-06 사용자). 추천 계열이면 추천 엔진 채움 기준(Figma 표) 노출 + 폴백 필수. ══ */}
       {isHome && (<>
-        {/* ② 구좌 전체 추천(고정) — 껍데기 하나 고정, CVM NBA 3세트가 타이틀·카드·질의어를 채움. 선택 UI 없음. */}
-        <Sec n={2} title="구좌 전체 추천" hint="껍데기는 고정, 내용은 추천 엔진이 채웁니다">
-          <div className="rounded-[10px] border border-[#e8ddff] bg-[#faf9ff] p-3.5">
-            <p className="mb-2 flex items-center gap-1.5 text-[13px] font-bold text-[#6D28D9]"><Sparkles className="h-3.5 w-3.5" /> 추천 엔진이 채웁니다</p>
-            <p className="mb-2.5 text-[12px] leading-relaxed text-[var(--ink3)]">이 코너는 <b className="text-[#6D28D9]">{homeHasTitle ? '타이틀 + 추천 카드' : '추천 카드'}</b> 껍데기가 고정이고, 내용(타이틀·이미지·버튼·추천 질의)은 추천 엔진이 <b>Next Best Action 3개</b>를 세트로 채워요. 운영자가 고를 수급·후보는 없고, <b>폴백 카드만</b> 등록합니다.</p>
-            <ul className="space-y-1.5">
-              {[
-                { n: '1', t: homeHasTitle ? '타이틀 + 추천 카드' : '추천 카드', d: homeHasTitle ? '추천 이유·맥락(상단 타이틀) + 카드(타이틀·이미지·버튼)' : '타이틀 없이 추천 카드(타이틀·이미지·버튼)' },
-                { n: '2', t: '추천 질의 1', d: '맞춤 질의어 — 서로 다른 채널 콘텐츠' },
-                { n: '3', t: '추천 질의 2', d: '맞춤 질의어 — 서로 다른 채널 콘텐츠' },
-              ].map((r) => (
-                <li key={r.n} className="flex items-start gap-2 rounded-[8px] bg-white px-2.5 py-2">
-                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#ede7ff] text-[11px] font-bold text-[#6D28D9]">{r.n}</span>
-                  <span className="min-w-0"><b className="text-[12.5px] text-[var(--ink)]">{r.t}</b><span className="block text-[11px] leading-[15px] text-[var(--ink4)]">{r.d}</span></span>
-                </li>
-              ))}
-            </ul>
+        {/* ② 코너 콘텐츠 구성 방식 — 3단 수급 카드. 홈은 세 방식 모두 허용(추천 엔진이 카드를 채우되, 운영자 직접 편성도 가능). */}
+        <Sec n={2} title="코너 콘텐츠 구성 방식" hint="추천 카드를 누가·어떻게 채우는지 고릅니다">
+          {/* 메인 홈 = 구좌 전체 추천만 활성. 운영자 편성·운영자 편성+추천은 비활성(지우지 않고 노출만, 2026-12-06 사용자). */}
+          <div className="grid grid-cols-3 gap-2 pb-1">
+            {([
+              { mode: '운영자 직접', label: '운영자 편성', sub: '운영자가 추천 카드 내용을 직접 설정해요' },
+              { mode: '운영자 고정 + 추천', label: '운영자 편성 + 추천', sub: '운영자가 폴백을 고정하고 평소엔 추천이 카드를 채워요' },
+              { mode: '전부 추천', label: '구좌 전체 추천', sub: '구좌 자체를 추천에 맡겨요 타이틀·이미지·버튼·질의까지 추천이 고객마다 채워요' },
+            ] as const).map(({ mode, label, sub }) => {
+              const on = fillMode === mode;
+              const disabled = mode !== '전부 추천';
+              return (
+                <button key={mode} type="button" disabled={disabled} onClick={() => { if (!disabled) pickFillMode(mode); }} className={cn('flex h-full flex-col gap-1 rounded-[10px] border px-3 py-2.5 text-left transition', disabled ? 'cursor-not-allowed border-[var(--line2)] bg-[#f6f7f9] opacity-55' : on ? 'border-[var(--ac)] bg-[var(--ac2)]' : 'border-[var(--line2)] bg-white hover:border-[var(--line3)]')}>
+                  <span className="flex items-center gap-1.5">
+                    <span className={cn('grid h-[16px] w-[16px] shrink-0 place-items-center rounded-full border', on && !disabled ? 'border-[var(--ac)]' : 'border-[var(--line3)]')}>{on && !disabled && <span className="h-2 w-2 rounded-full bg-[var(--ac)]" />}</span>
+                    <span className={cn('text-[13px] font-bold', disabled ? 'text-[var(--ink4)]' : on ? 'text-[var(--ac)]' : 'text-[var(--ink)]')}>{label}</span>
+                  </span>
+                  <span className="text-[11px] leading-[15px] text-[var(--ink4)]">{sub}</span>
+                </button>
+              );
+            })}
           </div>
         </Sec>
 
-        {/* ③ 폴백(필수) — 비로그인·최초·공백 시 노출 + 빌더 미리보기도 이 카드(안 비게). '미노출' 없음. */}
-        <Sec n={3} title="대체 노출 설정 (폴백)" hint="비로그인·최초 진입·추천 공백 시 노출할 카드를 운영자가 반드시 등록합니다">
-            <div className="mb-3 flex items-start gap-1.5 rounded-[8px] bg-[#fff8ef] px-3 py-2 text-[12px] leading-relaxed text-[#b67a12]">
-              <UserCog className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span>홈 최상단은 비울 수 없어 <b>폴백이 필수</b>예요. 로그인 고객은 추천 엔진이 채우고, <b>비로그인·최초 진입·추천 공백</b>이면 아래 코너 콘텐츠 설정 카드를 노출합니다(빌더 미리보기도 이 카드).</span>
-            </div>
+        {/* 추천 엔진 채움 기준 — 추천 계열(운영자 편성+추천·구좌 전체 추천)에서만. SB v0.41 34438-6234 '추천 카드 우선 순위' 표 그대로. */}
+        {fillMode !== '운영자 직접' && <RecCardPriorityTable />}
+
+        {/* ③ 코너 콘텐츠 설정 / 대체 노출(폴백) — 운영자 직접이면 코너 콘텐츠, 추천 계열이면 폴백(필수). 홈 최상단은 비울 수 없음. */}
+        <Sec n={3} title={fillMode === '운영자 직접' ? '코너 콘텐츠 설정' : '대체 노출 설정 (폴백)'} hint={fillMode === '운영자 직접' ? '추천 카드에 노출할 내용을 운영자가 직접 등록합니다' : '비로그인·최초 진입·추천 공백 시 노출할 카드를 운영자가 반드시 등록합니다'}>
+            {fillMode !== '운영자 직접' && (
+              <div className="mb-3 flex items-start gap-1.5 rounded-[8px] bg-[#fff8ef] px-3 py-2 text-[12px] leading-relaxed text-[#b67a12]">
+                <UserCog className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>홈 최상단은 비울 수 없어 <b>폴백이 필수</b>예요. 로그인 고객은 추천 엔진이 <b>위 기준</b>으로 채우고, <b>비로그인·최초 진입·추천 공백</b>이면 아래 카드를 노출합니다(빌더 미리보기도 이 카드).</span>
+              </div>
+            )}
+            {/* 폴백 선택 — 미노출 / 운영자 편성으로 대체. 홈은 비울 수 없어 '미노출' 비활성(2026-12-06 사용자). */}
+            {fillMode !== '운영자 직접' && (
+              <div className="mb-3 grid grid-cols-2 gap-2">
+                {(['운영자 편성으로 대체', '미노출'] as const).map((f) => {
+                  const on = fb === f;
+                  const disabled = f === '미노출';
+                  return (
+                    <button key={f} type="button" disabled={disabled} onClick={() => { if (!disabled) { setFb(f); onFallbackChange(f); onPreviewFallback(true); } }} className={cn('flex h-full w-full items-start gap-2 rounded-[8px] border px-2.5 py-2 text-left text-[12px]', disabled ? 'cursor-not-allowed border-[var(--line2)] bg-[#f6f7f9] opacity-55' : on ? 'border-[#f2c47a] bg-[#fff8ef]' : 'border-[var(--line2)] bg-white opacity-80')}>
+                      <span className={cn('mt-0.5 grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border', on && !disabled ? 'border-[#e59a2a] bg-[#e59a2a]' : 'border-[var(--line3)]')}>{on && !disabled && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
+                      <span className="min-w-0 flex-1">
+                        <b className={cn(disabled ? 'text-[var(--ink4)]' : 'text-[var(--ink)]')}>{f === '미노출' ? '미노출 (기본)' : '운영자 편성으로 대체'}</b>
+                        <span className="block text-[var(--ink4)]">{f === '미노출' ? '추천이 비면 이 코너는 노출되지 않아요.' : '추천이 비면 아래 등록한 카드를 대신 노출해요.'}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <div>
               {/* 상단 타이틀(§8-2) — 선택. 미입력 시 타이틀 없는 카드로 노출. */}
               <FormBlock table title="상단 타이틀">
@@ -3810,6 +3826,46 @@ function shellLayout(c: Pick<LibCorner, 'cornerType' | 'layout' | 'layoutDetail'
   if (c.cornerType === '업무 진입형') return '퀵메뉴형';
   return displayLayout(c.cornerType, raw) || raw;
 }
+// 추천 카드 우선 순위 — 메인 홈 추천 엔진(NBA)이 카드를 채우는 기준. SB v0.41 34438-6234 표를 어드민에 그대로 노출(2026-12-06 사용자 요청).
+const REC_CARD_PRIORITY: { p: string; basis: string; content: string }[] = [
+  { p: 'P1', basis: '즉시 확인 또는 조치가 필요한 상태', content: '미납 / 이용 정지 예정 / 데이터 소진' },
+  { p: 'P2', basis: '진행 중인 업무 또는 미완료 행동', content: '단말 개통 / 신청 미완료 / 주문 완료' },
+  { p: 'P3', basis: '이용 가능 기간 제한된 콘텐츠', content: '쿠폰 소멸 임박 / 약정 만료 / 혜택 종료' },
+  { p: 'P4', basis: '고객에게 새롭게 발생한 혜택 및 상태 변화', content: 'VIP 등급 변경 / 신규 혜택 발급' },
+  { p: 'P5', basis: '고객의 이용 이력 및 선호 기반 추천', content: '선호 브랜드 / 상품 / 구독 추천' },
+  { p: 'Fallback', basis: '유효한 추천 콘텐츠 없는 경우', content: '마이 기본 콘텐츠 (TBD) / 공통 서비스 안내' },
+];
+function RecCardPriorityTable() {
+  return (
+    <div className="mb-4 rounded-[10px] border border-[#e8ddff] bg-[#faf9ff] p-3.5">
+      <p className="mb-1 flex items-center gap-1.5 text-[13px] font-bold text-[#6D28D9]"><Sparkles className="h-3.5 w-3.5" /> 추천 엔진이 이 기준으로 카드를 채웁니다</p>
+      <p className="mb-2.5 text-[11.5px] leading-relaxed text-[var(--ink4)]">추천 카드 우선 순위 — 고객 상태에 따라 위에서부터 우선 노출됩니다. 유효한 추천이 없으면 아래 폴백 카드가 노출돼요.</p>
+      <div className="overflow-hidden rounded-[8px] bg-white">
+        <table className="w-full border-collapse text-left">
+          <thead>
+            <tr className="border-y border-[#c4c9cf] bg-[#f1f3f5] text-[11.5px] font-bold text-[var(--ink)]">
+              <th className="w-[72px] px-3 py-2">우선 순위</th>
+              <th className="px-3 py-2">추천 기준</th>
+              <th className="px-3 py-2">제공 콘텐츠</th>
+            </tr>
+          </thead>
+          <tbody>
+            {REC_CARD_PRIORITY.map((r) => {
+              const fb = r.p === 'Fallback';
+              return (
+                <tr key={r.p} className="border-b border-[#eef0f6] align-top text-[12px] last:border-b-0">
+                  <td className={cn('px-3 py-2 font-bold', fb ? 'text-[#b67a12]' : 'text-[var(--ac)]')}>{r.p}</td>
+                  <td className="px-3 py-2 text-[var(--ink2)]">{r.basis}</td>
+                  <td className="px-3 py-2 text-[var(--ink3)]">{r.content}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
 // 홈형 추천카드 미리보기(DSP_05 CN-DSP-0100) — 코너 유형 관리 상세와 '동일한' 렌더. ① 타이틀 + 추천 카드 ② 추천 카드(무타이틀). 둘 다 추천 카드(내용·버튼·이미지) + 추천 질의 1·2(2026-11-30 사용자 요청).
 function HomeCardPreview({ hasTitle, home }: { hasTitle: boolean; home?: PreviewCorner['home'] }) {
   // A안(추천 전용 고정, 2026-12-01) — 빌더 미리보기는 '폴백(운영자 편성 카드)'을 보여준다. mode 미지정(미편집 코너)도 운영으로 봐
@@ -3826,11 +3882,6 @@ function HomeCardPreview({ hasTitle, home }: { hasTitle: boolean; home?: Preview
   const q2 = v(home?.q2, manual ? '추천 질의 2' : '{추천 질의 2}');
   return (
     <section className="space-y-3">
-      {/* 미리보기 딜레마 해결(회의 A안·1안): 보이는 건 추천 결과가 아니라 운영자 폴백/껍데기임을 명시 — 로그인 고객은 추천 엔진이 채움. */}
-      <div className="flex items-center gap-1 rounded-[10px] bg-[#efeaff] px-2.5 py-1.5 text-[10.5px] font-semibold leading-[14px] text-[#6D28D9]">
-        <Sparkles className="h-3 w-3 shrink-0" />
-        <span>로그인 시 추천 엔진이 채웁니다{manual ? ' · 아래는 폴백(비로그인·공백 시) 미리보기' : ''}</span>
-      </div>
       {/* 상단 타이틀(타이틀 유형만) — FO 그대로 큰 제목(SB node 30470). */}
       {showTop && <p className="px-0.5 text-[20px] font-bold leading-[28px] text-[#1a1a1a] [word-break:keep-all]">{top}</p>}
       {/* 추천 카드 — 라벤더 카드: 좌(제목 + 버튼 알약) / 우(이미지). 타이틀 없는 유형은 제목을 더 크게(SB node 30130). */}
