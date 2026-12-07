@@ -1386,7 +1386,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isHome, homeMode, homeTopTitle, homeCardTitle, homeBtnLabel, homeRoute, homeOpenMode, homeBtnLink, bannerImg, homeQueries]);
   // 카테고리 설정(상품형·혜택 카테고리형) — 카테고리별 메뉴 메타(아이콘·링크·이동경로·열기방식). SB PG557 '카테고리 설정' 테이블(2026-11-17 사용자 요청).
-  const [catOn, setCatOn] = React.useState(false); // 카테고리 설정 기본 N — 모든 코너 유형 공통(2026-12-03 사용자 요청). 운영자가 필요 시 Y로.
+  // 카테고리 설정 기본 N — 빈/새 코너는 N으로 시작(2026-12-03 사용자 요청). 단, 이미 '진짜 카테고리 칩'을 담고 있는 코너(세로형(카테고리형) 등 불러온/저장분)는 Y로 초기화한다 —
+  //  catOn이 무조건 false면 사용 여부 라벨은 'N'인데 미리보기엔 칩(카페 등)이 뜨고, 아무 상호작용(클릭)에 재푸시되면 칩이 사라지던 불일치 버그(2026-12-07 사용자: "N인데 왜 나와 / 클릭하면 사라져").
+  const [catOn, setCatOn] = React.useState(() => chips.length > 0);
   type CatMeta = { icon: string | null; link: string; linkType: 'internal' | 'external'; mode: 'direct' | 'load' };
   const [catMeta, setCatMeta] = React.useState<Record<string, CatMeta>>({});
   const [catIconFor, setCatIconFor] = React.useState<string | null>(null);
@@ -1562,6 +1564,28 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const updateItems = (fn: (xs: FillItem[]) => FillItem[]) => {
     markDirty();
     setItemsByKey((m) => ({ ...m, [chipKey]: fn(m[chipKey] ?? seedForKey) }));
+  };
+  // 아이템 → '맵핑 카테고리' — item.cat 우선, 없으면 카탈로그에서 제휴사명(brand)·타이틀로 매칭해 category를 찾는다. 못 찾으면 '기타'.
+  const catOfItem = (it: FillItem): string =>
+    it.cat
+    || catalog.find((p) => !!p.brand && !!it.sub && p.brand === it.sub)?.category
+    || catalog.find((p) => !!p.title && !!it.label && p.title === it.label)?.category
+    || '기타';
+  // 카테고리 사용 여부 N→Y 전환 시, 이미 담긴 항목(items)의 맵핑 카테고리를 자동으로 칩으로 띄운다(2026-12-07 사용자: "Y로 바꾸면 맵핑된 카테고리가 자동으로 떠야 하는데 안 뜸").
+  //  담긴 항목을 카테고리별로 묶어 각 칩 탭(cat:/chip:<카테고리>)에 넣고 dirty로 표시 → chipMode 활성 + 미리보기에 카테고리 밴드가 바로 반영. 담긴 게 없으면 아무것도 안 함(기존대로 '불러오기'로 담음).
+  const autoCategorizeFromItems = (): boolean => {
+    const src = items.filter((it) => !!(it.label || it.icon));
+    if (!src.length) return false;
+    const order: string[] = [];
+    const grouped: Record<string, FillItem[]> = {};
+    src.forEach((it) => { const c = catOfItem(it); if (!grouped[c]) { grouped[c] = []; order.push(c); } grouped[c].push(it); });
+    if (!order.length) return false;
+    const keyFor = (c: string) => `${isCategory ? 'cat' : 'chip'}:${c}`;
+    setChips(order);
+    setActiveChip(0);
+    setItemsByKey((m) => { const n = { ...m }; order.forEach((c) => { n[keyFor(c)] = grouped[c]; }); return n; });
+    setDirty((d) => { const n = { ...d }; order.forEach((c) => { n[keyFor(c)] = true; }); return n; });
+    return true;
   };
   // ③ 컴포넌트 리스트 드래그 정렬(2026-11-06 사용자 요청: 우측 패널 순서 변경).
   const itemSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
@@ -2396,7 +2420,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {(isCategory || availOptions.includes('칩')) && (
             <FormBlock table title="카테고리 탭 설정" desc="카테고리 구분(탭)">
               <FormRow label="사용 여부" req>
-                <RadioRow options={['Y', 'N'] as const} value={catOn ? 'Y' : 'N'} onChange={(v) => { const on = v === 'Y'; setCatOn(on); onOptionsChange({ ...optOn, ['칩']: on }, ctaLabelVal); }} />
+                <RadioRow options={['Y', 'N'] as const} value={catOn ? 'Y' : 'N'} onChange={(v) => { const on = v === 'Y'; setCatOn(on); if (on && chips.length === 0) autoCategorizeFromItems(); onOptionsChange({ ...optOn, ['칩']: on }, ctaLabelVal); }} />
               </FormRow>
               {/* 카테고리형(상품형·혜택·오퍼형) — SB PG558 9-1/11-2: 사용 여부 Y면 '카테고리 선택'(불러오기 + 항목명 칩). 칩을 눌러 카테고리별 컴포넌트 내용을 구성(2026-12-03 사용자 요청: 카테고리 UI를 SB 폼으로. 기존 별도 칩 박스는 제거하고 이 폼블록으로 통합). */}
               {catOn && isCategory && (
