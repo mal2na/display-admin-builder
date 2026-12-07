@@ -1179,9 +1179,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const FILL_TO_REC: Record<string, string> = { '운영자 직접': '운영자 편성', '운영자 고정 + 추천': 'CVM 데이터 연동', '전부 추천': 'CVM 콘텐츠 연동' };
   // 모드 전환(운영자 편성 ↔ 운영자 편성+추천)은 미리보기를 바꾸지 않는다 — 추천 맥락 헤더는 여기서 자동 토글하지 않고, 아래 Y/N 토글(ctxHeaderOn)로만 제어(2026-11-26 사용자 요청: 클릭할 때마다 좌측 이미지가 변하면 안 됨).
   const pickFillMode = (m: string) => {
-    // 배너형·퀵메뉴(업무 진입형 카테고리형) 고정 — 수급 방식을 바꾸면 운영자 편성에서 담아둔 컴포넌트를 '유지하지 않고' 비워서 기본 셸 미리보기로 되돌린다.
-    //  배너형=2026-12-03, 퀵메뉴=2026-12-07 사용자 요청(운영자 편성에서 세팅한 메뉴가 운영자 편성+추천에 그대로 남지 않게 전환 시 리셋).
-    if ((corner.cornerType === '배너형' || isQuickMenu) && m !== fillMode) { setItemsByKey({ __flat__: [] }); onPreviewPatch({ components: [] }); }
+    // 배너형 고정 — 수급 방식을 바꾸면 운영자 편성에서 담아둔 컴포넌트를 '유지하지 않고' 비워서 기본 셸 미리보기로 되돌린다(2026-12-03).
+    //  퀵메뉴는 리셋하지 않는다 — 12칸을 사전 세팅해 두는 구좌라 수급을 바꿔도 담아둔 메뉴를 보존한다(2026-12-07 사용자 요청: 전환 시 리셋 철회).
+    if (corner.cornerType === '배너형' && m !== fillMode) { setItemsByKey({ __flat__: [] }); onPreviewPatch({ components: [] }); }
     setFillMode(m); onPersonalChange(m !== '운영자 직접'); const rec = FILL_TO_REC[m] ?? '운영자 편성'; setSrc(rec); onRecSourceChange(rec);
     // 추천 맥락 헤더 디폴트를 '수급 전환 즉시' 반영(effect[ fillMode ] 타이밍에 의존하지 않음). '운영자 편성 + 추천'만 Y, 나머지는 끈다(2026-12-03 사용자 확정).
     const ctxOn = m === '운영자 고정 + 추천' && !isQuickMenu && corner.cornerType !== '배너형';
@@ -1338,7 +1338,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const [btnOpen, setBtnOpen] = React.useState<BtnOpen>('화면 이동');
   // CN-DSP-0001 정의(2026-11-25) — 추천 맥락 헤더(개인화 전용)·추가 인포메이션(수동 전용)·인디케이터. 모두 기본 N.
   const [ctxHeaderOn, setCtxHeaderOn] = React.useState(false);     // [추천 맥락 헤더] 기본 N(2026-11-30 사용자 요청) — 운영자 편성+추천에서만 세팅
-  const [ctxHeaderText, setCtxHeaderText] = React.useState('');    // 추천 맥락 헤더 문구(없으면 플레이스홀더)
+  const [ctxHeaderText] = React.useState('');    // 추천 맥락 헤더 문구 — 입력칸 폐지(2026-12-07), 항상 빈 값이라 미리보기는 플레이스홀더로 노출
   const [infoOn, setInfoOn] = React.useState(false);               // [추가 인포메이션] 기본 N(2026-11-30 사용자 요청) — 운영자 편성·운영자 편성+추천에서 세팅
   const [infoText, setInfoText] = React.useState('');              // 추가 인포메이션 문구
   // 인디케이터(스와이프) 제외 — 리스트 타입은 좌우 스와이프 탐색이 없어 효용 낮고 접근성 이슈(2026-11-25 임태은/SKT 확정, Slack). 전 코너에서 삭제.
@@ -2201,16 +2201,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               {fillMode === '운영자 고정 + 추천' && !isQuickMenu && !isBanner && !isMission && (
                 <FormBlock table title="추천 맥락 헤더" desc="개인화 추천 근거 밴드 · API 활동 기록일">
                   <FormRow label="사용 여부" req>
-                    <RadioRow options={['Y', 'N'] as const} value={ctxHeaderOn ? 'Y' : 'N'} onChange={(v) => { const on = v === 'Y'; setCtxHeaderOn(on); onPreviewPatch({ contextHeader: on, contextHeaderText: ctxHeaderText || null }); }} />
+                    <RadioRow options={['Y', 'N'] as const} value={ctxHeaderOn ? 'Y' : 'N'} onChange={(v) => { const on = v === 'Y'; setCtxHeaderOn(on); onPreviewPatch({ contextHeader: on, contextHeaderText: null }); }} />
                   </FormRow>
-                  {ctxHeaderOn && (
-                    <FormRow label="헤더 문구" en="ContextHeader">
-                      <div className="flex items-center gap-1">
-                        <button type="button" onClick={() => { const v = '어제 찾으신 내용으로 골랐어요'; setCtxHeaderText(v); onPreviewPatch({ contextHeaderText: v }); onToast('추천 맥락 헤더 문구 초안을 생성했어요'); }} className="flex h-[32px] shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] border border-[#cfd2ff] bg-[var(--ac2)] px-2 text-[11px] font-semibold text-[var(--ac)] hover:bg-[#e6e8ff]"><Sparkles className="h-3 w-3" /> AI 추천</button>
-                        <input value={ctxHeaderText} onChange={(e) => { setCtxHeaderText(e.target.value); onPreviewPatch({ contextHeaderText: e.target.value || null }); }} placeholder="예: 어제 찾으신 내용으로 골랐어요" className="h-[32px] min-w-0 flex-1 rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
-                      </div>
-                    </FormRow>
-                  )}
                 </FormBlock>
               )}
               {/* 코너 타이틀 */}
