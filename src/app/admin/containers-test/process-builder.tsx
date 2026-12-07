@@ -1179,8 +1179,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const FILL_TO_REC: Record<string, string> = { '운영자 직접': '운영자 편성', '운영자 고정 + 추천': 'CVM 데이터 연동', '전부 추천': 'CVM 콘텐츠 연동' };
   // 모드 전환(운영자 편성 ↔ 운영자 편성+추천)은 미리보기를 바꾸지 않는다 — 추천 맥락 헤더는 여기서 자동 토글하지 않고, 아래 Y/N 토글(ctxHeaderOn)로만 제어(2026-11-26 사용자 요청: 클릭할 때마다 좌측 이미지가 변하면 안 됨).
   const pickFillMode = (m: string) => {
-    // 배너형 고정 — 수급 방식을 바꾸면 운영자 편성에서 담아둔 배너(컴포넌트)를 '유지하지 않고' 비워서 기본 셸 미리보기로 되돌린다(2026-12-03 사용자 요청: 배너형 고정 규칙).
-    if (corner.cornerType === '배너형' && m !== fillMode) { setItemsByKey({ __flat__: [] }); onPreviewPatch({ components: [] }); }
+    // 배너형·퀵메뉴(업무 진입형 카테고리형) 고정 — 수급 방식을 바꾸면 운영자 편성에서 담아둔 컴포넌트를 '유지하지 않고' 비워서 기본 셸 미리보기로 되돌린다.
+    //  배너형=2026-12-03, 퀵메뉴=2026-12-07 사용자 요청(운영자 편성에서 세팅한 메뉴가 운영자 편성+추천에 그대로 남지 않게 전환 시 리셋).
+    if ((corner.cornerType === '배너형' || isQuickMenu) && m !== fillMode) { setItemsByKey({ __flat__: [] }); onPreviewPatch({ components: [] }); }
     setFillMode(m); onPersonalChange(m !== '운영자 직접'); const rec = FILL_TO_REC[m] ?? '운영자 편성'; setSrc(rec); onRecSourceChange(rec);
     // 추천 맥락 헤더 디폴트를 '수급 전환 즉시' 반영(effect[ fillMode ] 타이밍에 의존하지 않음). '운영자 편성 + 추천'만 Y, 나머지는 끈다(2026-12-03 사용자 확정).
     const ctxOn = m === '운영자 고정 + 추천' && !isQuickMenu && corner.cornerType !== '배너형';
@@ -3126,7 +3127,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {/* ── 컴포넌트(요소) 영역 — 개인화 기준 위 박스(네모)는 제거(2026-12-03 사용자 요청). 타이틀만 두고 바깥 박스 없음. '전부 추천'은 운영자 콘텐츠 없음. ── */}
           <div>
           {/* 전부 추천(구좌 전체 추천) — ③에는 아이템을 노출하지 않는다. 대체 항목은 ④ 아래 ⑤ '운영자 편성 대체' 섹션으로 분리(2026-11-30 사용자 요청: ④에서 대체 선택 시 ③가 바뀌지 않고 ⑤에 카드가 생김). */}
-          {forcePersonal || (showFillMode && fillMode === '전부 추천') || (isBanner && fillMode === '운영자 고정 + 추천') ? null : isRecQuery ? (
+          {forcePersonal || (showFillMode && fillMode === '전부 추천') ? null : isRecQuery ? (
           /* ── 추천 질의어 — 운영자가 풀(최대 20개)을 등록, 개인화가 고객마다 맞춤(FO 최대 2개 노출). SB [홈]유형(2026-11-26 사용자 요청). ── */
           <div>
             <p className="mb-3 flex items-start gap-1.5 rounded-[8px] bg-[#f5f1ff] px-3 py-2 text-[12px] leading-relaxed text-[#6D28D9]">
