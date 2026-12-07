@@ -1179,9 +1179,13 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const FILL_TO_REC: Record<string, string> = { '운영자 직접': '운영자 편성', '운영자 고정 + 추천': 'CVM 데이터 연동', '전부 추천': 'CVM 콘텐츠 연동' };
   // 모드 전환(운영자 편성 ↔ 운영자 편성+추천)은 미리보기를 바꾸지 않는다 — 추천 맥락 헤더는 여기서 자동 토글하지 않고, 아래 Y/N 토글(ctxHeaderOn)로만 제어(2026-11-26 사용자 요청: 클릭할 때마다 좌측 이미지가 변하면 안 됨).
   const pickFillMode = (m: string) => {
-    // 배너형 고정 — 수급 방식을 바꾸면 운영자 편성에서 담아둔 컴포넌트를 '유지하지 않고' 비워서 기본 셸 미리보기로 되돌린다(2026-12-03).
-    //  퀵메뉴는 리셋하지 않는다 — 12칸을 사전 세팅해 두는 구좌라 수급을 바꿔도 담아둔 메뉴를 보존한다(2026-12-07 사용자 요청: 전환 시 리셋 철회).
-    if (corner.cornerType === '배너형' && m !== fillMode) { setItemsByKey({ __flat__: [] }); onPreviewPatch({ components: [] }); }
+    // 배너형 — 수급 모드별로 담은 배너를 '따로' 보관한다(2026-12-07 사용자). 모드를 바꾸면 그 모드의 보관분으로 미리보기를 갈아끼운다(없으면 비움).
+    //  → 운영자 편성에서 담은 배너는 운영자 편성+추천으로 넘어가지 않고(각자 비어 보임), 다시 운영자 편성으로 돌아오면 그대로 복원된다. 퀵메뉴는 12칸 보존이라 리셋 안 함.
+    if (corner.cornerType === '배너형' && m !== fillMode) {
+      const nextItems = itemsByKey[`__flat__:${m}`] ?? [];
+      if (nextItems.length) loadCardsToPreview(nextItems.map((it) => ({ key: it.id, title: it.label, imageUrl: it.icon ?? undefined, landing: it.link ?? undefined, brand: it.sub })) as ProductOption[]);
+      else onPreviewPatch({ components: [] });
+    }
     setFillMode(m); onPersonalChange(m !== '운영자 직접'); const rec = FILL_TO_REC[m] ?? '운영자 편성'; setSrc(rec); onRecSourceChange(rec);
     // 추천 맥락 헤더 디폴트를 '수급 전환 즉시' 반영(effect[ fillMode ] 타이밍에 의존하지 않음). '운영자 편성 + 추천'만 Y, 나머지는 끈다(2026-12-03 사용자 확정).
     const ctxOn = m === '운영자 고정 + 추천' && !isQuickMenu && corner.cornerType !== '배너형';
@@ -1430,7 +1434,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const chipMode = ((!!optOn['칩'] || isCategory) && chips.length > 0 && catOn);
   const [activeChip, setActiveChip] = React.useState(0);
   const chipIdx = Math.min(activeChip, Math.max(0, chips.length - 1));
-  const chipKey = chipMode ? `${isCategory ? 'cat' : 'chip'}:${chips[chipIdx] ?? chipIdx}` : '__flat__';
+  // 배너형은 수급 모드별로 '따로' 보관한다(2026-12-07 사용자) — 운영자 편성에서 담은 배너가 운영자 편성+추천으로 넘어가지 않고, 돌아오면 복원되게 키에 fillMode를 섞는다.
+  const chipKey = chipMode ? `${isCategory ? 'cat' : 'chip'}:${chips[chipIdx] ?? chipIdx}` : (corner.cornerType === '배너형' ? `__flat__:${fillMode}` : '__flat__');
   // 불러오기 전용(직접입력 없음) 유형 — 콘텐츠 안내형(영화) · 혜택·오퍼형 세로형(제휴 혜택). 이미지+텍스트+보조값을 한 번에 불러온다(2026-11-05 사용자 요청).
   const detailStr = corner.layoutDetail ?? corner.layout ?? '';
   const isBenefitList = (corner.cornerType === '혜택·오퍼형' || corner.cornerType === '혜택형') && /세로/.test(detailStr);
@@ -1594,11 +1599,14 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const onItemDragEnd = (e: DragEndEvent) => {
     const { active, over } = e;
     if (!over || active.id === over.id) return;
-    updateItems((prev) => {
-      const oi = prev.findIndex((x) => x.id === active.id);
-      const ni = prev.findIndex((x) => x.id === over.id);
-      return oi >= 0 && ni >= 0 ? arrayMove(prev, oi, ni) : prev;
-    });
+    const cur = itemsByKey[chipKey] ?? seedForKey;
+    const oi = cur.findIndex((x) => x.id === active.id);
+    const ni = cur.findIndex((x) => x.id === over.id);
+    if (oi < 0 || ni < 0) return;
+    const next = arrayMove(cur, oi, ni);
+    updateItems(() => next);
+    // 배너형은 미리보기 자동 동기화 effect에서 제외돼 있어, 재정렬 결과를 좌측 미리보기에 직접 반영한다(2026-12-07 사용자: 배너 순서 변경 핸들).
+    if (isBanner) loadCardsToPreview(next.map((it) => ({ key: it.id, title: it.label, imageUrl: it.icon ?? undefined, landing: it.link ?? undefined, brand: it.sub })) as ProductOption[]);
   };
   // 새 행은 세그먼트 기본값을 '불러오기'로(2026-11-05 사용자 요청) → 우측 '불러오기' 버튼이 바로 뜬다. 직접 입력하려면 '직접' 선택.
   const addItem = () => updateItems((xs) => [...xs, { id: `new-${Date.now()}`, label: '', mode: 'load' }]);
@@ -2569,7 +2577,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   ],
                 };
                 return (
-                <div className="grid grid-cols-[minmax(150px,170px)_minmax(0,1fr)_auto] items-start gap-2.5 px-3 py-3">
+                <div className={cn('grid items-start gap-2.5 px-3 py-3', bannerSingle ? 'grid-cols-[minmax(150px,170px)_minmax(0,1fr)_auto]' : 'grid-cols-[auto_minmax(150px,170px)_minmax(0,1fr)_auto]')}>
+                  {/* 순서 — 번호 + 드래그 핸들(복수형만. 단수형은 1장이라 재정렬 없음). 2026-12-07 사용자 요청. */}
+                  {!bannerSingle && <span ref={h.setRef} {...h.props} className="flex cursor-grab touch-none items-center gap-0.5 pt-1 text-[var(--ink4)]"><b className="text-[12px] tabular-nums text-[var(--ink2)]">{idx + 1}</b><GripVertical className="h-3.5 w-3.5" /></span>}
                   {/* 배너 이미지 — 진짜 배너처럼 합성 미리보기(타이틀+이미지). 클릭하면 배너 불러오기 모달 */}
                   <button type="button" onClick={() => (canLoad ? setLoadForId(o.id) : onToast('불러오기 (데모)'))} title="클릭해 배너 불러오기" className="w-full text-left [&_>div]:rounded-[8px]">
                     <BannerCard component={bannerComp} sizeDetail={corner.layoutDetail} />
@@ -3174,7 +3184,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {/* 개인화(추천) 설정 — '운영자 고정 + 추천' 또는 '전부 추천'일 때. 위 '불러오기(추가)' 블록과 붙지 않게 상단 간격. 출석체크·룰렛(미션)은 '연결할 미션'으로 채우므로 이 영역 제외(2026-11-30 사용자 요청). 퀵메뉴는 전용 블록(quickMenuFillEl)에서 추천 개수까지 처리하므로 이 공용 개인화 box 제외(2026-12-03 SB v0.41).
               코너 카드/컴포넌트 탭이 있으면 '컴포넌트' 탭에서만(= 컴포넌트 리스트 아래) 노출하고 '코너 카드' 탭에는 숨긴다(2026-12-03 사용자 요청: 개인화 기준·추천 개수는 코너 카드에 안 뜨고 컴포넌트 밑으로). 탭이 없는 유형은 항상 노출. */}
           {/* '전부 추천'(구좌 전체 추천)은 코너 카드/컴포넌트 탭과 무관하게 개인화 박스(후보 코너 유형·추천 개수)를 항상 노출 — 탭 게이트에 가려 '코너 여러 개 선택' UI가 사라지던 버그(2026-12-03 사용자 요청). 운영자 편성+추천만 '컴포넌트' 탭에서(운영자 고정 리스트 아래). */}
-          {fillMode !== '운영자 직접' && !forcePersonal && !isChip && (fillMode === '전부 추천' || !((hasCornerTitle || hasButtonText || availOptions.length > 0 || isBarcode) && !cardOnly && fillTab === '코너')) && (
+          {fillMode !== '운영자 직접' && !forcePersonal && !isChip && !isBanner && (fillMode === '전부 추천' || !((hasCornerTitle || hasButtonText || availOptions.length > 0 || isBarcode) && !cardOnly && fillTab === '코너')) && (
           /* 개인화(추천) 설정도 '운영자 고정 항목'과 짝을 맞춰 하나의 박스로 묶음(개인화 기준·추천 개수 등). 2026-12-03 사용자 요청. */
           <div className={cn('mb-4 mt-4 rounded-[12px] border border-[var(--line2)] bg-white p-4')}>
             {/* 안내문구(Sparkles 설명문) 제거 — 2026-12-03 사용자 요청: 쓸데없는 설명문 다 지움. */}
