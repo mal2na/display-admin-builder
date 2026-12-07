@@ -170,7 +170,7 @@ function GenericTypeDetail({ sp }: { sp: (typeof SPECIAL_TYPES)[string] }) {
                 l1="코너 유형 ID" v1={<span className="font-mono text-[13px] text-[#454f59]">{sp.typeId}</span>}
                 l2="코너 유형" v2={<span className={`${CHIP} ${SPECIAL_CHIP[sp.top] ?? 'bg-[#EAF7F0] text-[#0B8A75]'}`}>{sp.top}</span>} />
               <Row2
-                l1="코너 구분" v1={<span className="text-[#454f59]">{sp.mid}</span>}
+                l1="상세 유형" v1={<span className="text-[#454f59]">{sp.mid}</span>}
                 l2="배열·레이아웃" v2={<span className="text-[#454f59]">{sp.layout}</span>} />
               <Row2
                 l1="사용 여부" v1={<span className="text-[#1a1a1a]">Y</span>}
@@ -248,7 +248,7 @@ export default function BenefitCornerTypeDetailPage({ params }: { params: { key:
                 l1="코너 유형 ID" v1={<span className="font-mono text-[13px] text-[#454f59]">{t.typeId}</span>}
                 l2="코너 유형" v2={<span className={`${CHIP} bg-[#C8F6E1] text-[#038E52]`}>혜택형</span>} />
               <Row2
-                l1="코너 구분" v1={<span className="text-[#454f59]">{t.mid}</span>}
+                l1="상세 유형" v1={<span className="text-[#454f59]">{t.mid}</span>}
                 l2="배열·레이아웃" v2={<span className="text-[#454f59]">{t.layout}</span>} />
               <Row2
                 l1="사용 여부" v1={<span className="text-[#1a1a1a]">{t.unused ? 'N' : 'Y'}</span>}
