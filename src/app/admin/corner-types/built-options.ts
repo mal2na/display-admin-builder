@@ -264,14 +264,22 @@ export function benefitCatalogByMid(mid: string): ProductOption[] {
     case '제휴사형': default: return benefitCatalog();
   }
 }
-// 배너 카탈로그 — 배너형은 '배너 캠페인 관리'에 등록된 배너를 '가져오기'로만 채운다(2026-11-05 사용자 요청: 직접 입력 없음, 캠페인에서 가져옴).
-// 배너 카탈로그 — 배너 캠페인 관리에 등록된 배너. 불러오기 시 이미지·타이틀·이동링크(랜딩)·사이즈를 함께 끌어온다(2026-11-05 사용자 요청).
-const BANNER_CATALOG: ProductOption[] = [
-  { key: 'bn-lotte', title: '이번 주말, 가족 나들이에 쓰기 좋은 혜택', brand: 'LOTTE WORLD ADVENTURE', imageUrl: '/assets/lotteworld.png', price: null, badge: '제휴', category: '배너', landing: '/event/lotteworld-2026', size: '스몰배너 (672×324)' },
-  { key: 'bn-airpods', title: 'AirPods Max3 사전 예약 하셨나요?', brand: '사전예약 클럽 멤버십 혜택', imageUrl: '/assets/airpods-max.png', price: null, badge: '사전예약', category: '배너', landing: '/preorder/airpods-max3', size: '스몰배너 (672×324)' },
-  { key: 'bn-ott', title: 'OTT 무제한, 지금 요금제 하나로', brand: '0 Week 전용 혜택', imageUrl: '/assets/banner-plan-ott.svg', price: null, badge: '혜택', category: '배너', landing: '/plan/ott-unlimited', size: '빅배너 (1080×604)' },
-  { key: 'bn-sbux', title: '스타벅스 제휴 — 최대 20% 할인', brand: 'T 멤버십', imageUrl: '/assets/banner-starbucks.svg', price: null, badge: '제휴', category: '배너', landing: '/membership/starbucks', size: '스몰배너 (672×324)' },
-];
+// 배너 카탈로그 — 배너형 '배너 불러오기'는 '배너 캠페인 관리'(BannerCampaign 원장)와 1:1로 맵핑한다(2026-12-07 사용자 요청).
+//  하드코딩 목록을 폐지하고, 배너 캠페인 관리 목록(page.tsx)과 같은 데이터·순서(createdAt desc)로 그대로 끌어온다.
+//  대표 이미지·사이즈는 getBannerCampaignOptions / page.tsx previewOf 와 동일하게 typeDetails 대표 1개 → thumbnailUrl 폴백.
+async function bannerCampaignCatalog(): Promise<ProductOption[]> {
+  const rows = await prisma.bannerCampaign.findMany({
+    select: { id: true, title: true, subtitle: true, landingUrl: true, typeDetails: true, thumbnailUrl: true },
+    orderBy: { createdAt: 'desc' },
+  });
+  return rows.map((r) => {
+    let sizes: { detail?: string; imageUrl?: string; rightImageUrl?: string; useYn?: boolean }[] = [];
+    try { sizes = r.typeDetails ? JSON.parse(r.typeDetails) : []; } catch { sizes = []; }
+    const rep = sizes.find((t) => t && t.useYn !== false && (t.imageUrl || t.rightImageUrl)) ?? sizes.find((t) => t && t.useYn !== false) ?? sizes[0];
+    const imageUrl = rep?.imageUrl || rep?.rightImageUrl || r.thumbnailUrl || null;
+    return { key: r.id, title: r.title, brand: r.subtitle ?? '', imageUrl, price: null, badge: null, category: '배너', landing: r.landingUrl ?? undefined, size: rep?.detail ?? undefined };
+  });
+}
 // 상태 안내형(업무 진입형) 카탈로그 — 마이 홈의 '내 상태' 카드를 뭉텅이로 가져온다(2026-11-05 사용자 요청: 클릭하면 데이터가 한 번에).
 //  값·보조문구는 런타임 고객 데이터(@me)로 자동 표시, 여기선 어떤 상태 카드를 노출할지만 고른다.
 const STATUS_CATALOG: ProductOption[] = [
@@ -326,7 +334,7 @@ export async function getProductOptions(cornerType?: string): Promise<ProductOpt
   if (cornerType === '혜택·오퍼형' || cornerType === '혜택형') return benefitCatalog();
   if (cornerType === '업무 진입형') return MENU_CATALOG; // 메뉴 카탈로그(혜택·업무 메뉴)
   if (cornerType === '콘텐츠 안내형') return MOVIE_CATALOG; // 콘텐츠 안내형 = 영화만 불러오기(2026-11-05 사용자 요청)
-  if (cornerType === '배너형') return BANNER_CATALOG; // 배너형 = 배너 캠페인 관리에서 가져오기(2026-11-05 사용자 요청)
+  if (cornerType === '배너형') return bannerCampaignCatalog(); // 배너형 = 배너 캠페인 관리(BannerCampaign)와 1:1 맵핑(2026-12-07)
   // 미지정(신규 등록 등)은 상품 먼저 + 혜택 — 유형 선택 후 좁혀진다.
   return [...PRODUCT_CATALOG, ...benefitCatalog()];
 }
