@@ -1311,7 +1311,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 바코드형 정책 — 바코드명(라벨)·유효 갱신 주기(분). 번호는 회원별 런타임 발급(어드민 미입력). (2026-11-05 사용자 요청)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const bcAtoms: any[] = pv?.components?.[0]?.atoms ?? [];
-  const [barcodeLabel, setBarcodeLabel] = React.useState(() => { const t = bcAtoms.find((a) => a.atomType === 'TEXT')?.content; return (t && !/^Title/.test(String(t))) ? String(t) : 'T멤버십'; });
+  // 바코드형 코너 타이틀 — 저장값이 플레이스홀더 코드(CornerTitle·Title·SubTitle 등)면 빈 값으로 시작해 입력 플레이스홀더가 보이게 한다(2026-12-07 사용자: '코너 타이틀 입력' 플레이스홀더가 떠야 함, 'CornerTitle'·'T멤버십' 같은 기본값 금지).
+  const [barcodeLabel, setBarcodeLabel] = React.useState(() => { const t = bcAtoms.find((a) => a.atomType === 'TEXT')?.content; return (t && !/^(CornerTitle|Title|SubTitle|ItemTitle|ButtonText)/i.test(String(t).trim())) ? String(t) : ''; });
   const [barcodeRefresh, setBarcodeRefresh] = React.useState(() => { const b = bcAtoms.find((a) => a.atomType === 'BARCODE')?.content; return String(Number(b) || 20); });
   // 바코드 유형 — 일반 바코드 / 매직 바코드(SB BO-AIM-DSP-PG557 코너 레이아웃). 데모 로컬 상태.
   // 바코드 2종(2026-12-02 사용자: 쿠폰 바코드 제외): 통합(상시)·매직 중 택1. 멤버십 바코드=원타임(런타임 발급).
@@ -2359,7 +2360,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             {/* 코너 타이틀 — 바코드명(공통 속성). 2026-12-04 사용자: '코너 레이아웃'(바코드 유형·갱신 주기) 블록은 제외, 타이틀만 유지. */}
             <FormBlock table title="코너 타이틀">
               <FormRow label="코너 타이틀" en="CornerTitle">
-                <input value={barcodeLabel} onChange={(e) => { setBarcodeLabel(e.target.value); onPreviewPatch({ mainTitle: e.target.value || 'T멤버십' }); }} placeholder="코너 제목 입력" className="h-[32px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                <input value={barcodeLabel} onChange={(e) => { setBarcodeLabel(e.target.value); onPreviewPatch({ mainTitle: e.target.value || 'CornerTitle' }); }} placeholder="코너 타이틀을 입력해 주세요" className="h-[32px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
               </FormRow>
             </FormBlock>
             {/* 랜딩 링크 버튼 설정 — 바코드형도 코너 타이틀 옆 랜딩 버튼 노출(SB 30599-303970, 2026-12-04 사용자: 바코드 밑 랜딩 링크 버튼 복원). 일반 코너 카드와 동일 폼. */}
