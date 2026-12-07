@@ -1386,7 +1386,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isHome, homeMode, homeTopTitle, homeCardTitle, homeBtnLabel, homeRoute, homeOpenMode, homeBtnLink, bannerImg, homeQueries]);
   // 카테고리 설정(상품형·혜택 카테고리형) — 카테고리별 메뉴 메타(아이콘·링크·이동경로·열기방식). SB PG557 '카테고리 설정' 테이블(2026-11-17 사용자 요청).
-  const [catOn, setCatOn] = React.useState(false); // 카테고리 설정 기본 N — 모든 코너 유형 공통(2026-12-03 사용자 요청). 운영자가 필요 시 Y로.
+  // 카테고리 설정 기본 N — 빈/새 코너는 N으로 시작(2026-12-03 사용자 요청). 단, 이미 '진짜 카테고리 칩'을 담고 있는 코너(세로형(카테고리형) 등 불러온/저장분)는 Y로 초기화한다 —
+  //  catOn이 무조건 false면 사용 여부 라벨은 'N'인데 미리보기엔 칩(카페 등)이 뜨고, 아무 상호작용(클릭)에 재푸시되면 칩이 사라지던 불일치 버그(2026-12-07 사용자: "N인데 왜 나와 / 클릭하면 사라져").
+  const [catOn, setCatOn] = React.useState(() => chips.length > 0);
   type CatMeta = { icon: string | null; link: string; linkType: 'internal' | 'external'; mode: 'direct' | 'load' };
   const [catMeta, setCatMeta] = React.useState<Record<string, CatMeta>>({});
   const [catIconFor, setCatIconFor] = React.useState<string | null>(null);
@@ -1562,6 +1564,28 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const updateItems = (fn: (xs: FillItem[]) => FillItem[]) => {
     markDirty();
     setItemsByKey((m) => ({ ...m, [chipKey]: fn(m[chipKey] ?? seedForKey) }));
+  };
+  // 아이템 → '맵핑 카테고리' — item.cat 우선, 없으면 카탈로그에서 제휴사명(brand)·타이틀로 매칭해 category를 찾는다. 못 찾으면 '기타'.
+  const catOfItem = (it: FillItem): string =>
+    it.cat
+    || catalog.find((p) => !!p.brand && !!it.sub && p.brand === it.sub)?.category
+    || catalog.find((p) => !!p.title && !!it.label && p.title === it.label)?.category
+    || '기타';
+  // 카테고리 사용 여부 N→Y 전환 시, 이미 담긴 항목(items)의 맵핑 카테고리를 자동으로 칩으로 띄운다(2026-12-07 사용자: "Y로 바꾸면 맵핑된 카테고리가 자동으로 떠야 하는데 안 뜸").
+  //  담긴 항목을 카테고리별로 묶어 각 칩 탭(cat:/chip:<카테고리>)에 넣고 dirty로 표시 → chipMode 활성 + 미리보기에 카테고리 밴드가 바로 반영. 담긴 게 없으면 아무것도 안 함(기존대로 '불러오기'로 담음).
+  const autoCategorizeFromItems = (): boolean => {
+    const src = items.filter((it) => !!(it.label || it.icon));
+    if (!src.length) return false;
+    const order: string[] = [];
+    const grouped: Record<string, FillItem[]> = {};
+    src.forEach((it) => { const c = catOfItem(it); if (!grouped[c]) { grouped[c] = []; order.push(c); } grouped[c].push(it); });
+    if (!order.length) return false;
+    const keyFor = (c: string) => `${isCategory ? 'cat' : 'chip'}:${c}`;
+    setChips(order);
+    setActiveChip(0);
+    setItemsByKey((m) => { const n = { ...m }; order.forEach((c) => { n[keyFor(c)] = grouped[c]; }); return n; });
+    setDirty((d) => { const n = { ...d }; order.forEach((c) => { n[keyFor(c)] = true; }); return n; });
+    return true;
   };
   // ③ 컴포넌트 리스트 드래그 정렬(2026-11-06 사용자 요청: 우측 패널 순서 변경).
   const itemSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
@@ -2396,7 +2420,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {(isCategory || availOptions.includes('칩')) && (
             <FormBlock table title="카테고리 탭 설정" desc="카테고리 구분(탭)">
               <FormRow label="사용 여부" req>
-                <RadioRow options={['Y', 'N'] as const} value={catOn ? 'Y' : 'N'} onChange={(v) => { const on = v === 'Y'; setCatOn(on); onOptionsChange({ ...optOn, ['칩']: on }, ctaLabelVal); }} />
+                <RadioRow options={['Y', 'N'] as const} value={catOn ? 'Y' : 'N'} onChange={(v) => { const on = v === 'Y'; setCatOn(on); if (on && chips.length === 0) autoCategorizeFromItems(); onOptionsChange({ ...optOn, ['칩']: on }, ctaLabelVal); }} />
               </FormRow>
               {/* 카테고리형(상품형·혜택·오퍼형) — SB PG558 9-1/11-2: 사용 여부 Y면 '카테고리 선택'(불러오기 + 항목명 칩). 칩을 눌러 카테고리별 컴포넌트 내용을 구성(2026-12-03 사용자 요청: 카테고리 UI를 SB 폼으로. 기존 별도 칩 박스는 제거하고 이 폼블록으로 통합). */}
               {catOn && isCategory && (
@@ -2995,29 +3019,25 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                     ); })}
                   </div>
                 </FormRow>
-                {/* 경로 상세 — 페이지·상품·프로모션=불러오기(샘플 선택) / 직접 입력=텍스트 */}
+                {/* 경로 상세 — 랜딩 링크 버튼 설정(2211)과 동일 패턴: [🔍 불러오기] + 🔗 편집 입력. 직접 입력은 불러오기 숨김(2026-12-06 사용자: 불러오기 이거랑 맞춰줘). */}
                 <FormRow label="경로 상세" req>
-                  {homeRoute === '직접 입력' ? (
-                    <input value={homeBtnLink} onChange={(e) => setHomeBtnLink(e.target.value)} placeholder="이동할 경로를 직접 입력하세요 (예: /benefit/data, https://…)" className="h-[32px] w-full rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
-                  ) : (
-                    <div className="relative flex items-center gap-2">
-                      {homeBtnLink && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[#d2c7f0] bg-[var(--ac2)] py-1 pl-2.5 pr-1.5 text-[12px] font-semibold text-[var(--ac)]">
-                          {homeBtnLink}
-                          <button type="button" aria-label="선택 해제" onClick={() => setHomeBtnLink('')} className="grid h-4 w-4 place-items-center rounded-full text-[var(--ac)] hover:bg-white/60"><X className="h-3 w-3" /></button>
-                        </span>
-                      )}
-                      <button type="button" onClick={() => setRoutePickerOpen((o) => !o)} className="shrink-0 rounded-full border border-[var(--line2)] bg-white px-3 py-1.5 text-[13px] font-medium text-[var(--ink3)] transition hover:border-[var(--ac)] hover:text-[var(--ac)]">불러오기</button>
-                      {routePickerOpen && (
-                        <div className="absolute left-0 top-[calc(100%+4px)] z-20 w-[220px] overflow-hidden rounded-[8px] border border-[var(--line2)] bg-white py-1 shadow-[0_8px_20px_rgba(0,0,0,0.1)]">
-                          <p className="px-3 py-1.5 text-[11px] font-semibold text-[var(--ink4)]">{homeRoute} 불러오기</p>
-                          {(ROUTE_SAMPLES[homeRoute] ?? []).map((name) => (
-                            <button key={name} type="button" onClick={() => { setHomeBtnLink(name); setRoutePickerOpen(false); }} className={cn('flex w-full items-center px-3 py-2 text-left text-[13px] hover:bg-[var(--th)]', homeBtnLink === name ? 'font-semibold text-[var(--ac)]' : 'text-[var(--ink2)]')}>{name}</button>
-                          ))}
-                        </div>
-                      )}
+                  <div className="relative flex items-center gap-1.5">
+                    {homeRoute !== '직접 입력' && (
+                      <button type="button" onClick={() => setRoutePickerOpen((o) => !o)} className="inline-flex h-[32px] shrink-0 items-center gap-1 rounded-[6px] border border-[var(--line2)] bg-white px-2 text-[12px] font-medium text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)]"><Search className="h-3.5 w-3.5" /> 불러오기</button>
+                    )}
+                    <div className="flex h-[32px] min-w-0 flex-1 items-center gap-1 rounded-[6px] border border-[var(--line2)] px-2">
+                      <Link2 className="h-3.5 w-3.5 shrink-0 text-[var(--ink4)]" />
+                      <input value={homeBtnLink} onChange={(e) => setHomeBtnLink(e.target.value)} placeholder="예: /benefit/apple" className="h-full min-w-0 flex-1 bg-transparent text-[12px] focus:outline-none" />
                     </div>
-                  )}
+                    {routePickerOpen && homeRoute !== '직접 입력' && (
+                      <div className="absolute left-0 top-[calc(100%+4px)] z-20 w-[220px] overflow-hidden rounded-[8px] border border-[var(--line2)] bg-white py-1 shadow-[0_8px_20px_rgba(0,0,0,0.1)]">
+                        <p className="px-3 py-1.5 text-[11px] font-semibold text-[var(--ink4)]">{homeRoute} 불러오기</p>
+                        {(ROUTE_SAMPLES[homeRoute] ?? []).map((name) => (
+                          <button key={name} type="button" onClick={() => { setHomeBtnLink(name); setRoutePickerOpen(false); }} className={cn('flex w-full items-center px-3 py-2 text-left text-[13px] hover:bg-[var(--th)]', homeBtnLink === name ? 'font-semibold text-[var(--ac)]' : 'text-[var(--ink2)]')}>{name}</button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </FormRow>
                 {/* 이동 방식 — 화면 이동 / 앱 내 브라우저 / 외부 브라우저 (라디오) */}
                 <FormRow label="이동 방식" req>
@@ -3839,10 +3859,10 @@ const REC_CARD_PRIORITY: { p: string; basis: string; content: string }[] = [
   { p: 'Fallback', basis: '유효한 추천 콘텐츠 없는 경우', content: '마이 기본 콘텐츠 (TBD) / 공통 서비스 안내' },
 ];
 // 추천 카드 우선순위 표 — 홈형 ③ '코너 콘텐츠 설정'에서 다른 코너 유형의 '개인화 기준' 표 자리에 노출(2026-12-06 사용자).
-//  스타일은 개인화 기준 표와 동일(불릿 SubTitle + 가로 보더만 테이블, bg --th 헤더). SB v0.41 34438-6234 '추천 카드 우선 순위' 그대로.
+//  불릿 SubTitle + 가로 보더만 테이블(bg --th 헤더). 바깥 박스 보더 없음 — 표 자체 border-t와 이중 보더가 돼서 제거(2026-12-06 사용자). SB v0.41 34438-6234 '추천 카드 우선 순위' 그대로.
 function RecCardPriorityTable() {
   return (
-    <div className="rounded-[12px] border border-[var(--line2)] bg-white p-4">
+    <div>
       <SubTitle desc="고객 상태에 따라 위에서부터 우선 노출 · 유효한 추천이 없으면 폴백">추천 카드 우선순위</SubTitle>
       <div className="border-t border-[var(--line2)]">
         <div className="grid grid-cols-[88px_1fr_1.25fr] gap-x-3 border-b border-[var(--line2)] bg-[var(--th)] px-1 py-2.5 text-[14px] font-semibold tracking-[-0.1px] text-[var(--ink2)]">
@@ -4161,6 +4181,9 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
   React.useEffect(() => {
     let ro: ResizeObserver | null = null;
     let raf = 0;
+    let rafScroll = 0;
+    let scrollEl: HTMLElement | null = null;
+    let onScroll: (() => void) | null = null;
     const onResize = () => wire();
     function wire() {
       const wrap = stickyRef.current, seg = segRef.current;
@@ -4169,18 +4192,28 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
       // 스크롤 컨테이너 = 가장 가까운 overflow-y auto/scroll 조상(= 헤더+2열을 담은 .overflow-y-auto)
       let sc: HTMLElement | null = wrap.parentElement;
       while (sc) { const o = getComputedStyle(sc).overflowY; if (o === 'auto' || o === 'scroll') break; sc = sc.parentElement; }
+      // 하단 고정 액션 바(스크롤 영역의 다음 형제) — 디바이스 바닥 기준점.
+      const bar = sc ? (sc.nextElementSibling as HTMLElement | null) : null;
+      // --sc-h = '디바이스 래퍼의 현재 top → 액션 바 상단'까지의 높이. 래퍼는 sticky라 첫 화면(타이틀 보임)엔 아래로 밀렸다가 스크롤하면 top:0으로 고정된다.
+      //  이 거리를 매번 재서 넣으면, 타이틀이 보이는 첫 화면에서도 디바이스가 액션 바를 넘지 않고(핏), 스크롤로 타이틀이 올라가면 그만큼 늘어난다(2026-12-06 사용자: 자꾸 길어지던 문제).
       const apply = () => {
-        wrap.style.setProperty('--sc-h', `${sc ? sc.clientHeight : window.innerHeight}px`);
+        const wrapTop = wrap.getBoundingClientRect().top;
+        const floor = bar ? bar.getBoundingClientRect().top : (sc ? sc.getBoundingClientRect().bottom : window.innerHeight);
+        const avail = Math.max(300, Math.round(floor - wrapTop));
+        wrap.style.setProperty('--sc-h', `${avail}px`);
         wrap.style.setProperty('--seg-h', `${Math.round(seg.getBoundingClientRect().height)}px`);
       };
       apply();
       ro = new ResizeObserver(apply);
       if (sc) ro.observe(sc);
+      if (bar) ro.observe(bar);
       ro.observe(seg);
+      // 스크롤로 래퍼의 top이 바뀌므로 스크롤마다 재측정(rAF 스로틀).
+      if (sc) { scrollEl = sc; onScroll = () => { if (!rafScroll) rafScroll = requestAnimationFrame(() => { rafScroll = 0; apply(); }); }; sc.addEventListener('scroll', onScroll, { passive: true }); }
     }
     wire();
     window.addEventListener('resize', onResize);
-    return () => { cancelAnimationFrame(raf); ro?.disconnect(); window.removeEventListener('resize', onResize); };
+    return () => { cancelAnimationFrame(raf); cancelAnimationFrame(rafScroll); ro?.disconnect(); window.removeEventListener('resize', onResize); if (scrollEl && onScroll) scrollEl.removeEventListener('scroll', onScroll); };
   }, []);
   // 개인화 영역(1-1~1-3) 미리보기 — 혜택 카테고리 칩 바로 하위(디바이스 최상단). ON 슬롯의 디폴트 카드(또는 첫 카드) 1개를 프리셋 이미지로 노출.
   //  저장된 personalSlots에서 읽는다(등록/토글 → 저장 → router.refresh로 반영). CVM 실서비스는 N개 중 1개 택1이지만 빌더 미리보기는 디폴트(폴백)만.
@@ -4336,7 +4369,8 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
   const visibleCorners = (activeTemplate ? liveCorners : []).filter((c) => !hiddenIds.has(c.templateCornerId));
   const previewBody = (activeTemplate && visibleCorners.length > 0) ? (
     <>
-      {visibleCorners.map((c) => c.zone === 'personal' ? (
+      {/* 홈형(메인형)은 개인화 필수(항상 노출 + 폴백)라 '해당 고객만 노출 (비해당 시 미노출)' 경고 배너를 안 씌운다 — 그냥 바로 렌더(2026-12-06 사용자). */}
+      {visibleCorners.map((c) => (c.zone === 'personal' && c.cornerType !== '홈형') ? (
         <div key={c.templateCornerId} className="space-y-1.5 rounded-xl border-2 border-dashed border-[#c9b8f0] bg-[#faf8fe] p-2">
           <div className="flex items-center gap-1 px-0.5 text-[10px] font-extrabold text-[#6D28D9]">
             {/* 출석체크·룰렛(미션)=콘텐츠 추천이 아니라 '개인 참여 정보' 바인딩(모두에게 같은 미션, 값만 고객별). 그 외 개인화=콘텐츠 추천(2026-11-30 사용자 A안). */}
@@ -4379,7 +4413,7 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
           {/* 좌: 미리보기 — sticky 래퍼(컨트롤 행 + 디바이스). position:sticky; top:0; align-self:flex-start.
               스크롤하면 타이틀은 올라가고 이 래퍼가 스크롤 컨테이너 상단에 고정 → 세그먼티드 컨트롤이 위에 딱 붙는다.
               --gap=컨트롤↔디바이스 간격, --dev-bottom=디바이스 하단 여백(10px). --sc-h/--seg-h는 위 effect가 실측 주입. */}
-          <div ref={stickyRef} className="sticky top-0 flex flex-col self-start" style={{ '--gap': '8px', '--dev-bottom': '10px', '--dev-safe': '8px' } as React.CSSProperties}>
+          <div ref={stickyRef} className="sticky top-0 flex flex-col self-start" style={{ '--gap': '8px', '--dev-bottom': '10px' } as React.CSSProperties}>
           {/* 미리보기 컨트롤(세그먼티드 행) — 한 줄 압축 바.
               좌: 기본/폴백(주 보기 모드) · 우: 디바이스·전체화면(보조). 좁아지면 wrap으로 접힌다. */}
           <div ref={segRef} className="w-full shrink-0">
@@ -4409,7 +4443,8 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
             style={{
               // 너비 = 기기 실제 논리 폭(예: iPhone 393px) 고정 → 콘텐츠(393px 기준 설계)가 안 잘리고 그대로 보인다(2026-11-25 사용자 요청).
               //  높이는 가용 공간으로 clamp하고 바디만 세로 스크롤(기기 비율에 묶어 폭을 줄이던 방식 폐지 — 가로 여백 낭비·우측 클리핑 해소).
-              '--dev-h': 'clamp(414px, calc(var(--sc-h, 100dvh) - var(--seg-h, 40px) - var(--gap) - var(--dev-bottom) - var(--dev-safe)), 900px)',
+              // 가용 높이 = (디바이스 래퍼 top → 액션 바 상단, 실측 --sc-h) − 컨트롤 행 − 간격 − 하단 10pt. JS 측정 전 fallback은 100dvh 대신 '뷰포트 − 220(헤더·타이틀·액션바)'로 첫 프레임부터 액션 바를 안 넘게 한다(2026-12-06 사용자).
+              '--dev-h': 'clamp(414px, calc(var(--sc-h, calc(100dvh - 220px)) - var(--seg-h, 40px) - var(--gap) - var(--dev-bottom)), 900px)',
               height: 'var(--dev-h)',
               width: `${devW}px`,
               maxWidth: '100%',
