@@ -160,7 +160,7 @@ export type Slot = { kind: SlotKind; label: string; note?: string };
 export function fullsetSlots(mid: string, layout: string): Slot[] {
   const title: Slot = { kind: 'title', label: '타이틀', note: '+ 서브타이틀' };
   const buttonText: Slot = { kind: 'buttonText', label: '버튼 텍스트', note: '타이틀 옆 링크' };
-  const cta: Slot = { kind: 'cta', label: '하단 CTA' };
+  const cta: Slot = { kind: 'cta', label: '액션 버튼' };
   const banner: Slot = { kind: 'banner', label: '배너', note: '상단 이미지 · EPC 원장' };
   const itemSource = '운영자 편성 / CVM';
 
@@ -235,7 +235,7 @@ function listV2Spec(headerLabel: string, listButton = false, hasHeader = true, b
   const component: SpecRow[][] = [
     [{ label: '카테고리 탭', value: OPT_OFF }, { label: '컴포넌트 내용', value: REQ_V, req: true }],
   ];
-  if (listButton) component.push([{ label: '리스트 버튼', value: OPT_ON }]); // 미션형 리스트 = 아이템 우측 버튼
+  if (listButton) component.push([{ label: '참여 버튼', value: OPT_ON }]); // 미션형 리스트 = 아이템 우측 버튼
   if (badge) component.push([{ label: '뱃지', value: INFO_V }]); // 혜택프로그램 캐러셀 = 카드 뱃지(수동 운영 전용)
   const info: SpecRow = { label: '추가 인포메이션', value: INFO_V };
   const tail: SpecRow[] = hasHeader
@@ -245,7 +245,7 @@ function listV2Spec(headerLabel: string, listButton = false, hasHeader = true, b
     card: [
       [{ label: '상단 이미지', value: OPT_OFF }],
       [{ label: '코너 타이틀', value: REQ_V, req: true }, { label: '랜딩 링크 버튼', value: OPT_ON }],
-      [{ label: '하단 CTA', value: OPT_OFF }],
+      [{ label: '액션 버튼', value: OPT_OFF }],
       tail,
     ],
     component,
@@ -289,7 +289,7 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
       // SB ✅Release 29527-70301 — 출석체크형은 랜딩 링크 버튼·추천 맥락 헤더·추가 인포메이션 없음(2026-12-01 사용자).
       card: [
         [{ label: '상단 이미지', value: OPT_OFF }],
-        [{ label: '코너 타이틀', value: REQ_V, req: true }, { label: '하단 CTA', value: OPT_OFF }],
+        [{ label: '코너 타이틀', value: REQ_V, req: true }, { label: '액션 버튼', value: OPT_OFF }],
       ],
       component: [
         [{ label: '출석체크 콘텐츠', value: REQ_V, req: true }, { label: '컴포넌트 내용', value: REQ_V, req: true }],
@@ -303,7 +303,7 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
     return {
       card: [
         [{ label: '상단 이미지', value: OPT_OFF }],
-        [{ label: '코너 타이틀', value: REQ_V, req: true }, { label: '하단 CTA', value: REQ_V, req: true }],
+        [{ label: '코너 타이틀', value: REQ_V, req: true }, { label: '액션 버튼', value: REQ_V, req: true }],
       ],
       component: [
         [{ label: '컴포넌트 내용', value: REQ_V, req: true }],
@@ -336,7 +336,7 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
   card.push({ label: '랜딩 링크 버튼', value: OPT_ON });
   // CTA 워딩(SB ✅Release 11종 대조): 출석체크·캐러셀·이용지원 = '액션 버튼(CTA)', 그 외(리스트·룰렛) = '하단 CTA'.
   //   미션(리스트)만 값에 '코너 랜딩 링크와 택1 필수'(둘 중 최소 1개 노출) 조건.
-  const ctaLabel = isAttendance || isCarousel || isSupport ? '액션 버튼(CTA)' : '하단 CTA';
+  const ctaLabel = '액션 버튼'; // SB v0.41 35072-200265 — 전 유형 '{액션 버튼}'으로 통일(구 '하단 CTA'·'액션 버튼(CTA)')
   const ctaValue = isMissionList ? `${OPT_OFF} · 코너 랜딩 링크와 택1 필수 · On/Off` : OPT_OFF;
   card.push({ label: ctaLabel, value: ctaValue });
 
@@ -356,7 +356,7 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
     component.push({ label: '디바이더', value: OPT_OFF });
   }
   component.push({ label: '컴포넌트 내용', value: REQ_V, req: true });
-  if (isMissionList || m.itemButton) component.push({ label: '우측 버튼(Label)', value: OPT_ON });
+  if (isMissionList || m.itemButton) component.push({ label: '참여 버튼', value: OPT_ON });
   component.push({ label: '추가 인포메이션', value: INFO_V });
 
   return { card: pack2(card), component: pack2(component) };

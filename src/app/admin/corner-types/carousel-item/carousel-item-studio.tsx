@@ -355,7 +355,7 @@ function CardPreview({ spec, sel, onCard, onItem, layout, priceLines }: { spec: 
       {/* 칩(Chip) 옵션 — 상단 카테고리 탭. placeholder는 영문 'Category'(2026-11-12 사용자 요청: 상품/혜택 카테고리형 통일). */}
       {spec.chipOn && (
         <div className="mt-2 flex gap-1.5 overflow-x-auto px-[28px]">
-          {['Category', 'Category', 'Category'].map((c, i) => (
+          {['{카테고리}', '{카테고리}', '{카테고리}'].map((c, i) => (
             <span key={i} className={cn('flex h-8 shrink-0 items-center rounded-full px-3.5 text-[12px]', i === 0 ? 'bg-[#eceef1] font-semibold text-[#1a1a1a]' : 'border border-[#e8ecef] bg-white font-medium text-[#8b949e]')}>{c}</span>
           ))}
         </div>
