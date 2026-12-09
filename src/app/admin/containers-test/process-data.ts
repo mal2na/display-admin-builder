@@ -70,6 +70,8 @@ export type PCorner = {
   canPersonal: boolean;
   /** 수급 방식(정규화) · CVM 연동 여부 · CVM 비었을 때 폴백 — 폴백 UI용(2026-10-20) */
   recSource: string | null; isCvm: boolean; fallback: '미노출' | '운영자 편성으로 대체';
+  /** 코너 노출 토글로 숨긴 상태(TemplateCorner.visible=false) — 새로고침해도 유지(2026-12-09) */
+  hidden?: boolean;
   /** 전시 존(Fixed/Dynamic/Semi) — 코너 리스트 밴드용(2026-10-21) */
   zone: Zone;
 };
@@ -147,7 +149,8 @@ export async function loadProcessData(containerId: string, activeTemplateId?: st
         return derived;
       })(),
       // 껍데기(shell) 여부 — 코너 원장에 실제 콘텐츠가 없고(스캐폴드) 빌더 저장분(contentJson)도 없으면 '깡통'. 빌더에서 혜택 리스트/캐러셀의 ③ 컴포넌트를 빈 상태로 시작하는 기준(2026-12-04 사용자: 모든 리스트·캐러셀 타입 깡통 시작). 실제 콘텐츠 코너(cornerIsFilled)·불러와 저장한 코너(contentJson)는 shell 아님 → 그대로 노출.
-      isShell: !cornerIsFilled(tc.corner) && !(tc as { contentJson?: string | null }).contentJson,
+      //  contentJson에 preview가 없고 수급·폴백만 저장된 경우는 여전히 껍데기(2026-12-09: 설정만 바꿔도 shell이 풀리지 않게).
+      isShell: !cornerIsFilled(tc.corner) && !(() => { try { const v = JSON.parse((tc as { contentJson?: string | null }).contentJson ?? 'null'); return !!(v && typeof v.preview === 'object' && v.preview); } catch { return false; } })(),
       // SB 프리뷰 이미지 — createBenefitCornerInstance가 sampleImageUrl에 저장한 /assets/sb-preview/* 경로만.
       sbImage: (typeof tc.corner.sampleImageUrl === 'string' && tc.corner.sampleImageUrl.startsWith('/assets/sb-preview/')) ? tc.corner.sampleImageUrl : null,
       // 개인화 영역 가능 여부 — 이용지원형(support*) = 수동 전용이라 false. 그 외는 가능(2026-11-25 운영여부 규칙).
@@ -164,7 +167,9 @@ export async function loadProcessData(containerId: string, activeTemplateId?: st
         const src = saved ?? tc.corner.recSource;
         return { recSource: src ? normalizeRecSource(src) : null, isCvm: isCvmSource(src) };
       })(),
-      fallback: effectiveFallback(tc.corner.cornerType, tc.corner.cvmFallback),
+      // 빌더에서 고른 폴백(contentJson.fallback)이 있으면 우선 — 새로고침해도 유지(2026-12-09).
+      fallback: (() => { try { const f = JSON.parse((tc as { contentJson?: string | null }).contentJson ?? 'null')?.fallback; if (f === '미노출' || f === '운영자 편성으로 대체') return f; } catch { /* 무시 */ } return effectiveFallback(tc.corner.cornerType, tc.corner.cvmFallback); })(),
+      hidden: (tc as { visible?: boolean }).visible === false,
       zone: (tc.zone as Zone) ?? deriveZone(tc.corner.cornerType, tc.corner.recSource),
     })),
   }));

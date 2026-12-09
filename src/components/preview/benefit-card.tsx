@@ -256,7 +256,14 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
           <div className="space-y-2 px-[24px]"><Header ph={titlePh ?? '{혜택 프로그램 타이틀}'} context /></div>
           {showChips && <div className="px-[24px]"><Chips labels={chipsOf(corner.components)} /></div>}
           <div className="flex gap-3 overflow-hidden px-[24px]">
-            {cards.map((c, i) => (
+            {cards.map((c, i) => c.rec ? (
+              /* 추천 자리 카드 — 리스트형 추천 자리와 같은 표시(2026-12-09 사용자: 리스트형 전부 같은 방식). */
+              <div key={i} className="w-[108px] shrink-0">
+                <div className="grid h-[108px] w-full place-items-center rounded-[12px] border border-dashed border-[#c9b8f5] bg-[#f7f4ff] text-[#6D28D9]"><Sparkles className="h-5 w-5" /></div>
+                <p className="mt-2 inline-flex items-center gap-0.5 rounded-full bg-[#ede9fe] px-1.5 py-0.5 text-[10px] font-bold text-[#6D28D9]"><Sparkles className="h-2.5 w-2.5" />추천</p>
+                <p className="mt-0.5 text-[12px] font-medium leading-[16px] tracking-[-0.4px] text-[#8b7fc0]">추천이 고객마다 채워요</p>
+              </div>
+            ) : (
               <div key={i} className="w-[108px] shrink-0">
                 <div className="h-[108px] w-full rounded-[12px] bg-[#eceff6]" />
                 <p className="mt-2 text-[12px] font-medium tracking-[-0.4px] text-[#6c7691]">{c.sub}</p>

@@ -147,7 +147,7 @@ function ChipsView({ component }: { component: PreviewComponent }) {
       const plain = component.chipPlain === true;
       const PERSO_MAX = 5;
       const persoIdx = new Set<number>();
-      if (!plain) for (let i = 0; i < atoms.length && i < 6 && persoIdx.size < PERSO_MAX; i++) { if (i === 1) continue; persoIdx.add(i); }
+      if (!plain) for (let i = 0; i < 6 && persoIdx.size < PERSO_MAX; i++) { if (i === 1) continue; persoIdx.add(i); }  // 12칸으로 채워 그리므로 항목 수와 무관하게 상단 추천 자리 5칸
       const chipAt = (a: PreviewAtom, i: number) => {
         const fixed = !plain && i === 1;
         const pers = !plain && persoIdx.has(i) && !fixed;

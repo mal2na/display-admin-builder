@@ -112,6 +112,27 @@ export async function saveTestCornerContent(templateCornerId: string, json: stri
   await prisma.templateCorner.update({ where: { id: templateCornerId }, data: { contentJson: json } });
 }
 
+// 빌더 코너 콘텐츠 '부분' 저장 — contentJson의 최상위 키만 병합한다(preview · recSource · fallback).
+//  수급 방식·폴백만 바꿨을 때 preview를 통째로 덮어쓰지 않고 그 키만 저장하기 위함(2026-12-09 사용자: 설정 전부 자동 저장).
+export async function patchTestCornerContent(templateCornerId: string, patch: Record<string, unknown>) {
+  const row = await prisma.templateCorner.findUnique({ where: { id: templateCornerId }, select: { contentJson: true } });
+  let cur: Record<string, unknown> = {};
+  try { const v = row?.contentJson ? JSON.parse(row.contentJson) : null; if (v && typeof v === 'object' && !Array.isArray(v)) cur = v; } catch { /* 깨진 JSON이면 새로 쓴다 */ }
+  await prisma.templateCorner.update({ where: { id: templateCornerId }, data: { contentJson: JSON.stringify({ ...cur, ...patch }) } });
+}
+
+// 코너 노출 토글 저장 — TemplateCorner.visible. 새로고침해도 숨김 상태 유지(2026-12-09).
+export async function setTestCornerVisible(templateCornerId: string, visible: boolean) {
+  await prisma.templateCorner.update({ where: { id: templateCornerId }, data: { visible } });
+}
+
+// 초기화 — 빌더에서 담거나 바꾼 내용(contentJson: 미리보기·수급 방식·폴백·개인화 기준)과 숨김을 지워 코너를 처음 불러온 상태로 되돌린다.
+//  코너 배치·순서·이름·고정은 건드리지 않는다. 하단 '초기화' 확인창에서만 호출(2026-12-09 사용자).
+export async function resetTestCornerContent(templateCornerIds: string[]) {
+  if (templateCornerIds.length === 0) return;
+  await prisma.templateCorner.updateMany({ where: { id: { in: templateCornerIds } }, data: { contentJson: null, visible: true } });
+}
+
 // 코너 삭제 — 템플릿에서 코너 배치(TemplateCorner)만 제거. 코너 유형 관리의 원본 코너는 남는다.
 export async function removeCornerFromTemplate(templateId: string, templateCornerId: string) {
   await prisma.templateCorner.delete({ where: { id: templateCornerId } });
