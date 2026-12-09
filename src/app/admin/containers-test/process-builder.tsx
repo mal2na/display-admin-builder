@@ -28,7 +28,7 @@ import { cornerTypeChipClass, layoutLabel, displayLayout, cornerFieldSpec, ZONE_
 import { persoOptionsFor } from '@/lib/personalization-options';
 import { PRESET_SHAPE_GROUPS } from '@/lib/preset-shape-groups';
 import { presetDesignName } from '@/components/preview/preset-design-card';
-import { ChevronRight, ChevronDown, GripVertical, X, Plus, Minus, Maximize2, Copy, Pencil, ShieldCheck, EyeOff, Lock, LockOpen, Trash2, Sparkles, UserCog, Search, Link2, Check, ImageIcon, Info, AlertTriangle, Barcode, ArrowRight, LayoutGrid, Ticket } from 'lucide-react';
+import { ChevronRight, ChevronDown, GripVertical, X, Plus, Minus, Maximize2, Copy, Pencil, ShieldCheck, EyeOff, Lock, Trash2, Sparkles, UserCog, Search, Link2, Check, ImageIcon, Info, AlertTriangle, Barcode, ArrowRight, LayoutGrid, Ticket } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
 
 // 아이템 아이콘 — 'lucide:<Name>'은 벡터 아이콘, 그 외는 실제 이미지(포스터·로고). 2026-11-05 사용자 요청(메뉴 아이콘을 텍스트에 맞는 벡터로).
@@ -3378,7 +3378,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
 
 /* 코너 칩 카드(존 밴드 내부) — 이미지2: 드래그·이름·복사/삭제·유형/레이아웃·고정 토글 */
 /* 코너 순서 변경 행(order3 레퍼런스) — 드래그·번호·이름·유형칩 + 노출 토글 + 삭제. */
-function CornerChip({ c, no, selected, fixed, on, isPersonal, onToggleOn, onSelect, onToggleFixed, onDelete, onToast }: { c: PCorner; no: number; selected: boolean; fixed: boolean; on: boolean; isPersonal: boolean; onToggleOn: () => void; onSelect: () => void; onToggleFixed: () => void; onDelete: () => void; onToast: (m: string) => void }) {
+function CornerChip({ c, no, selected, on, isPersonal, onToggleOn, onSelect, onDelete, onToast }: { c: PCorner; no: number; selected: boolean; fixed: boolean; on: boolean; isPersonal: boolean; onToggleOn: () => void; onSelect: () => void; onToggleFixed: () => void; onDelete: () => void; onToast: (m: string) => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: c.templateCornerId });
   const style = { transform: CSS.Transform.toString(transform), transition };
   // 혜택형 코너는 이름이 이미 '{중분류} · {배열}'(예: 제휴사형 · 리스트형)이라, 하단에 베이스 혜택·오퍼형 배열(세로형(카테고리형) 등)을 또 띄우면 혼란 → 숨긴다(2026-11-26 사용자 요청). 실제 cornerType은 '혜택·오퍼형'(cornerTypeLabel→혜택형)이라 라벨 기준으로 판정.
@@ -3407,11 +3407,7 @@ function CornerChip({ c, no, selected, fixed, on, isPersonal, onToggleOn, onSele
             <span className={cn('min-w-0 flex-1 truncate text-[13px] font-bold', on ? 'text-[var(--ink)]' : 'text-[var(--ink4)]')}>{displayName}</span>
             {/* 개인화 배지 — 상세 '구성 방식'에서 개인화로 지정된 코너 표시(2026-11-25). */}
             {isPersonal && <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#F2ECFB] px-1.5 py-0.5 text-[10px] font-bold text-[#6D28D9]"><Sparkles className="h-2.5 w-2.5" />개인화</span>}
-            {/* 고정(픽스) 핀 — 픽스 영역 섹션 폐지로 코너별 핀 토글로(2026-11-25). 켜면 항상 그 자리 고정. */}
-            <button type="button" onClick={(e) => { e.stopPropagation(); onToggleFixed(); }} title={fixed ? '고정됨 (클릭해 해제)' : '이 자리에 고정'}
-              className={cn('grid h-[18px] w-[18px] shrink-0 place-items-center rounded-[5px] transition', fixed ? 'bg-[#eef0f4] text-[var(--ink2)]' : 'text-[var(--ink5)] hover:bg-[var(--th)] hover:text-[var(--ink3)]')}>
-              {fixed ? <Lock className="h-3 w-3" /> : <LockOpen className="h-3 w-3" />}
-            </button>
+            {/* 고정(픽스) 자물쇠 버튼 제거(2026-12-09 사용자 요청: 코너 카드에 락 불필요). 고정 값·toggleFixed 로직은 보존. */}
             <button type="button" onClick={(e) => { e.stopPropagation(); onDelete(); }} title="이 템플릿에서 코너 빼기"
               className="grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-[var(--line2)] text-[var(--ink3)] transition hover:bg-[#fff0f1] hover:text-[var(--bad)]">
               <X className="h-3 w-3" />
