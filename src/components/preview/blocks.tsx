@@ -37,7 +37,7 @@ export type PreviewAtom = {
   linkUrl: string | null;
   menuRole?: string; // FIXED(고정) | EDITABLE(편집가능)
 };
-export type PreviewComponent = { id: string; name: string; componentType: string; atoms: PreviewAtom[]; rec?: boolean; /* 추천 자리 — 운영자 콘텐츠 대신 추천이 채우는 행(빌더 미리보기 표시용) */ selectedIndex?: number; chipRows?: number; chipVariant?: string; emptyImages?: boolean; chipPlain?: boolean };
+export type PreviewComponent = { id: string; name: string; componentType: string; atoms: PreviewAtom[]; rec?: boolean; /* 추천 자리 — 운영자 콘텐츠 대신 추천이 채우는 행(빌더 미리보기 표시용) */ selectedIndex?: number; chipRows?: number; chipVariant?: string; emptyImages?: boolean; chipPlain?: boolean; chipEmpty?: boolean /* 카테고리 Y인데 담긴 카테고리 없음 → 점선 '{카테고리}' 자리표시자 칩 */ };
 export type PreviewCorner = {
   id: string;
   name: string;
@@ -120,10 +120,19 @@ function ChipsView({ component }: { component: PreviewComponent }) {
   const variant = component.chipVariant ?? (component.atoms.some((a) => a.imageUrl) ? 'home' : 'contents');
   // 전부 placeholder(Chip1·전체·카테고리 등)면 미리보기엔 'Category' 칩 하나만 — 실제 카테고리가 들어오면 전부(2026-11-06 워딩 변경).
   //  단, 업무 진입형 퀵메뉴(ChipHome)는 접지 않고 2행 8개를 그대로 보여준다('Chip' 라벨, 2026-11-09 사용자 요청).
+  // 카테고리 Y인데 카테고리를 다 지운 상태 — 점선 보더 '{카테고리}' 칩 하나(2026-12-09 사용자). 퀵메뉴(home)는 해당 없음.
+  if (component.chipEmpty && variant !== 'home') {
+    return <div className="flex pb-1"><span className="flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-dashed border-[#b3b9c0] bg-white px-3.5 text-[12px] font-medium text-[#8b949e]">{'{카테고리}'}</span></div>;
+  }
   const CHIP_PH = /^(chip\d*|전체|카테고리|tab\d*|category\d*)$/i;
   const allPh = variant !== 'home' && component.atoms.length > 0 && component.atoms.every((a) => CHIP_PH.test((a.content ?? a.name ?? '').trim()));
   //  → 카테고리형 상단 탭 placeholder는 영문 'Category' 3개(첫 칩 선택)로 그린다(2026-11-12 사용자 요청: 다른 placeholder와 동일하게 영어). 업무 진입형 퀵메뉴(home)는 위에서 제외.
-  const atoms = allPh ? [0, 1, 2].map((k) => ({ ...component.atoms[0], id: `${component.atoms[0].id}-ph${k}`, content: 'Category' })) : component.atoms;
+  //  2026-12-09 사용자: 칩 자리표시자는 전부 '{카테고리}'(SB v0.41 35072-200272 워딩). 실제 카테고리와 섞여 있어도 필드코드(Chip1·Category2·Tab3)는 '{카테고리}'로 그린다. 퀵메뉴(home)는 'Menu' 유지.
+  const CHIP_CODE = /^(chip|tab|category)\d*$/i;
+  const atoms = allPh
+    ? [0, 1, 2].map((k) => ({ ...component.atoms[0], id: `${component.atoms[0].id}-ph${k}`, content: '{카테고리}' }))
+    : variant === 'home' ? component.atoms
+    : component.atoms.map((x) => (CHIP_CODE.test((x.content ?? x.name ?? '').trim()) ? { ...x, content: '{카테고리}' } : x));
 
   // ChipHome — 아이콘 뱃지(흰 원형)+라벨 pill. 2행이면 윗줄=개인화(최대 6)·아랫줄=운영자 지정(6). 가로 스크롤.
   if (variant === 'home') {
@@ -797,14 +806,14 @@ export function CornerBlock({ corner }: { corner: PreviewCorner }) {
   const ctxHeaderEl = corner.contextHeader ? (
     <div className="flex items-center gap-1 rounded-md bg-[#eef1ff] px-2.5 py-1.5 text-[11px] font-semibold leading-tight text-[#3617ce]">
       <Sparkles className="h-3 w-3 shrink-0" />
-      <span className="truncate">{corner.contextHeaderText || '{추천 맥락 헤더(검색)}'}</span>
+      <span className="truncate">{corner.contextHeaderText || '{추천 맥락 헤더}'}</span>
     </div>
   ) : null;
   // [추가 인포메이션] — CN-DSP-0001 정의. 하단 운영 정보성 영역(ⓘ). 수동 운영일 때만. 문구 없으면 플레이스홀더.
   const infoEl = corner.information ? (
     <div className="flex items-center gap-1 text-[11px] leading-tight text-slate-400">
       <Info className="h-3 w-3 shrink-0" />
-      <span className="truncate">{corner.informationText || '{Information 성격 디스크립션}'}</span>
+      <span className="truncate">{corner.informationText || '{추가 인포메이션}'}</span>
     </div>
   ) : null;
 

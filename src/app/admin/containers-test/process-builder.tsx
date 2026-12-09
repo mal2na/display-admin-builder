@@ -164,7 +164,8 @@ function applyOptsToPreview(preview: PCorner['preview'], opts: Record<string, bo
     const isChip = (c: { componentType: string }) => c.componentType === '선택형';
     const hasChip = next.components.some(isChip);
     if (opts['칩'] && !hasChip) {
-      const chip = { id: 'chip-opt', name: '칩옵션', componentType: '선택형', chipVariant: 'contents', selectedIndex: 0,
+      // chipEmpty = 카테고리 Y인데 아직 담긴 카테고리가 없음 → 미리보기에 점선 '{카테고리}' 칩(2026-12-09 사용자).
+      const chip = { id: 'chip-opt', name: '칩옵션', componentType: '선택형', chipVariant: 'contents', selectedIndex: 0, chipEmpty: true,
         atoms: ['Chip1', 'Chip2', 'Chip3', 'Chip4'].map((c, i) => ({ id: `co${i}`, name: c, atomType: 'TEXT', content: c, imageUrl: null, altText: null, linkUrl: null })) };
       next.components = [chip, ...next.components];
     } else if (!opts['칩'] && hasChip) {
@@ -1245,8 +1246,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const [persoCats, setPersoCats] = React.useState<string[]>(() => persoSaved?.cats ?? []);
   const togglePersoCat = (c: string) => setPersoCats((a) => (a.includes(c) ? a.filter((x) => x !== c) : [...a, c]));
   // 퀵메뉴는 추천 개수 1~5 고정 — 상단 6칸 중 2번째가 운영자 고정이라 추천은 최대 5자리(2026-12-09 사용자: '1~5로 박아야'). 저장분이 달라도 이 값으로 연다.
-  const persoMin0 = isQuickMenu ? 1 : (persoSaved?.min ?? 1);
-  const persoMax0 = isQuickMenu ? 5 : (persoSaved?.max ?? 3);
+  // 출석체크·룰렛은 미션 1개만 노출하는 구좌라 추천 개수 1개 고정(2026-12-09 사용자: '1개 고정으로 박아야').
+  const persoMin0 = (isQuickMenu || isMission) ? 1 : (persoSaved?.min ?? 1);
+  const persoMax0 = isQuickMenu ? 5 : isMission ? 1 : (persoSaved?.max ?? 3);
   const [persoMin, setPersoMin] = React.useState(persoMin0);
   const [persoMax, setPersoMax] = React.useState(persoMax0);
   // 값이 '저장된 것과 달라졌을 때만' 저장 — 마운트·StrictMode 재실행으로는 저장하지 않는다(코너 선택만으로 과저장 방지).
@@ -1469,7 +1471,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const [chips, setChips] = React.useState<string[]>(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const labels = (chipComp0?.atoms ?? []).map((a: any) => (a.content || a.name || '').trim())
-      .filter((l: string) => l && !/^(chip\d*|전체|카테고리|tab\d*|category\d*)$/i.test(l));
+      .filter((l: string) => l && !/^(chip\d*|전체|카테고리|tab\d*|category\d*|\{카테고리\})$/i.test(l));
     return labels; // 진짜 카테고리만(없으면 빈 배열 → 전부 점선 placeholder)
   });
   const [chipLoadOpen, setChipLoadOpen] = React.useState(false);
@@ -1515,7 +1517,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   // 카테고리 설정(상품형·혜택 카테고리형) — 카테고리별 메뉴 메타(아이콘·링크·이동경로·열기방식). SB PG557 '카테고리 설정' 테이블(2026-11-17 사용자 요청).
   // 카테고리 설정 기본 N — 빈/새 코너는 N으로 시작(2026-12-03 사용자 요청). 단, 이미 '진짜 카테고리 칩'을 담고 있는 코너(세로형(카테고리형) 등 불러온/저장분)는 Y로 초기화한다 —
   //  catOn이 무조건 false면 사용 여부 라벨은 'N'인데 미리보기엔 칩(카페 등)이 뜨고, 아무 상호작용(클릭)에 재푸시되면 칩이 사라지던 불일치 버그(2026-12-07 사용자: "N인데 왜 나와 / 클릭하면 사라져").
-  const [catOn, setCatOn] = React.useState(() => chips.length > 0);
+  //  2026-12-09: 카테고리 Y인데 카테고리를 다 지운 상태(chipEmpty — 미리보기에 점선 '{카테고리}')로 저장된 코너도 Y로 복원한다.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [catOn, setCatOn] = React.useState(() => chips.length > 0 || !!(chipComp0 as any)?.chipEmpty);
   type CatMeta = { icon: string | null; link: string; linkType: 'internal' | 'external'; mode: 'direct' | 'load' };
   const [catMeta, setCatMeta] = React.useState<Record<string, CatMeta>>({});
   const [catIconFor, setCatIconFor] = React.useState<string | null>(null);
@@ -1638,7 +1642,11 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       }
       // 링크는 비워두지 않고 세트로 채운다 — 유형별 딥링크 경로 + 라벨 슬러그(2026-11-05 사용자 요청: 플레이스홀더로 두지 말고 다 채워).
       if (!link) { const base = corner.cornerType === '배너형' ? 'event' : (corner.cornerType === '혜택·오퍼형' || corner.cornerType === '혜택형') ? 'benefit' : corner.cornerType === '상품형' ? 'product' : corner.cornerType === '콘텐츠 안내형' ? 'movie' : 'link'; link = `/${base}/${slugLink(label || String(comp.id ?? i))}`; }
-      if ((label && !PV_PLACEHOLDER.test(label)) || img) out.push({ id: `pv-${i}-${comp.id ?? i}`, label: label || itemWord, icon: img, link, sub, mode: 'load' });
+      // 미션형 리스트 = 행별 참여 버튼 문구(CTA 아톰)도 함께 복원(2026-12-09 사용자: 참여 버튼 문구를 미리보기에 반영 → 저장분에서 되살린다).
+      const btnLabel = isMissionRow ? (String(atoms.find((a) => a.atomType === 'CTA' && a.content)?.content ?? '').trim() || undefined) : undefined;
+      // 금액(PRICE 아톰, 혜택프로그램 캐러셀)도 복원 — 안 하면 새로고침 뒤 카테고리 Y/N 전환·행 편집으로 미리보기를 다시 그릴 때 저장된 금액이 사라진다(2026-12-09 발견).
+      const price = String(atoms.find((a) => a.atomType === 'PRICE' && a.content)?.content ?? '').trim() || undefined;
+      if ((label && !PV_PLACEHOLDER.test(label)) || img) out.push({ id: `pv-${i}-${comp.id ?? i}`, label: label || itemWord, icon: img, link, sub, mode: 'load', ...(btnLabel ? { btnLabel } : {}), ...(price ? { price } : {}) });
     });
     return out;
   };
@@ -1818,7 +1826,26 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     if (isBenefitFill && items.filter(itemHasData).length >= FILL_MAX) { onToast(`${withEunNeun(itemWord)} 최대 ${FILL_MAX}개까지 담을 수 있어요.`); return; }
     updateItems((xs) => [...xs.filter((x) => x.label || x.icon || x.link || x.sub || x.rec), { id: `rec-${Date.now()}`, label: '', mode: 'load', rec: true }]);
   };
-  const tryRemove = (o: FillItem) => (itemHasData(o) ? setRemoveTarget(o) : removeItem(o.id));
+  // 삭제 확인 기준 — 운영자가 치거나 불러온 내용이 있는 행만 확인창을 띄운다. 빈 행·빈 추천 자리는 바로 삭제,
+  //  금액·버튼명만 친 행도 내용이 있는 것으로 본다(2026-12-09 사용자: 아무것도 안 넣었으면 그냥 삭제, 치거나 불러왔으면 확인).
+  const rowHasContent = (o: FillItem) => !!((o.label && o.label.trim()) || o.icon || (o.link && o.link.trim()) || (o.sub && o.sub.trim()) || (o.price && o.price.trim()) || (o.btnLabel && o.btnLabel.trim()));
+  const tryRemove = (o: FillItem) => (rowHasContent(o) ? setRemoveTarget(o) : removeItem(o.id));
+  // 카테고리(칩) 삭제 — 그 카테고리에 담은 컴포넌트도 함께 지운다. 담긴 게 있으면 확인 모달, 없으면 바로 삭제(2026-12-09 사용자: 카테고리 Y에서 카테고리를 지우면 속한 것도 다 지워진다고 떠야).
+  const chipTouchedRef = React.useRef(false);
+  const [chipRemoveIdx, setChipRemoveIdx] = React.useState<number | null>(null);
+  const chipKeyOf = (c: string) => `${isCategory ? 'cat' : 'chip'}:${c}`;
+  const chipFilledRows = (i: number): FillItem[] => { const k = chipKeyOf(chips[i] ?? ''); return (k === chipKey ? items : (itemsByKey[k] ?? [])).filter(rowHasContent); };
+  const doRemoveChip = (i: number) => {
+    const k = chipKeyOf(chips[i] ?? '');
+    const gone = new Set((k === chipKey ? items : (itemsByKey[k] ?? [])).map((x) => x.id));
+    chipTouchedRef.current = true;
+    setChips((cs) => cs.filter((_, j) => j !== i));
+    // 평면 리스트(__flat__)에 같은 항목이 남아 있으면 함께 지운다 — 카테고리를 다 지웠을 때 지운 항목이 평면 리스트로 되살아나지 않게.
+    setItemsByKey((m) => { const n = { ...m }; delete n[k]; if (n.__flat__) n.__flat__ = n.__flat__.filter((x) => !gone.has(x.id)); return n; });
+    setDirty((d) => { const n = { ...d }; delete n[k]; return n; });
+    setActiveChip((a) => (i < a ? a - 1 : a));
+  };
+  const tryRemoveChip = (i: number) => (chipFilledRows(i).length > 0 ? setChipRemoveIdx(i) : doRemoveChip(i));
   // 멀티 셀렉으로 담기 — 아이콘+텍스트+링크를 '한 번에' 불러온다. 첫 항목은 누른 행을 채우고, 나머지는 그 뒤 새 행으로.
   const addFromCatalog = (ps: ProductOption[]) => {
     if (ps.length === 0) return;
@@ -1929,12 +1956,24 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     // 추천 자리 행 → 미리보기 컴포넌트에 rec 표시(BenefitPreviewCard가 '추천' 자리로 그린다). 칩 unshift 전이라 인덱스가 행 순서와 같다.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     if (recMode) ancs.forEach((o, i) => { if (o.rec && opComps[i]) (opComps[i] as any).rec = true; });
+    // 미션형 리스트 = 행별 참여 버튼 문구를 CTA 아톰으로 실어 미리보기 우측 버튼에 반영한다(2026-12-09 사용자). 비어 있으면 카드가 '{참여 버튼}' 자리표시자를 쓴다.
+    if (isMissionRow) ancs.forEach((o, i) => {
+      const t = (o.btnLabel ?? '').trim();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const oc = opComps[i] as any;
+      if (t && oc && !(recMode && o.rec)) oc.atoms = [...(oc.atoms ?? []), { id: `mbtn-${o.id}`, name: '참여 버튼', atomType: 'CTA', content: t, imageUrl: null, altText: null, linkUrl: null }];
+    });
     // 카테고리형(상품형·혜택·오퍼형 가로/세로형(카테고리형)) — 상단 카테고리 칩(선택형)을 항상 유지해서 붙인다.
     //  재구성 시 칩이 사라지던 버그 수정(2026-11-09 사용자 요청: 카테고리가 미리보기에 떠야 함). 본문은 선택된 카테고리의 아이템.
     if (chipMode && chips.length) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const chipAtoms: any[] = chips.map((c, i) => ({ id: `catchip-${i}-${c}`, name: c || `Category${i + 1}`, atomType: 'TEXT', content: c || `Category${i + 1}`, imageUrl: null, altText: null, linkUrl: null }));
+      const chipAtoms: any[] = chips.map((c, i) => ({ id: `catchip-${i}-${c}`, name: c || '{카테고리}', atomType: 'TEXT', content: c || '{카테고리}', imageUrl: null, altText: null, linkUrl: null }));
       opComps.unshift({ id: 'cat-chip', name: '탭', componentType: '선택형', selectedIndex: chipIdx, chipVariant: 'contents', atoms: chipAtoms } as never);
+    }
+    // 카테고리 Y인데 카테고리를 다 지웠으면(또는 아직 없음) 점선 '{카테고리}' 자리표시자 칩 하나를 둔다(2026-12-09 사용자: 다 지우면 점선 보더 + {카테고리}).
+    else if (catOn && (isCategory || availOptions.includes('칩'))) {
+      opComps.unshift({ id: 'cat-chip', name: '탭', componentType: '선택형', selectedIndex: 0, chipVariant: 'contents', chipEmpty: true,
+        atoms: [{ id: 'catchip-ph', name: '{카테고리}', atomType: 'TEXT', content: '{카테고리}', imageUrl: null, altText: null, linkUrl: null }] } as never);
     }
     onPreviewPatch({ components: opComps, cvmFillCount: fillMax, cvmFillMin: fillMin });
   };
@@ -1950,11 +1989,14 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     }
     // 그 외 — 운영자가 ③ 항목을 실제로 편집/불러오기 한 키만 재구성한다. 손 안 댄 코너는 기본(placeholder) 미리보기를 그대로 유지(금액·타이틀 보존).
     //  CVM 데이터 연동의 '추천 보충 박스'는 미리보기 렌더 게이트에서 항상 표시되므로, 여기서 재구성하지 않아도 박스는 나온다.
-    if (!dirty[chipKey]) return;
+    //  단, 카테고리를 방금 지운 경우(chipTouchedRef)는 지워진 칩이 미리보기에 남지 않게 한 번 재구성한다(2026-12-09).
+    const chipTouched = chipTouchedRef.current;
+    chipTouchedRef.current = false;
+    if (!dirty[chipKey] && !chipTouched) return;
     if (isData) pushDataPreview(items, cvmMin, cvmMax);
-    else if (src === '운영자 편성' || fillForFallback) pushDataPreview(items, 0, 0);
+    else if (src === '운영자 편성' || fillForFallback || chipTouched) pushDataPreview(items, 0, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isData, src, items, cvmMin, cvmMax, dirty, chipKey, chipIdx, fillForFallback, fillMode]);
+  }, [isData, src, items, cvmMin, cvmMax, dirty, chipKey, chipIdx, fillForFallback, fillMode, chips.length, catOn]);
 
   const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
     <div className="flex items-start gap-3 py-1.5 text-[13px]">
@@ -2182,7 +2224,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               <input value={missionSub} onChange={(e) => { setMissionSub(e.target.value); pushMissionReward({ title: missionTitle, sub: e.target.value, btn: missionBtn, icon: missionIcon }); }} placeholder="예: 7일 연속 출석 시" className={rowInput} />
             </FormRow>
             {/* 버튼 — 버튼명(텍스트)과 링크(미션형 불러오기)를 한 행에서 함께 설정(2026-12-04 사용자 요청: '버튼명' → '버튼', 버튼명·링크 모두 연결). */}
-            <FormRow label="버튼">
+            <FormRow label="참여 버튼">
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center gap-1.5">
                   <input value={missionBtn} onChange={(e) => { setMissionBtn(e.target.value); pushMissionReward({ title: missionTitle, sub: missionSub, btn: e.target.value, icon: missionIcon }); }} placeholder="버튼명 (예: 출석하기)" className={rowInput + ' flex-1'} />
@@ -2261,6 +2303,19 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {fillForFallback && (
             <div className="mb-3 flex items-start gap-1.5 rounded-[8px] bg-[#fff8ef] px-3 py-2 text-[12px] leading-relaxed text-[#b67a12]">
               <span className="mt-0.5">⚠</span><span>이 코너는 <b>구좌 전체 추천</b>이라 평소엔 추천 완성본이 노출됩니다. <b>추천이 비면</b> 아래에 등록한 운영자 편성 항목이 대신 노출돼요(폴백 미리보기에서 확인).</span>
+            </div>
+          )}
+          {/* 카테고리 삭제 확인 — 담긴 컴포넌트가 있는 카테고리만(2026-12-09 사용자). */}
+          {chipRemoveIdx !== null && chips[chipRemoveIdx] !== undefined && (
+            <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4" onClick={() => setChipRemoveIdx(null)}>
+              <div className="w-full max-w-xs rounded-[16px] bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+                <p className="text-[15px] font-bold text-[var(--ink)]">카테고리를 삭제할까요?</p>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--ink3)]"><b className="text-[var(--ink)]">{chips[chipRemoveIdx]}</b> 카테고리에 담은 컴포넌트 <b className="text-[var(--ink)]">{chipFilledRows(chipRemoveIdx).length}개</b>도 함께 삭제됩니다.</p>
+                <div className="mt-5 flex justify-end gap-2">
+                  <button type="button" onClick={() => setChipRemoveIdx(null)} className="rounded-[8px] border border-[var(--line2)] bg-white px-4 py-2 text-[13px] font-semibold text-[var(--ink2)] hover:bg-[var(--th)]">취소</button>
+                  <button type="button" onClick={() => { doRemoveChip(chipRemoveIdx); setChipRemoveIdx(null); onToast('카테고리를 삭제했습니다.'); }} className="rounded-[8px] bg-[var(--bad)] px-4 py-2 text-[13px] font-semibold text-white hover:opacity-90">삭제</button>
+                </div>
+              </div>
             </div>
           )}
           {/* 칩 불러오기 모달 — 탭(코너 속성)에서 눌러도 뜨도록 탭 바깥(최상단)에 렌더(2026-11-05 사용자 요청). */}
@@ -2421,7 +2476,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               )}
               {/* 하단 CTA 버튼 설정 — 코너 하단 더보기/CTA 버튼. 사용 여부(Y/N) + 문구·이동 경로·경로 상세·열기 방식(SB PG557, 2026-11-17 사용자 요청). 추가 인포 '아래'. */}
               {availOptions.includes('CTA') && (
-                <FormBlock table title="하단 CTA 버튼 설정">
+                <FormBlock table title="액션 버튼 설정">
                   <FormRow label="사용 여부" req>
                     <RadioRow options={['Y', 'N'] as const} value={optOn['CTA'] ? 'Y' : 'N'} onChange={(v) => { const no = { ...optOn, ['CTA']: v === 'Y' }; setOptOn(no); onOptionsChange(no, ctaLabelVal); }} />
                   </FormRow>
@@ -2578,7 +2633,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                         <span key={i} onClick={() => setActiveChip(i)}
                           className={cn('inline-flex cursor-pointer items-center gap-1 rounded-[6px] border px-2 py-1 text-[12px] font-medium', i === chipIdx ? 'border-[var(--ac)] bg-[var(--ac2)] text-[var(--ac)]' : 'border-[var(--line3)] bg-white text-[var(--ink2)]')}>
                           {c}
-                          <button type="button" onClick={(e) => { e.stopPropagation(); setChips((cs) => cs.filter((_, j) => j !== i)); }} className="text-[var(--ink4)] hover:text-[var(--bad)]"><X className="h-3 w-3" /></button>
+                          <button type="button" title="카테고리 삭제" onClick={(e) => { e.stopPropagation(); tryRemoveChip(i); }} className="text-[var(--ink4)] hover:text-[var(--bad)]"><X className="h-3 w-3" /></button>
                         </span>
                       ))}
                     </div>
@@ -2594,7 +2649,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                       <span key={i} onClick={() => setActiveChip(i)}
                         className={cn('inline-flex cursor-pointer items-center gap-1 rounded-[6px] border px-2 py-1 text-[12px] font-medium', i === chipIdx ? 'border-[#f2c47a] bg-[#fff8ef] text-[#b67a12]' : 'border-[var(--line3)] bg-white text-[var(--ink2)]')}>
                         {c}
-                        <button type="button" onClick={(e) => { e.stopPropagation(); setChips((cs) => cs.filter((_, j) => j !== i)); }} className="text-[var(--ink4)] hover:text-[var(--bad)]"><X className="h-3 w-3" /></button>
+                        <button type="button" title="카테고리 삭제" onClick={(e) => { e.stopPropagation(); tryRemoveChip(i); }} className="text-[var(--ink4)] hover:text-[var(--bad)]"><X className="h-3 w-3" /></button>
                       </span>
                     ))}
                   </div>
@@ -2672,7 +2727,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {/* 미션형 — SB v0.41(34100) 행: 순서·이미지·미션명·적립·버튼(CTA 라벨)·조회·삭제. 미션명·적립=원장, 버튼 라벨=운영자 편집(2026-12-04 사용자: 리스트마다 버튼 세팅). */}
           {isMissionRow && !isBanner && !isChip && !isProduct && items.length > 0 && (
             <div className="grid grid-cols-[22px_40px_minmax(0,1.2fr)_minmax(0,0.9fr)_70px_minmax(0,0.9fr)_auto_20px] items-center gap-1.5 border-b border-[var(--line2)] bg-[var(--th)] px-2.5 py-2.5 text-[13px] font-medium text-[var(--ink2)] whitespace-nowrap">
-              <span className="text-center">순서</span><span className="text-center">이미지</span><span>유형·미션명</span><span>문구</span><span>버튼</span><span>버튼 경로</span><span className="text-center">{recMode ? '조회 / 추천' : '조회'}</span><span />
+              <span className="text-center">순서</span><span className="text-center">이미지</span><span>유형·미션명</span><span>문구</span><span>참여 버튼</span><span>버튼 경로</span><span className="text-center">{recMode ? '조회 / 추천' : '조회'}</span><span />
             </div>
           )}
           {/* 혜택형(제휴사 등) — SB v0.41(34117) 단일 행: 순서·이미지·제휴사명·타이틀·경로 상세·조회·삭제(2026-12-04 사용자 요청: 한 줄로·조회 버튼 경로 뒤). */}
@@ -2851,7 +2906,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   <input value={o.sub ?? ''} onChange={(e) => setItemSub(o.id, e.target.value)} placeholder="문구 (예: 최대 100P)" title="문구 — 불러온 값을 운영자가 수정할 수 있어요."
                     className="h-[32px] min-w-0 rounded-[6px] border border-[var(--line2)] px-2 text-[12px] focus:border-[var(--ac)] focus:outline-none" />
                   {/* 버튼 — CTA 라벨(운영자 편집). 이동은 미션 원장(런타임). */}
-                  <input value={o.btnLabel ?? ''} onChange={(e) => setItemBtnLabel(o.id, e.target.value)} maxLength={6} placeholder="예: 받기" title="FO 우측 버튼 라벨 — 운영자가 직접 설정해요(4글자 내외). 버튼 이동은 연결된 미션 원장이 처리해요."
+                  <input value={o.btnLabel ?? ''} onChange={(e) => setItemBtnLabel(o.id, e.target.value)} maxLength={6} placeholder="예: 받기" title="참여 버튼 라벨 — 운영자가 직접 설정해요(4글자 내외). 버튼 이동은 연결된 미션 원장이 처리해요."
                     className="h-[32px] min-w-0 rounded-[6px] border border-[var(--line2)] px-2 text-center text-[13px] focus:border-[var(--ac)] focus:outline-none" />
                   {/* 버튼 경로 — 버튼을 누르면 이동하는 곳. 연결된 미션 원장이 소유해 조회 전용(2026-12-09 사용자: 버튼이 어디로 가는지 보여야 함). */}
                   <div className="flex h-[32px] min-w-0 items-center gap-1 rounded-[6px] border border-[var(--line2)] bg-[var(--th)] px-2" title={o.link ? `버튼 경로: ${o.link} — 연결된 미션 원장이 소유해 조회 전용이에요.` : '버튼 경로 — 미션을 불러오면 원장의 경로가 표시돼요.'}>
@@ -3316,7 +3371,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             })}
           </div>
           {forcePersonal && <p className="mt-1.5 text-[11px] text-[#6D28D9]">· 출석체크·룰렛형은 개인화 전용입니다(운영자 편성 불가).</p>}
-          {missionNoFullRec && <p className="mt-1.5 text-[11px] leading-relaxed text-[#6D28D9]">· 출석체크·룰렛형은 <b>여러 {missionUnit} 중 고객에게 맞는 1개</b>를 노출하는 구좌예요. 껍데기(상단 이미지·타이틀·CTA)는 운영자가 세팅하고, 기본은 <b>운영자 편성 + 추천</b>(어떤 {missionUnit}를 보여줄지 추천이 택1)이에요. 모두에게 같은 것을 보이려면 <b>운영자 편성</b>으로 1개를 고정하세요.</p>}
+          {missionNoFullRec && <p className="mt-1.5 text-[11px] leading-relaxed text-[#6D28D9]">· 출석체크·룰렛형은 <b>여러 {missionUnit} 중 고객에게 맞는 1개</b>를 노출하는 구좌예요. 껍데기(상단 이미지·타이틀·액션 버튼)는 운영자가 세팅하고, 기본은 <b>운영자 편성 + 추천</b>(어떤 {missionUnit}를 보여줄지 추천이 택1)이에요. 모두에게 같은 것을 보이려면 <b>운영자 편성</b>으로 1개를 고정하세요.</p>}
         </Sec>
       )}
 
@@ -3491,7 +3546,19 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 <p className="px-0.5 text-[13px] text-[var(--ink3)]">노출 개수는 추천이 고른 코너 유형의 범위를 따라요.</p>
               </FormBlock>
             )}
-            {fillMode !== '전부 추천' && !recRowMode && !bannerSingle && !isBarcode && (
+            {/* 출석체크 = 미션 1개만 노출 → 추천 개수 입력 없이 1개 고정으로 표시(2026-12-09 사용자). */}
+            {/* 룰렛형은 추천 개수 항목 자체가 없다 → 블록을 두지 않는다(2026-12-09 사용자: '저건 추천 개수 없지 않나'). */}
+            {fillMode !== '전부 추천' && isMission && !isRoulette && (
+              <FormBlock title="추천 개수">
+                <FormRow label="추천 개수">
+                  <div className="flex items-center gap-2 text-[13px]">
+                    <b className="font-bold tabular-nums text-[var(--ink)]">1개</b>
+                    <span className="text-[12px] text-[var(--ink4)]">(고정) · {missionUnit} 1개만 노출하는 코너예요</span>
+                  </div>
+                </FormRow>
+              </FormBlock>
+            )}
+            {fillMode !== '전부 추천' && !recRowMode && !bannerSingle && !isBarcode && !isMission && (
             <FormBlock title={fillMode === '전부 추천' ? '노출 개수' : '추천 개수'}>
               <FormRow label="최소 ~ 최대" req>
                 <div className="flex items-center gap-2 text-[13px]">
@@ -3731,6 +3798,7 @@ function BandedCorners({ corners, onCornersChange, templateId, selCorner, onSele
   // 개인화↔운영 전환은 코너 상세 '구성 방식'(CornerDetailBody)으로 이동(2026-11-25). 여기선 고정 핀(toggleFixed)만.
 
   // 코너 삭제 — 시스템 confirm 대신 디자인 모달(2026-11-12 사용자 요청). 확인 시 템플릿에서 배치 제거(원본 코너는 유지).
+  //  아무것도 담지 않은 코너(isShell)는 확인창 없이 바로 빼고, 치거나 불러온 내용이 있는 코너만 확인창을 띄운다(2026-12-09 사용자).
   async function confirmRemoveCorner(c: PCorner) {
     setDeleteTarget(null);
     setRows((prev) => prev.filter((r) => r.templateCornerId !== c.templateCornerId));
@@ -3750,7 +3818,7 @@ function BandedCorners({ corners, onCornersChange, templateId, selCorner, onSele
   const chipOf = (c: PCorner) => (
     <CornerChip key={c.templateCornerId} c={c} no={noOf(c.templateCornerId)} selected={c.id === selCorner}
       fixed={c.zone === 'fixed'} isPersonal={c.zone === 'personal'} on={!hiddenIds.has(c.templateCornerId)} onToggleOn={() => onToggleHidden(c.templateCornerId)}
-      onSelect={() => onSelect(c.id)} onToggleFixed={() => toggleFixed(c)} onDelete={() => setDeleteTarget(c)} onToast={onToast} />
+      onSelect={() => onSelect(c.id)} onToggleFixed={() => toggleFixed(c)} onDelete={() => (c.isShell ? void confirmRemoveCorner(c) : setDeleteTarget(c))} onToast={onToast} />
   );
   // 코너 추가 버튼은 TemplateCard의 박스 하단에 고정 렌더(스크롤 바깥) — 여기(리스트 안)에선 렌더 안 함(2026-11-27 사용자 요청).
   const EmptyRow = ({ text }: { text: string }) => (
@@ -3772,7 +3840,7 @@ function BandedCorners({ corners, onCornersChange, templateId, selCorner, onSele
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 p-4" onClick={() => setDeleteTarget(null)}>
           <div className="w-full max-w-xs rounded-[16px] bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <p className="text-[15px] font-bold text-[var(--ink)]">코너 삭제</p>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--ink3)]"><b className="text-[var(--ink)]">‘{deleteTarget.name}’</b> 코너를 이 템플릿에서 뺄까요?<br /><span className="text-[var(--ink4)]">코너 유형 관리의 원본 코너는 남습니다.</span></p>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--ink3)]"><b className="text-[var(--ink)]">‘{deleteTarget.name}’</b> 코너를 이 템플릿에서 뺄까요?<br /><span className="text-[var(--ink4)]">담은 내용도 함께 사라져요. 코너 유형 관리의 원본 코너는 남습니다.</span></p>
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setDeleteTarget(null)} className="rounded-[8px] border border-[var(--line2)] bg-white px-4 py-2 text-[13px] font-semibold text-[var(--ink2)] hover:bg-[var(--th)]">취소</button>
               <button type="button" onClick={() => confirmRemoveCorner(deleteTarget)} className="rounded-[8px] bg-[var(--bad)] px-4 py-2 text-[13px] font-semibold text-white hover:opacity-90">삭제</button>
