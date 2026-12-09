@@ -168,11 +168,11 @@ export function BenefitTypeList({ rows }: { rows: BenefitTypeRow[] }) {
               </span>
             </label>
             <label className="flex items-center gap-2">
-              <span className="w-[56px] shrink-0 font-semibold">코너 구분</span>
+              <span className="w-[56px] shrink-0 font-semibold">상세 유형</span>
               <span className="relative">
                 <select value={mid} onChange={(e) => setMid(e.target.value)} disabled={mids.length === 0}
                   className="h-[38px] w-[180px] appearance-none rounded-[6px] border border-[#c4c9cf] bg-white pl-3 pr-9 text-[14px] text-[#1a1a1a] outline-none focus:border-[#b3b9c0] disabled:cursor-not-allowed disabled:bg-[#f1f3f5] disabled:text-[#b3b9c0]">
-                  <option value="전체">전체 (코너 구분)</option>
+                  <option value="전체">전체 (상세 유형)</option>
                   {mids.map((m) => <option key={m} value={m}>{m}</option>)}
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8b949e]" />
@@ -221,7 +221,7 @@ export function BenefitTypeList({ rows }: { rows: BenefitTypeRow[] }) {
                 <th className="px-3 py-2.5 text-left font-semibold">코너 유형 ID</th>
                 <th className="w-52 px-3 py-2.5 text-center font-semibold">미리보기</th>
                 <th className="px-3 py-2.5 text-left font-semibold">코너 유형</th>
-                <th className="px-3 py-2.5 text-left font-semibold">코너 구분</th>
+                <th className="px-3 py-2.5 text-left font-semibold">상세 유형</th>
                 <th className="px-3 py-2.5 text-left font-semibold">배열·레이아웃</th>
                 <th className="w-24 px-3 py-2.5 text-left font-semibold">운영 규칙</th>
                 <th className="w-20 px-3 py-2.5 text-left font-semibold">사용 여부</th>

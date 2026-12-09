@@ -28,7 +28,7 @@ const clean = (s?: string | null) => (s && !PH.test(s.trim()) ? s.trim() : '');
 const txtAtoms = (atoms: PreviewAtom[]) => atoms.filter((a) => a.atomType === 'BENEFIT_TEXT' || a.atomType === 'TEXT' || a.atomType === 'INFO');
 const imgOf = (atoms: PreviewAtom[]) => atoms.find((a) => a.imageUrl)?.imageUrl ?? null;
 
-type Item = { title: string; sub: string; image: string | null; price?: string };
+type Item = { title: string; sub: string; image: string | null; price?: string; rec?: boolean };
 function itemsOf(components: PreviewComponent[] | undefined, fallbackTitle: string, fallbackSub: string, n: number): Item[] {
   const comps = (components ?? []).filter((c) => c.componentType !== '선택형');
   const out: Item[] = [];
@@ -40,7 +40,7 @@ function itemsOf(components: PreviewComponent[] | undefined, fallbackTitle: stri
     const sub = clean(ts[1]?.content) || fallbackSub;
     // 금액 = PRICE 아톰(혜택프로그램 캐러셀 카드 금액 슬롯, 2026-12-04). 값은 플레이스홀더 필터 없이 그대로(99%·월 00원 등).
     const price = (c.atoms.find((a) => a.atomType === 'PRICE')?.content ?? '').trim() || undefined;
-    out.push({ title, sub, image: imgOf(c.atoms), price });
+    out.push({ title, sub, image: imgOf(c.atoms), price, rec: !!c.rec });
   }
   while (out.length < n) out.push({ title: fallbackTitle, sub: fallbackSub, image: null });
   return out.slice(0, Math.max(n, out.length === 0 ? n : out.length));
@@ -256,7 +256,14 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
           <div className="space-y-2 px-[24px]"><Header ph={titlePh ?? '{혜택 프로그램 타이틀}'} context /></div>
           {showChips && <div className="px-[24px]"><Chips labels={chipsOf(corner.components)} /></div>}
           <div className="flex gap-3 overflow-hidden px-[24px]">
-            {cards.map((c, i) => (
+            {cards.map((c, i) => c.rec ? (
+              /* 추천 자리 카드 — 리스트형 추천 자리와 같은 표시(2026-12-09 사용자: 리스트형 전부 같은 방식). */
+              <div key={i} className="w-[108px] shrink-0">
+                <div className="grid h-[108px] w-full place-items-center rounded-[12px] border border-dashed border-[#c9b8f5] bg-[#f7f4ff] text-[#6D28D9]"><Sparkles className="h-5 w-5" /></div>
+                <p className="mt-2 inline-flex items-center gap-0.5 rounded-full bg-[#ede9fe] px-1.5 py-0.5 text-[10px] font-bold text-[#6D28D9]"><Sparkles className="h-2.5 w-2.5" />추천</p>
+                <p className="mt-0.5 text-[12px] font-medium leading-[16px] tracking-[-0.4px] text-[#8b7fc0]">추천이 고객마다 채워요</p>
+              </div>
+            ) : (
               <div key={i} className="w-[108px] shrink-0">
                 <div className="h-[108px] w-full rounded-[12px] bg-[#eceff6]" />
                 <p className="mt-2 text-[12px] font-medium tracking-[-0.4px] text-[#6c7691]">{c.sub}</p>
@@ -289,7 +296,17 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
         <div className="space-y-2"><Header ph={titlePh ?? '{제휴사 타이틀}'} context /></div>
         {showChips && <Chips labels={chipsOf(corner.components)} />}
         <div className="space-y-3 pt-0.5">
-          {rows.map((r, i) => (
+          {rows.map((r, i) => r.rec ? (
+            /* 추천 자리 — 운영자가 '추천'으로 지정한 행. 실제 내용은 추천이 고객마다 채우므로 자리 표시만(2026-12-09 사용자). */
+            <div key={i} className="-mx-2.5 flex items-center gap-3.5 rounded-[12px] border border-dashed border-[#c9b8f5] bg-[#f7f4ff] px-2.5 py-2">
+              <span className={`grid h-10 w-10 shrink-0 place-items-center bg-[#ede9fe] text-[#6D28D9] ${squareThumb ? 'rounded-[8px]' : 'rounded-full'}`}><Sparkles className="h-4 w-4" /></span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-semibold leading-[22px] tracking-[-0.4px] text-[#6D28D9]">{itemPh ?? '{혜택 프로그램 내용}'}</p>
+                <p className="mt-0.5 text-[12px] font-medium leading-[18px] tracking-[-0.4px] text-[#8b7fc0]">추천이 고객마다 채워요</p>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#ede9fe] px-1.5 py-0.5 text-[10px] font-bold text-[#6D28D9]"><Sparkles className="h-2.5 w-2.5" />추천</span>
+            </div>
+          ) : (
             <div key={i} className="flex items-center gap-3.5">
               <Thumb image={r.image} square={squareThumb} />
               <div className="min-w-0 flex-1">
