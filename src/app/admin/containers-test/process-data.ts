@@ -152,8 +152,18 @@ export async function loadProcessData(containerId: string, activeTemplateId?: st
       sbImage: (typeof tc.corner.sampleImageUrl === 'string' && tc.corner.sampleImageUrl.startsWith('/assets/sb-preview/')) ? tc.corner.sampleImageUrl : null,
       // 개인화 영역 가능 여부 — 이용지원형(support*) = 수동 전용이라 false. 그 외는 가능(2026-11-25 운영여부 규칙).
       canPersonal: !(typeof tc.corner.sampleImageUrl === 'string' && /\/support(-carousel)?\.png/.test(tc.corner.sampleImageUrl)),
-      recSource: tc.corner.recSource ? normalizeRecSource(tc.corner.recSource) : null,
-      isCvm: isCvmSource(tc.corner.recSource),
+      // 빌더에서 고른 수급 방식(contentJson.recSource)이 있으면 코너 원장값보다 우선 — 새로고침해도 '운영자 편성 + 추천' 유지(2026-12-09 사용자).
+      ...(() => {
+        let saved: string | null = null;
+        try {
+          const cj = JSON.parse((tc as { contentJson?: string | null }).contentJson ?? 'null');
+          if (typeof cj?.recSource === 'string' && cj.recSource) saved = cj.recSource;
+          // 수급 저장 전(구 저장분)이라도 '추천 자리' 행이 있으면 운영자 편성 + 추천으로 본다.
+          else if (Array.isArray(cj?.preview?.components) && cj.preview.components.some((x: { rec?: boolean }) => x?.rec)) saved = 'CVM 데이터 연동';
+        } catch { /* 무시 */ }
+        const src = saved ?? tc.corner.recSource;
+        return { recSource: src ? normalizeRecSource(src) : null, isCvm: isCvmSource(src) };
+      })(),
       fallback: effectiveFallback(tc.corner.cornerType, tc.corner.cvmFallback),
       zone: (tc.zone as Zone) ?? deriveZone(tc.corner.cornerType, tc.corner.recSource),
     })),

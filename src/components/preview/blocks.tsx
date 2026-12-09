@@ -37,7 +37,7 @@ export type PreviewAtom = {
   linkUrl: string | null;
   menuRole?: string; // FIXED(고정) | EDITABLE(편집가능)
 };
-export type PreviewComponent = { id: string; name: string; componentType: string; atoms: PreviewAtom[]; selectedIndex?: number; chipRows?: number; chipVariant?: string; emptyImages?: boolean; chipPlain?: boolean };
+export type PreviewComponent = { id: string; name: string; componentType: string; atoms: PreviewAtom[]; rec?: boolean; /* 추천 자리 — 운영자 콘텐츠 대신 추천이 채우는 행(빌더 미리보기 표시용) */ selectedIndex?: number; chipRows?: number; chipVariant?: string; emptyImages?: boolean; chipPlain?: boolean };
 export type PreviewCorner = {
   id: string;
   name: string;
