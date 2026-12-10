@@ -607,6 +607,18 @@ export const EVENT_CORNER_FAMILY_CHIP: Record<string, string> = {
 const CHIP_KEY_ALIAS: Record<string, string> = { '업무진입형': '업무 진입형', '홈형': '메인형' };
 // 메인형(홈형)은 CORNER_TYPE_CHIP(7종)에 없어 폴백 회색이던 것을 개인화 보라로 명시(benefit/[key] 등 기존 메인형 색과 통일).
 const CHIP_EXTRA_TONE: Record<string, string> = { '메인형': 'bg-[#F2ECFB] text-[#6D28D9]' };
+/** 코너 유형 표기(2026-12-10 사용자 요청) — 대분류(혜택형·메인형 등) 표기를 없애고 중분류가 '코너 유형'이 된다. 그 아래 배열은 '~타입'.
+ *  예) 혜택형 > 제휴사형 > 리스트형 → 제휴사형 > 리스트타입.
+ *  예외: 업무 진입형은 코너 유형으로 남고, 그 아래가 '퀵메뉴타입'('가로 스크롤형' 표기 삭제).
+ *  바코드형은 타입이 없다 → '-'(2026-12-10 사용자).
+ *  저장값(cornerType·typeDetail·typeLabel)은 그대로 두고 표기만 바꾼다. */
+export function cornerTypeDisplay(top: string, mid: string, layout: string): { type: string; sub: string } {
+  const toType = (v: string) => v.replace(/형$/, '타입');
+  if (/^업무\s?진입형$/.test(top)) return { type: top, sub: toType(mid) };
+  if (mid === '바코드형') return { type: mid, sub: '-' };
+  return { type: mid || top, sub: toType(layout) };
+}
+
 export function cornerTypeChipClass(cornerType?: string | null): string {
   const key = cornerType ? (CHIP_KEY_ALIAS[cornerType] ?? cornerType) : cornerType;
   const tone = !key

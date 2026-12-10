@@ -28,7 +28,7 @@ const clean = (s?: string | null) => (s && !PH.test(s.trim()) ? s.trim() : '');
 const txtAtoms = (atoms: PreviewAtom[]) => atoms.filter((a) => a.atomType === 'BENEFIT_TEXT' || a.atomType === 'TEXT' || a.atomType === 'INFO');
 const imgOf = (atoms: PreviewAtom[]) => atoms.find((a) => a.imageUrl)?.imageUrl ?? null;
 
-type Item = { title: string; sub: string; image: string | null; price?: string; rec?: boolean; ph?: boolean; btn?: string };
+type Item = { title: string; sub: string; image: string | null; price?: string; rec?: boolean; ph?: boolean; btn?: string; tag?: string };
 function itemsOf(components: PreviewComponent[] | undefined, fallbackTitle: string, fallbackSub: string, n: number): Item[] {
   const comps = (components ?? []).filter((c) => c.componentType !== '선택형');
   const out: Item[] = [];
@@ -44,7 +44,9 @@ function itemsOf(components: PreviewComponent[] | undefined, fallbackTitle: stri
     // 참여 버튼 문구 = CTA 아톰(미션형 리스트 행별 버튼, 2026-12-09). 운영자 입력값이라 자리표시자 필터(clean) 없이 그대로 — '혜택 받기'처럼 '혜택'으로 시작해도 살린다.
     const btnRaw = (c.atoms.find((a) => a.atomType === 'CTA')?.content ?? '').trim();
     const btn = btnRaw && btnRaw !== 'ButtonText' && btnRaw !== 'CTA' ? btnRaw : undefined;
-    out.push({ title, sub, image: imgOf(c.atoms), price, rec: !!c.rec, ph: title === fallbackTitle, btn });
+    // 혜택 태그 = BADGE 아톰(혜택프로그램 캐러셀 행별 입력, 2026-12-09). 운영자 입력값이라 그대로.
+    const tag = (c.atoms.find((a) => a.atomType === 'BADGE')?.content ?? '').trim() || undefined;
+    out.push({ title, sub, image: imgOf(c.atoms), price, rec: !!c.rec, ph: title === fallbackTitle, btn, tag });
   }
   while (out.length < n) out.push({ title: fallbackTitle, sub: fallbackSub, image: null, ph: true });
   return out.slice(0, Math.max(n, out.length === 0 ? n : out.length));
@@ -290,8 +292,8 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
                 {isProgram && (c.price
                   ? <p className="mt-1 text-[15px] font-bold tracking-[-0.4px] text-[#3a38ec]">{c.price}</p>
                   : <p className="mt-1 text-[15px] font-bold tracking-[-0.4px] text-[#3a38ec]">{'{최대 99%}'}</p>)}
-                {/* 태그 — 시안(35072-200272·200274)의 {혜택 태그}/{콘텐츠 태그}. 태그 세팅이 아직 없어 내용이 담긴 카드엔 그리지 않고(2026-12-04 사용자) 빈 자리 카드에만 자리표시자로 둔다. */}
-                {c.ph && <span className="mt-1.5 inline-block rounded-[4px] bg-[#273b9d14] px-1.5 py-0.5 text-[10px] font-medium leading-[14px] tracking-[-0.4px] text-[#6c7691]">{tagPh}</span>}
+                {/* 태그 — 시안(35072-200272·200274)의 {혜택 태그}/{콘텐츠 태그}. 운영자가 행에 태그를 넣으면 그 값(혜택프로그램, 2026-12-09), 없으면 빈 자리 카드에만 자리표시자. */}
+                {(c.tag || c.ph) && <span className="mt-1.5 inline-block max-w-full truncate rounded-[4px] bg-[#273b9d14] px-1.5 py-0.5 align-top text-[10px] font-medium leading-[14px] tracking-[-0.4px] text-[#6c7691]">{c.tag || tagPh}</span>}
               </div>
             ))}
           </div>

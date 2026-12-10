@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { Search, LayoutGrid, List as ListIcon, Database, Lock, ChevronRight, ChevronDown, Scan } from 'lucide-react';
 import { BenefitCornerPreview } from './benefit-corner-preview';
 import { operModeOf } from '@/lib/benefit-corner-types';
+import { cornerTypeDisplay } from '@/lib/display-taxonomy';
 import { BannerShellPreview } from '@/components/preview/banner-shell-preview';
 
 export type BenefitTypeRow = {
@@ -27,27 +28,15 @@ export type BenefitTypeRow = {
 };
 
 // 코너 유형(필터1) 순서·배지 색.
-const TOP_ORDER = ['혜택형', '배너형', '업무 진입형', '메인형'];
 const TOP_BADGE: Record<string, string> = {
   '혜택형': 'bg-[#C8F6E1] text-[#038E52]',
   '배너형': 'bg-[#E6F0FF] text-[#2E6FF2]',
   '업무 진입형': 'bg-[#EAF7F0] text-[#0B8A75]',
   '메인형': 'bg-[#F2ECFB] text-[#6D28D9]',
 };
-// 2026-11-24 SB DSP_03 최종 순서: 제휴사 → 이벤트 → 미션 → 혜택프로그램 → 이용지원. (+배너형·탭형)
-const MID_ORDER = ['제휴사형', '이벤트형', '미션형', '혜택프로그램형', '이용지원형', '바코드형', '배너형', '퀵메뉴형', '추천형'];
-// 중분류 텍스트 색상(칩 아님, 글자색만 구별).
-const MID_TEXT: Record<string, string> = {
-  '제휴사형': 'text-[#2E7AFF]',
-  '미션형': 'text-[#D66400]',
-  '이벤트형': 'text-[#6D28D9]',
-  '혜택프로그램형': 'text-[#BE2063]',
-  '이용지원형': 'text-[#0B8A75]',
-  '바코드형': 'text-[#B45309]',
-  '퀵메뉴형': 'text-[#454f59]',
-  '배너형': 'text-[#2E6FF2]',
-  '추천형': 'text-[#6D28D9]',
-};
+// 코너 유형 필터 순서(2026-12-10) — 대분류 표기 폐지: 중분류가 코너 유형. 업무 진입형만 그대로.
+const TYPE_ORDER = ['제휴사형', '이벤트형', '미션형', '혜택프로그램형', '이용지원형', '바코드형', '배너형', '업무 진입형', '추천형'];
+const disp = (r: { top: string; mid: string; layout: string }) => cornerTypeDisplay(r.top, r.mid, r.layout);
 
 // 배너형 미리보기 — 테이블·코너 유형 상세·코너 추가 공통 BannerShellPreview(인디케이터 배너 안, 2026-11-30 사용자 요청).
 function BannerTypePreview({ pager }: { pager?: boolean }) {
@@ -97,29 +86,23 @@ function TypePreview({ r }: { r: BenefitTypeRow }) {
 export function BenefitTypeList({ rows }: { rows: BenefitTypeRow[] }) {
   const router = useRouter();
   const [view, setView] = useState<'card' | 'list'>('list');
-  const [top, setTop] = useState<string>('전체'); // 코너 유형 필터(1)
-  const [mid, setMid] = useState<string>('전체');  // 중분류 필터(2)
+  const [top, setTop] = useState<string>('전체'); // 코너 유형 필터 — 값은 표기 기준 코너 유형(제휴사형·배너형·업무 진입형 …)
   const [q, setQ] = useState('');
   const [appliedQ, setAppliedQ] = useState('');
 
-  const tops = useMemo(() => TOP_ORDER.filter((t) => rows.some((r) => r.top === t)), [rows]);
-  // 중분류 옵션 = 선택한 코너 유형 하위만(전체면 전부). 코너 유형 바뀌면 중분류 '전체'로 리셋.
-  const mids = useMemo(() => {
-    const scope = top === '전체' ? rows : rows.filter((r) => r.top === top);
-    return MID_ORDER.filter((m) => scope.some((r) => r.mid === m));
-  }, [rows, top]);
+  const tops = useMemo(() => TYPE_ORDER.filter((t) => rows.some((r) => disp(r).type === t)), [rows]);
   const filtered = useMemo(() => rows.filter((r) => {
-    if (top !== '전체' && r.top !== top) return false;
-    if (mid !== '전체' && r.mid !== mid) return false;
+    const d = disp(r);
+    if (top !== '전체' && d.type !== top) return false;
     if (appliedQ) {
-      const hay = `${r.typeId} ${r.top} ${r.mid} ${r.layout} ${r.name}`.toLowerCase();
+      const hay = `${r.typeId} ${d.type} ${d.sub} ${r.mid} ${r.layout} ${r.name}`.toLowerCase();
       if (!hay.includes(appliedQ.toLowerCase())) return false;
     }
     return true;
-  }), [rows, top, mid, appliedQ]);
+  }), [rows, top, appliedQ]);
 
-  const pickTop = (t: string) => { setTop(t); setMid('전체'); };
-  const reset = () => { setTop('전체'); setMid('전체'); setQ(''); setAppliedQ(''); };
+  const pickTop = (t: string) => setTop(t);
+  const reset = () => { setTop('전체'); setQ(''); setAppliedQ(''); };
   const open = (r: BenefitTypeRow) => { if (r.presetKey) router.push(`/admin/corner-types/benefit/${r.presetKey}`); };
 
   return (
@@ -130,10 +113,10 @@ export function BenefitTypeList({ rows }: { rows: BenefitTypeRow[] }) {
       </nav>
       <div className="flex flex-wrap items-center gap-2.5">
         <h1 className="text-[24px] font-bold leading-[32px] tracking-[-0.6px] text-[#1a1a1a]">코너 유형 관리</h1>
-        <span className="inline-flex items-center gap-1 rounded-full bg-[#eef0f6] px-2.5 py-0.5 text-[12px] font-bold text-[#697582]"><Lock className="h-3 w-3" />혜택형 · 조회 전용</span>
+        <span className="inline-flex items-center gap-1 rounded-full bg-[#eef0f6] px-2.5 py-0.5 text-[12px] font-bold text-[#697582]"><Lock className="h-3 w-3" />조회 전용</span>
       </div>
       <p className="mb-5 mt-1 text-[14px] text-[#697582]">
-        <b className="text-[#1a1a1a]">혜택형</b> 코너 유형 <b className="text-[#1a1a1a]">{rows.length}종</b>입니다. 코너 유형은 SB 프리셋 → FE 고정 개발물이라 여기서는 조회만 합니다. <Link href="/admin/corner-types?edit=1" className="font-medium text-[#3617ce] hover:underline">전체(레거시) 코너 유형</Link>은 백업에서 볼 수 있습니다.
+        코너 유형 <b className="text-[#1a1a1a]">{rows.length}종</b>입니다. 코너 유형은 SB 프리셋 → FE 고정 개발물이라 여기서는 조회만 합니다. <Link href="/admin/corner-types?edit=1" className="font-medium text-[#3617ce] hover:underline">전체(레거시) 코너 유형</Link>은 백업에서 볼 수 있습니다.
       </p>
 
       {/* 검색 필터 패널 */}
@@ -163,17 +146,6 @@ export function BenefitTypeList({ rows }: { rows: BenefitTypeRow[] }) {
                   className="h-[38px] w-[180px] appearance-none rounded-[6px] border border-[#c4c9cf] bg-white pl-3 pr-9 text-[14px] text-[#1a1a1a] outline-none focus:border-[#b3b9c0]">
                   <option value="전체">전체 (코너 유형)</option>
                   {tops.map((t) => <option key={t} value={t}>{t}</option>)}
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8b949e]" />
-              </span>
-            </label>
-            <label className="flex items-center gap-2">
-              <span className="w-[56px] shrink-0 font-semibold">상세 유형</span>
-              <span className="relative">
-                <select value={mid} onChange={(e) => setMid(e.target.value)} disabled={mids.length === 0}
-                  className="h-[38px] w-[180px] appearance-none rounded-[6px] border border-[#c4c9cf] bg-white pl-3 pr-9 text-[14px] text-[#1a1a1a] outline-none focus:border-[#b3b9c0] disabled:cursor-not-allowed disabled:bg-[#f1f3f5] disabled:text-[#b3b9c0]">
-                  <option value="전체">전체 (상세 유형)</option>
-                  {mids.map((m) => <option key={m} value={m}>{m}</option>)}
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8b949e]" />
               </span>
@@ -221,7 +193,6 @@ export function BenefitTypeList({ rows }: { rows: BenefitTypeRow[] }) {
                 <th className="px-3 py-2.5 text-left font-semibold">코너 유형 ID</th>
                 <th className="w-52 px-3 py-2.5 text-center font-semibold">미리보기</th>
                 <th className="px-3 py-2.5 text-left font-semibold">코너 유형</th>
-                <th className="px-3 py-2.5 text-left font-semibold">상세 유형</th>
                 <th className="px-3 py-2.5 text-left font-semibold">배열·레이아웃</th>
                 <th className="w-24 px-3 py-2.5 text-left font-semibold">운영 규칙</th>
                 <th className="w-20 px-3 py-2.5 text-left font-semibold">사용 여부</th>
@@ -231,7 +202,7 @@ export function BenefitTypeList({ rows }: { rows: BenefitTypeRow[] }) {
             </thead>
             <tbody>
               {filtered.length === 0 ? (
-                <tr><td colSpan={10} className="px-3 py-10 text-center text-[#8b949e]">검색 결과가 없습니다.</td></tr>
+                <tr><td colSpan={9} className="px-3 py-10 text-center text-[#8b949e]">검색 결과가 없습니다.</td></tr>
               ) : filtered.map((r, i) => (
                 <tr key={r.typeId} onClick={() => open(r)}
                   className={`border-b border-[#f1f3f5] last:border-0 hover:bg-[#f8f9fb] ${r.presetKey ? 'cursor-pointer' : 'cursor-default'} ${r.unused ? 'opacity-60' : ''}`}>
@@ -241,9 +212,8 @@ export function BenefitTypeList({ rows }: { rows: BenefitTypeRow[] }) {
                   <td className="w-52 px-3 py-3">
                     <div className="mx-auto flex h-[164px] w-[188px] items-center justify-center overflow-hidden rounded-[14px] bg-[#eceef5] py-3"><TypePreview r={r} /></div>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-3 align-middle"><span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[12px] font-bold ${TOP_BADGE[r.top] ?? 'bg-[#eef0f6] text-[#697582]'}`}>{r.top}</span></td>
-                  <td className={`whitespace-nowrap px-3 py-3 align-middle font-semibold ${MID_TEXT[r.mid] ?? 'text-[#454f59]'}`}>{r.mid}</td>
-                  <td className="px-3 py-3 align-middle text-[#454f59]">{r.layout} <span className="ml-1 text-[12px] text-[#b3b9c0]">· 프리셋 {r.presetCount}</span></td>
+                  <td className="whitespace-nowrap px-3 py-3 align-middle"><span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[12px] font-bold ${TOP_BADGE[r.top] ?? 'bg-[#eef0f6] text-[#697582]'}`}>{disp(r).type}</span></td>
+                  <td className="px-3 py-3 align-middle text-[#454f59]">{disp(r).sub} <span className="ml-1 text-[12px] text-[#b3b9c0]">· 프리셋 {r.presetCount}</span></td>
                   <td className="px-3 py-3 align-middle">{(() => {
                     const oper = operModeOf(r.mid, r.layout);
                     return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[12px] font-bold ${oper !== '수동' ? 'bg-[#F2ECFB] text-[#6D28D9]' : 'bg-[#eef0f2] text-[#697582]'}`}>{oper}</span>;
@@ -270,11 +240,10 @@ export function BenefitTypeList({ rows }: { rows: BenefitTypeRow[] }) {
               <div className="relative h-[150px] overflow-hidden bg-[#eef0f6]"><div className="absolute inset-0 flex items-center justify-center px-3"><TypePreview r={r} /></div></div>
               <div className="flex flex-1 flex-col gap-2 p-3.5">
                 <div className="flex items-center gap-1.5">
-                  <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[12px] font-bold ${TOP_BADGE[r.top] ?? 'bg-[#eef0f6] text-[#697582]'}`}>{r.top}</span>
-                  <span className="text-[13px] font-semibold text-[#454f59]">{r.mid}</span>
+                  <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[12px] font-bold ${TOP_BADGE[r.top] ?? 'bg-[#eef0f6] text-[#697582]'}`}>{disp(r).type}</span>
                   <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-[#c4c9cf] group-hover:text-[#3617ce]" />
                 </div>
-                <p className="text-[14px] font-bold leading-tight text-[#1a1a1a] group-hover:text-[#3617ce]">{r.layout} <span className="text-[12px] font-normal text-[#b3b9c0]">· 프리셋 {r.presetCount}</span></p>
+                <p className="text-[14px] font-bold leading-tight text-[#1a1a1a] group-hover:text-[#3617ce]">{disp(r).sub} <span className="text-[12px] font-normal text-[#b3b9c0]">· 프리셋 {r.presetCount}</span></p>
                 <div className="flex items-center gap-2 text-[12px] text-[#8b949e]">
                   <span className="font-mono">{r.typeId}</span>
                   <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-100 px-1.5 py-0.5 font-semibold text-emerald-700">승인완료</span>

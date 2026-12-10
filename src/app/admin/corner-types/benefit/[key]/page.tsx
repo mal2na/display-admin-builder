@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Database, Lock, Info, Scan } from 'lucide-react';
 import { benefitTypeByKey, benefitGuide, operModeOf, cornerAttrSpec, pack2, type SpecRow } from '@/lib/benefit-corner-types';
+import { cornerTypeDisplay } from '@/lib/display-taxonomy';
 import { BannerShellPreview } from '@/components/preview/banner-shell-preview';
 import { presetDesignName } from '@/components/preview/preset-design-card';
 import { BenefitCornerPreview } from '../../benefit-corner-preview';
@@ -168,13 +169,12 @@ function GenericTypeDetail({ sp }: { sp: (typeof SPECIAL_TYPES)[string] }) {
              <div className="border-t border-[#dce0e5]">
               <Row2
                 l1="코너 유형 ID" v1={<span className="font-mono text-[13px] text-[#454f59]">{sp.typeId}</span>}
-                l2="코너 유형" v2={<span className={`${CHIP} ${SPECIAL_CHIP[sp.top] ?? 'bg-[#EAF7F0] text-[#0B8A75]'}`}>{sp.top}</span>} />
+                l2="코너 유형" v2={<span className={`${CHIP} ${SPECIAL_CHIP[sp.top] ?? 'bg-[#EAF7F0] text-[#0B8A75]'}`}>{cornerTypeDisplay(sp.top, sp.mid, sp.layout).type}</span>} />
+              {/* 상세 유형 행 삭제(2026-12-10 사용자 요청: 대분류 표기 폐지, 중분류가 코너 유형). */}
               <Row2
-                l1="상세 유형" v1={<span className="text-[#454f59]">{sp.mid}</span>}
-                l2="배열·레이아웃" v2={<span className="text-[#454f59]">{sp.layout}</span>} />
-              <Row2
-                l1="사용 여부" v1={<span className="text-[#1a1a1a]">Y</span>}
-                l2="운영 규칙" v2={<span className="text-[#454f59]">{sp.oper}</span>} />
+                l1="배열·레이아웃" v1={<span className="text-[#454f59]">{cornerTypeDisplay(sp.top, sp.mid, sp.layout).sub}</span>}
+                l2="사용 여부" v2={<span className="text-[#1a1a1a]">Y</span>} />
+              <RowFull label="운영 규칙"><span className="text-[#454f59]">{sp.oper}</span></RowFull>
               <RowFull label="노출 규격"><span className="whitespace-pre-line text-[14px] leading-relaxed text-[#1a1a1a] [word-break:keep-all]">{sp.desc}</span></RowFull>
               <RowFull label="원장 정보"><span className="whitespace-pre-line text-[14px] leading-relaxed text-[#1a1a1a] [word-break:keep-all]">{sp.source}</span></RowFull>
               <RowFull label="등록일"><span className="text-[#454f59]">2026.11.23 10:21</span></RowFull>
@@ -246,13 +246,11 @@ export default function BenefitCornerTypeDetailPage({ params }: { params: { key:
               {/* SB Figma(node 29305-82718) 필드·워딩 — 코너 구분/배열·레이아웃/사용여부/운영규칙/노출규격/DB원장 정보/등록일. 값은 plain 텍스트(2026-11-26 사용자 요청). */}
               <Row2
                 l1="코너 유형 ID" v1={<span className="font-mono text-[13px] text-[#454f59]">{t.typeId}</span>}
-                l2="코너 유형" v2={<span className={`${CHIP} bg-[#C8F6E1] text-[#038E52]`}>혜택형</span>} />
+                l2="코너 유형" v2={<span className={`${CHIP} bg-[#C8F6E1] text-[#038E52]`}>{cornerTypeDisplay('혜택형', t.mid, t.layout).type}</span>} />
               <Row2
-                l1="상세 유형" v1={<span className="text-[#454f59]">{t.mid}</span>}
-                l2="배열·레이아웃" v2={<span className="text-[#454f59]">{t.layout}</span>} />
-              <Row2
-                l1="사용 여부" v1={<span className="text-[#1a1a1a]">{t.unused ? 'N' : 'Y'}</span>}
-                l2="운영 규칙" v2={<span className="text-[#454f59]">{operModeOf(t.mid, t.layout)}</span>} />
+                l1="배열·레이아웃" v1={<span className="text-[#454f59]">{cornerTypeDisplay('혜택형', t.mid, t.layout).sub}</span>}
+                l2="사용 여부" v2={<span className="text-[#1a1a1a]">{t.unused ? 'N' : 'Y'}</span>} />
+              <RowFull label="운영 규칙"><span className="text-[#454f59]">{operModeOf(t.mid, t.layout)}</span></RowFull>
               <RowFull label="노출 규격"><span className="whitespace-pre-line text-[14px] leading-relaxed text-[#1a1a1a] [word-break:keep-all]">{benefitGuide(t.mid, t.layout)}</span></RowFull>
               <RowFull label="원장 정보"><span className="whitespace-pre-line text-[14px] leading-relaxed text-[#1a1a1a] [word-break:keep-all]">{t.source}</span></RowFull>
               <RowFull label="등록일"><span className="text-[#454f59]">2026.11.23 10:21</span></RowFull>
