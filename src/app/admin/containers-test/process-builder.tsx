@@ -213,6 +213,19 @@ function cornerDisp(c: PCorner): { type: string; sub: string } | null {
   return c.cornerType === '업무 진입형' ? { type: cornerTypeLabel(c.cornerType), sub: d.sub } : d;
 }
 /** 자동 생성된 코너명('제휴사형 · 리스트형' = 중분류 · 배열 그대로)이면 새 표기('제휴사형 · 리스트타입')로 보여 준다. 운영자가 고친 이름은 그대로. */
+// 구좌 전체 추천의 추천 범위(2026-12-10) — self = 이 코너 그대로 / pool = 후보 유형 중에서 선택. 저장분이 없으면 후보가 담겨 있을 때만 pool.
+function recScopeOf(c: PCorner): 'self' | 'pool' {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const ps = (c.preview as any)?.perso as { scope?: string; types?: string[] } | undefined;
+  return (ps?.scope ?? ((ps?.types?.length ?? 0) > 0 ? 'pool' : 'self')) === 'pool' ? 'pool' : 'self';
+}
+// '추천 구좌' 빈 슬롯으로 그릴 코너인가 — 구좌 전체 추천 중 내용을 그릴 수 없는 경우만.
+//  메인형·바코드형은 전용 카드로, 혜택형 '이 코너 그대로'는 그 코너 모양으로 그린다(2026-12-10 사용자: 이 코너 그대로면 미리보기가 보여야). 혜택형 '후보 유형 중에서 선택'은 빈 슬롯.
+function isRecSlotCorner(c: PCorner): boolean {
+  if (c.recSource !== 'CVM 콘텐츠 연동' || c.cornerType === '홈형' || c.cornerType === '바코드형') return false;
+  const isBenefit = c.cornerType === '혜택·오퍼형' || c.cornerType === '혜택형';
+  return !(isBenefit && recScopeOf(c) === 'self');
+}
 function cornerNameDisp(c: PCorner): string {
   const p = corner15Parts(c); const d = cornerDisp(c);
   return p && d && c.name === `${p.mid} · ${p.layout}` ? (d.sub === '-' ? d.type : `${d.type} · ${d.sub}`) : c.name;
@@ -1231,7 +1244,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [corner.templateCornerId, forcePersonal, corner.zone]);
-  const [srcState, setSrc] = React.useState<string>(corner.recSource ?? '운영자 편성');
+  const [srcState, setSrc] = React.useState<string>(isBarcode ? 'CVM 콘텐츠 연동' : (corner.recSource ?? '운영자 편성'));  // 바코드형 = 구좌 전체 추천 고정(2026-12-10 사용자)
   // 프로필형·상태 안내형 = 'CVM 추천'이 아니라 '고객정보 바인딩(@me:key)'. 무엇을 노출할지는 운영자가 정하고 값만 런타임 고객 데이터로 자동.
   //  바코드형도 추천 대상이 아니라 시스템 카드(런타임 발급) → 모두 운영자 편성 고정(CVM 추천 잠금). (2026-11-05 사용자 확정)
   //  운영/픽스 영역(비개인화)도 운영자 편성 고정 — ② 수급 방식은 개인화 영역에서만 의미(2026-11-25 사용자 요청).
@@ -1287,7 +1300,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     if (isQuickMenu) return '운영자 고정 + 추천';  // 퀵메뉴(카테고리 탭)는 6+6 — 구좌 전체 추천 불가
     if (isHome) return '전부 추천';  // 메인 홈 = 구좌 전체 추천 고정(운영자 편성·운영자 편성+추천은 비활성 노출, 2026-12-06 사용자)
     if (missionNoFullRec) return corner.recSource === '운영자 편성' ? '운영자 직접' : '운영자 고정 + 추천';  // 출석체크·룰렛 = 운영자 편성+추천(껍데기 고정·ID 추천) 기본, 운영자 편성(동일 노출)은 선택 시(2026-12-04)
-    if (isBarcode) return '운영자 고정 + 추천';  // 바코드형 = '운영자 편성 + 추천' 고정 — 운영자 편성·전부 추천 둘 다 차단(2026-12-04 사용자: 운영자 편성 아예 막기). 어떤 바코드인지 추천이 택1.
+    if (isBarcode) return '전부 추천';  // 바코드형 = 구좌 전체 추천 고정 — 메인형과 같다(2026-12-10 사용자: 바코드형도 구좌 전체 추천. 타이틀·이미지·버튼·바코드까지 추천이 채움). 12-04의 '운영자 편성 + 추천 고정'을 대체.
     // 배너형 = 운영자 편성 / 운영자 편성+추천만(구좌 전체 추천 없음). 단수·복수 모두 두 방식 허용. 2026-12-03 사용자. (isBanner는 아래서 정의되므로 cornerType 직접 비교 — TDZ 회피)
     if (corner.cornerType === '배너형') return (corner.recSource && corner.recSource !== '운영자 편성') ? '운영자 고정 + 추천' : '운영자 직접';
     const rec = corner.recSource ?? '';
@@ -1384,6 +1397,14 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     if (corner.fallback === '미노출') { setFb('운영자 편성으로 대체'); onFallbackChange('운영자 편성으로 대체', true); }  // sync=true — 마운트 강제라 저장 안 함
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isHome]);
+  // 바코드형 = 구좌 전체 추천 고정(2026-12-10 사용자). 마운트 1회 — 수급 값을 맞춰 둔다(메인형 homeFixRef와 같은 방식). 고정 영역·순서는 건드리지 않는다.
+  const barcodeFixRef = React.useRef(false);
+  React.useEffect(() => {
+    if (!isBarcode || barcodeFixRef.current) return;
+    barcodeFixRef.current = true;
+    onRecSourceChange('CVM 콘텐츠 연동');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isBarcode]);
   const RQ_SAMPLES = ['이번 달 통신비 아끼는 법', '지금 받을 수 있는 혜택은?', '내게 맞는 요금제 추천받기', '로밍 저렴하게 쓰는 법', '데이터 선물하는 방법', '멤버십 등급 올리는 법', '남은 데이터 확인하기', '가족 결합 할인 알아보기', '기기 할부금 조회하기', '요금제 바로 변경하기', 'T멤버십 쿠폰 받기', '오늘의 맞춤 혜택 보기', '해외 데이터 로밍 신청', '소액결제 한도 변경', '유독(구독) 추천받기', '약정 만료일 확인', '포인트 적립 내역 보기', '단말기 보험 가입 확인', '자동이체 할인 신청', 'VIP 전용 혜택 보기'];
   const RQ_MAX = 20;      // 등록 풀 상한(운영자가 여기까지 추가 가능).
   const RQ_SEED = 10;     // 기본 채움 개수(2026-11-26 사용자: 20개 말고 10개만 우선).
@@ -2661,13 +2682,13 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             </div>
           </>)}
           {/* ── 바코드형 컴포넌트 탭 — 운영자 편성(운영자 직접)이면 세 바코드 중 '택1' 셀렉터, 운영자 편성+추천이면 '어떤 바코드인지 추천이 택1'(조회 전용 안내). 2026-12-04 사용자 요청: 미션형처럼 운영자 편성 살리고 바코드 선택. 개인화 기준은 아래 추천 설정 박스(역시 컴포넌트 탭)에서. ── */}
-          {isBarcode && fillTab === '아이템' && fillMode === '운영자 직접' && (
+          {isBarcode && fillTab === '아이템' && fillMode !== '운영자 고정 + 추천' && (
             <div>
               <SubTitle>컴포넌트</SubTitle>
               <div className="mt-2">{barcodeSelectorEl()}</div>
             </div>
           )}
-          {isBarcode && fillTab === '아이템' && fillMode !== '운영자 직접' && (
+          {isBarcode && fillTab === '아이템' && fillMode === '운영자 고정 + 추천' && (
             <div className="rounded-[12px] border border-[var(--line2)] bg-white p-4">
               <SubTitle>컴포넌트</SubTitle>
               <div className="mt-2 flex items-start gap-2 rounded-[8px] border border-[var(--line2)] bg-[var(--th)] px-3 py-2.5">
@@ -3415,18 +3436,18 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               // 배너형 = '운영자 편성' + '운영자 편성 + 추천'만 허용, '구좌 전체 추천'만 차단(추천이 순번·소재를 개인화 기준·노출 개수로 채움). 2026-12-03 사용자 요청.
               // 바코드형 = 룰렛처럼 단일 노출 구좌 → '운영자 편성 + 추천' 하나만 활성(2026-12-04 사용자). 그 외는 기존 규칙.
               const blocked = isBarcode
-                ? mode !== '운영자 고정 + 추천'  // 바코드형 = '운영자 편성 + 추천' 하나만 활성 — 운영자 편성·전부 추천 둘 다 차단(2026-12-04 사용자: 운영자 편성 아예 막기).
+                ? mode !== '전부 추천'  // 바코드형 = 구좌 전체 추천 하나만 활성(2026-12-10 사용자: 메인형과 같다). 운영자 편성·운영자 편성 + 추천은 비활성 노출.
                 : (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (missionNoFullRec && mode === '전부 추천') || (recChoice && !recChoiceFull && mode === '전부 추천') || (isBanner && mode === '전부 추천');
               // 미션(출석·룰렛)은 '미션 1개 통째 노출'이라 설명을 단일 노출 기준으로 재서술(라벨은 공용 유지).
               // 바코드형도 '바코드 1개 노출'이라 미션과 동일하게 재서술(2026-12-04 사용자: 운영자 편성=바코드 택1, 운영자+추천=어떤 바코드인지 추천 택1).
               const sub2 = missionNoFullRec
                 ? (mode === '운영자 직접' ? `모두에게 동일한 ${missionUnit} 1개를 고정 노출해요 (개인화 없음)` : mode === '운영자 고정 + 추천' ? `껍데기는 운영자가 고정, 어떤 ${missionUnit}인지 추천이 골라요` : sub)
                 : isBarcode
-                ? (mode === '운영자 직접' ? '모두에게 동일한 바코드 1개를 고정 노출해요 (개인화 없음)' : mode === '운영자 고정 + 추천' ? '껍데기는 운영자가 고정, 어떤 바코드인지 추천이 골라요' : sub)
+                ? (mode === '운영자 직접' ? '모두에게 동일한 바코드 1개를 고정 노출해요 (개인화 없음)' : mode === '운영자 고정 + 추천' ? '껍데기는 운영자가 고정, 어떤 바코드인지 추천이 골라요' : '구좌 자체를 추천에 맡겨요 타이틀·이미지·버튼·바코드까지 추천이 고객마다 채워요')
                 : sub;
               // 못 고르는 카드는 이유를 툴팁으로(흐리게만 보여 왜 안 되는지 알 수 없던 문제, 2026-12-09).
               const blockedWhy = !blocked ? undefined
-                : isBarcode ? "바코드형은 '운영자 편성 + 추천'만 쓸 수 있어요"
+                : isBarcode ? '바코드형은 구좌 전체 추천만 쓸 수 있어요'
                 : (!corner.canPersonal && mode !== '운영자 직접') ? '이 코너 유형은 추천을 쓰지 않아 운영자 편성만 쓸 수 있어요'
                 : isQuickMenu ? '퀵메뉴는 구좌 전체 추천을 쓸 수 없어요'
                 : missionNoFullRec ? `${missionUnit}형은 1개만 노출해 구좌 전체 추천을 쓸 수 없어요`
@@ -3450,6 +3471,13 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       {!isHome && (src === '운영자 편성' || (isData && !isProfile) || fillForFallback || fillMode === '전부 추천') ? (
         <Sec n={nFillSec} title={forcePersonal ? '연결할 미션' : (fillForFallback && fillMode !== '전부 추천') ? '대체 항목 (추천이 비면 노출)' : (FILL_MODE_SEC_TITLE[fillMode] ?? '채우기')} hint={forcePersonal ? '노출할 미션을 선택합니다' : '노출할 데이터를 설정합니다'}>
 
+          {/* 바코드형 = 구좌 전체 추천 — 타이틀·이미지·버튼·바코드까지 추천으로 받는다는 걸 적어 둔다(2026-12-10 사용자: 메인형과 같게). */}
+          {isBarcode && (
+            <p className="mb-3 flex items-start gap-1.5 rounded-[8px] bg-[#f5f1ff] px-3 py-2 text-[12px] leading-relaxed text-[#6D28D9]">
+              <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>바코드형은 <b>구좌 전체 추천</b>이에요. <b>코너 타이틀, 상단 이미지, 랜딩 버튼, 어떤 바코드인지</b>까지 추천이 고객마다 채워요. 운영자는 추천이 비었을 때의 대체 노출(폴백)만 설정합니다.</span>
+            </p>
+          )}
           {/* 미션 연결(출석체크·룰렛)의 '모두에게 보여줄 미션 1개' 선택은 컴포넌트 탭(fillContentEl) 안으로 이동(2026-12-04 사용자 요청). */}
 
           {/* ── 컴포넌트(요소) 영역 — 개인화 기준 위 박스(네모)는 제거(2026-12-03 사용자 요청). 타이틀만 두고 바깥 박스 없음. '전부 추천'은 운영자 콘텐츠 없음. ── */}
@@ -3638,7 +3666,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               );
             })()}
             {/* 구좌 전체 추천 = 노출 개수 입력 없음 — 개수는 추천이 고른 코너 유형의 '노출 개수 범위'를 따른다(CLAUDE.md 2.3: 콘텐츠 연동은 구좌만 위임·요청 단계는 데이터 연동만 / PI-DSP-CMP-003: 최대 노출 개수는 코너 유형 소유). 2026-12-09 사용자 확인. */}
-            {fillMode === '전부 추천' && !isBarcode && (
+            {fillMode === '전부 추천' && !isBarcode && !(isBenefitType && persoScope === 'self') && (
               <FormBlock title="노출 개수">
                 <p className="px-0.5 text-[13px] text-[var(--ink3)]">{isBenefitType && persoScope === 'pool' ? '노출 개수는 추천이 고른 코너 유형의 범위를 따라요.' : '노출 개수는 이 코너 유형의 범위를 따라요.'}</p>
               </FormBlock>
@@ -3655,7 +3683,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 </FormRow>
               </FormBlock>
             )}
-            {fillMode !== '전부 추천' && !recRowMode && !bannerSingle && !isBarcode && !isMission && (
+            {/* 구좌 전체 추천 + '이 코너 그대로' = 이 코너의 노출 개수를 운영자가 정한다(2026-12-10 사용자). '후보 유형 중에서 선택'은 고른 유형의 범위를 따르므로 위 안내만. */}
+            {(fillMode !== '전부 추천' || (isBenefitType && persoScope === 'self')) && !recRowMode && !bannerSingle && !isBarcode && !isMission && (
             <FormBlock title={fillMode === '전부 추천' ? '노출 개수' : '추천 개수'}>
               <FormRow label="최소 ~ 최대" req>
                 <div className="flex items-center gap-2 text-[13px]">
@@ -3767,7 +3796,7 @@ function CornerChip({ c, no, selected, on, isPersonal, onToggleOn, onSelect, onD
   // 혜택형 코너는 이름이 이미 '{중분류} · {배열}'(예: 제휴사형 · 리스트형)이라, 하단에 베이스 혜택·오퍼형 배열(세로형(카테고리형) 등)을 또 띄우면 혼란 → 숨긴다(2026-11-26 사용자 요청). 실제 cornerType은 '혜택·오퍼형'(cornerTypeLabel→혜택형)이라 라벨 기준으로 판정.
   // 구좌 전체 추천(= CVM 콘텐츠 연동) 코너는 '자리째 추천에 위임'이라 구체 유형(제휴사형 리스트형)을 드러내지 않고 '추천 구좌'로만 표기(2026-11-26 사용자 요청).
   // 홈형(추천카드)은 구좌 전체 추천이어도 '추천 구좌' 빈 슬롯 라벨로 표기하지 않는다 — 전용 카드(2026-11-30 사용자 요청).
-  const isRecSlot = c.recSource === 'CVM 콘텐츠 연동' && c.cornerType !== '홈형';
+  const isRecSlot = isRecSlotCorner(c);  // 메인형·바코드형·혜택형 '이 코너 그대로'는 제외(2026-12-10)
   const contentIssue = cornerContentIssue(c);
   const layoutText = isRecSlot || cornerTypeLabel(c.cornerType) === '혜택형' ? '' : cornerLayoutText(c.cornerType, c.layout, c.layoutDetail);
   // 이름에 '유형 · ' 접두가 붙은 자동생성 코너는 접두를 떼어 '배열(레이아웃)'만 제목으로(유형은 아래 칩으로만). 2026-11-05 사용자 요청.
@@ -3834,7 +3863,7 @@ const sameRowList = (a: PCorner[], b: PCorner[]): boolean => {
   for (let i = 0; i < a.length; i++) {
     const x = a[i], y = b[i];
     // name·layoutDetail도 비교에 포함 — 코너명 수정이 목록 칩에 반영되게(2026-11-05 사용자 요청: 변경 안 되던 버그).
-    if (x.templateCornerId !== y.templateCornerId || x.zone !== y.zone || x.recSource !== y.recSource || x.isCvm !== y.isCvm || x.name !== y.name || x.layoutDetail !== y.layoutDetail) return false;
+    if (x.templateCornerId !== y.templateCornerId || x.zone !== y.zone || x.recSource !== y.recSource || x.isCvm !== y.isCvm || x.name !== y.name || x.layoutDetail !== y.layoutDetail || recScopeOf(x) !== recScopeOf(y)) return false;  // 추천 범위가 바뀌면 칩 표기('추천 구좌' ↔ 코너명)도 바뀐다(2026-12-10)
   }
   return true;
 };
@@ -4700,7 +4729,9 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
     // 메인홈 코너는 CVM이어도 '구좌 placeholder' 대신 실제 콘텐츠로 그린다(SB [홈]유형 UI 맞춤, 2026-11-25 사용자 요청).
     // 구좌 전체 추천(CVM 콘텐츠 연동) = 이미지·문구·랜딩까지 추천이 고객마다 채우므로 빌더 미리보기엔 내용을 그리지 않고 '빈 구좌'로만 표시(2026-11-30 사용자 요청: 미리보기 아예 안 보여줌. B안 샘플 카드 폐기).
     // 홈형(추천카드)은 구좌 전체 추천(CVM)이어도 전용 HomeCardPreview로 렌더 — 빈 '추천 구좌' 슬롯으로 가로채지 않는다(2026-11-30 사용자 요청).
-    const cvmContent = c.recSource === 'CVM 콘텐츠 연동' && !hidden && !replaced && !/메인홈/.test(c.name) && c.cornerType !== '홈형';
+    const cvmContent = isRecSlotCorner(c) && !hidden && !replaced && !/메인홈/.test(c.name);
+    // 구좌 전체 추천 + '이 코너 그대로'(혜택형) — 빈 슬롯 대신 이 코너 모양을 그리고, 행은 '추천이 채우는 자리'로 노출 개수만큼 보여준다(2026-12-10 사용자).
+    const selfRec = c.recSource === 'CVM 콘텐츠 연동' && (c.cornerType === '혜택·오퍼형' || c.cornerType === '혜택형') && recScopeOf(c) === 'self' && !hidden && !replaced;
     if (cvmContent) {
       return (
         <div key={c.id} id={`pv-${c.id}`} onClick={() => setSelCorner((m) => ({ ...m, [activeTemplate.id]: c.id }))}
@@ -4712,10 +4743,8 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const ps = (c.preview as any)?.perso as { scope?: string; types?: string[] } | undefined;
             const n = ps?.types?.length ?? 0;
-            const pool = (ps?.scope ?? (n > 0 ? 'pool' : 'self')) === 'pool';
-            const d = cornerDisp(c);
             if (c.cornerType !== '혜택·오퍼형' && c.cornerType !== '혜택형') return null;
-            return <p className="text-[11px] font-semibold text-[#6D28D9]">{pool ? (n > 0 ? `후보 유형 ${n}개 중 추천이 1개 선택` : '후보 유형을 담아 주세요') : `${d ? `${d.type} ${d.sub}` : '이 코너'} 그대로 추천`}</p>;
+            return <p className="text-[11px] font-semibold text-[#6D28D9]">{n > 0 ? `후보 유형 ${n}개 중 추천이 1개 선택` : '후보 유형을 담아 주세요'}</p>;
           })()}
           <p className="text-[11px] leading-relaxed text-[var(--ink4)]">이미지·문구·랜딩까지 <b className="text-[#6D28D9]">추천이 고객마다</b> 채웁니다 · 빌더엔 내용 미표시</p>
         </div>
@@ -4735,6 +4764,7 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
       <div key={c.id} id={`pv-${c.id}`} onClick={() => setSelCorner((m) => ({ ...m, [activeTemplate.id]: c.id }))}
         className={cn('relative cursor-pointer scroll-mt-4 rounded-[28px] ring-offset-2 transition', c.id === activeSel && 'ring-2 ring-[var(--ac)]')}>
         {replaced && <span className="absolute right-1 top-1 z-10 rounded-[4px] bg-[#e59a2a] px-1.5 py-0.5 text-[9px] font-bold text-white">운영자 편성 대체</span>}
+        {selfRec && <span className="absolute right-1 top-1 z-10 inline-flex items-center gap-0.5 rounded-[4px] bg-[#6D28D9] px-1.5 py-0.5 text-[9px] font-bold text-white"><Sparkles className="h-2.5 w-2.5" />구좌 전체 추천</span>}
         {/* 전부 '코드'로 렌더 — 혜택형 코너는 SB 디자인을 코드로 재현한 BenefitPreviewCard. sbImage가 없어도 레이아웃에서 디자인 파생(옛 코너도 최신 카드로, 2026-11-25 사용자 요청). 그 외 유형은 CornerBlock. */}
         {(() => {
           // 홈형 추천카드(CN-DSP-0100) — 타이틀 + 추천 카드 / 추천 카드 전용 렌더(2026-11-30 사용자 요청).
@@ -4790,6 +4820,14 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
               information: !!c.preview.information,              // 추가 인포메이션: 토글 Y일 때만(기본 N, 2026-11-30 사용자 요청)
               moreButtonUse: !!c.preview.moreButtonUse,          // 하단 CTA: 기본 OFF
             };
+            if (selfRec) {
+              // 내용은 추천이 고객마다 채우므로 타이틀은 자리표시자, 행은 '추천 자리'로 노출 개수(최대)만큼만 그린다. 운영자 편성 대체(⑤)에 담은 항목은 폴백 미리보기에서만.
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              const cnt = Math.min(5, Math.max(1, Number(((c.preview as any)?.perso as { max?: number } | undefined)?.max ?? 3)));
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              const recRows = Array.from({ length: cnt }, (_, i) => ({ id: `self-rec-${i}`, name: '', componentType: '혜택형', atoms: [], rec: true })) as any;
+              return <BenefitPreviewCard corner={{ ...fullPreview, mainTitle: null, subTitle: null, bigBanner: false, information: false, moreButtonUse: false, components: recRows }} design={design} mid={mid} squareThumb={squareThumb} itemButton={itemButton} />;
+            }
             return <BenefitPreviewCard corner={fullPreview} design={design} mid={mid} squareThumb={squareThumb} itemButton={itemButton} />;
           }
           // 퀵메뉴(업무 진입형 카테고리 탭)는 '보충 모델'이 아니라 12칸 고정+교체 모델 → 'CVM 추천 n~m칸' 보충 박스 미표시(2026-11-30 사용자 확정). 혜택형만 보충 박스.
