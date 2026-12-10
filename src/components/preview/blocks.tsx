@@ -60,6 +60,8 @@ export type PreviewCorner = {
   cardShape?: string | null; // 상품형 2.5배열 카드 모양 (정사각형 | 직사각형)
   cardSize?: string | null; // 가로형(CarouselItem) 카드 크기 변형 Small/Medium/Large (2026-10-29(2): 모든 가로형 코너 유형 공통)
   titleLines?: number | null; // 상품 카드 제목 줄 수 (2=두 줄)
+  // 수급 방식별 보관(2026-12-10) — 지금 보고 있지 않은 수급 방식에서 담아 둔 컴포넌트. 방식을 다시 고르면 여기서 되살린다. 미리보기 렌더에는 안 쓴다.
+  modeStash?: Record<string, { components: PreviewComponent[] }> | null;
   bannerImageUrl?: string | null;
   bannerName?: string | null;
   bannerPosition?: string | null;
