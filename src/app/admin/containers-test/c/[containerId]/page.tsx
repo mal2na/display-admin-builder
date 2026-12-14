@@ -9,6 +9,8 @@ import { ChevronRight } from 'lucide-react';
 import { ContainersTestShell } from '../../tree-shell';
 import { CollapseCard } from '../../container-ui';
 import { DetailTabs } from './detail-tabs';
+import { Suspense } from 'react';
+import { FlashToast } from '@/components/flash-toast';
 
 export const dynamic = 'force-dynamic';
 
@@ -159,7 +161,7 @@ export default async function ContainersTestDetailPage({ params }: { params: { c
                 .map((t) => (
                   <tr key={t.id} className="border-b border-[var(--line2)] text-[var(--ink)]">
                     <td className="px-3 py-3">{t.conditionGroup}</td>
-                    <td className="px-3 py-3 font-medium">{t.name}</td>
+                    <td className="px-3 py-3 font-medium">{t.name || <span className="text-[var(--ink4)]">(템플릿명 미입력)</span>}</td>
                     <td className="px-3 py-3">{t.isDefault ? 'Y' : 'N'}</td>
                     <td className="px-3 py-3 tabular-nums">{t._count.templateCorners}</td>
                     <td className="px-3 py-3 text-[var(--ink2)]">{t.startAt ? `${fmt(t.startAt)} - ${container.noEndDate ? '종료일 없음' : '상시'}` : period}</td>
@@ -217,6 +219,7 @@ export default async function ContainersTestDetailPage({ params }: { params: { c
 
   return (
     <ContainersTestShell>
+      <Suspense fallback={null}><FlashToast /></Suspense>
       <div className="px-10 py-8 pb-24">
         <nav className="flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--ink3)]">
           <span>홈</span><ChevronRight className="h-3.5 w-3.5 opacity-50" /><span>전시 관리</span>

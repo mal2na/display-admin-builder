@@ -160,7 +160,7 @@ export function ContainerTree({
                         <span className="absolute left-1/2 top-[9px] h-px w-1.5 bg-[var(--line2,#dce0e5)]" />
                       </span>
                       {t.isDefault && <Bookmark className="h-3.5 w-3.5 shrink-0 fill-[var(--ac)] text-[var(--ac)]" />}
-                      <span className="truncate">{t.name}</span>
+                      <span className="truncate">{t.name || "(템플릿명 미입력)"}</span>
                     </Link>,
                   );
                 });

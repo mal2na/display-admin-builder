@@ -95,6 +95,7 @@ export type PreviewCorner = {
     btnLink?: string | null;        // 경로 상세(불러온 대상명 또는 직접 입력값)
     imageOn?: boolean;              // 카드 이미지 노출 여부
     imageUrl?: string | null;       // 폴백 카드 이미지(공통 ImageDropzone 등록). 없으면 원장 기본 이미지 자리(2026-11-30)
+    imageAlt?: string | null;       // 이미지 대체텍스트(100자, 2026-12-14)
     q1?: string | null;             // 추천 질의 1(운영 수동)
     q2?: string | null;             // 추천 질의 2(운영 수동)
   } | null;
