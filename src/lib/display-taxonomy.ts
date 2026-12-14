@@ -616,6 +616,8 @@ export function cornerTypeDisplay(top: string, mid: string, layout: string): { t
   const toType = (v: string) => v.replace(/형$/, '타입');
   if (/^업무\s?진입형$/.test(top)) return { type: top, sub: toType(mid) };
   if (mid === '바코드형') return { type: mid, sub: '-' };
+  // 추천형(메인형) — 띄어쓰기 없이 '타이틀+추천카드타입' / '추천카드타입'(2026-12-14 사용자: 모든 곳에서 동일하게). 저장값('타이틀 + 추천 카드')은 그대로.
+  if (mid === '추천형') return { type: mid, sub: /타이틀/.test(layout) ? '타이틀+추천카드타입' : '추천카드타입' };
   return { type: mid || top, sub: toType(layout) };
 }
 

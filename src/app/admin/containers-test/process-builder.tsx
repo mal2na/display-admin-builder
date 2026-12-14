@@ -180,7 +180,7 @@ function cornerLayoutText(cornerType: string | null, layout: string | null, layo
   // 메인형(구 홈형) 추천형 — 배열·레이아웃 = '추천 카드'(타이틀 변형은 '타이틀 + 추천 카드'). SB 코너 유형 관리(29226, 2026-12-01).
   if (cornerType === '홈형') {
     const l = (layoutDetail ?? layout ?? '').trim();
-    return l.includes('타이틀') ? '타이틀 + 추천 카드' : '추천 카드';
+    return l.includes('타이틀') ? '타이틀+추천카드타입' : '추천카드타입';
   }
   // 코너 유형 관리 목록과 '동일한' 배열명으로 — displayLayout(옵션 유형은 +배너/+칩/탭 접기) + layoutLabel(레거시 정규화).
   //  '· 빅배너' 배치 마커는 배열명이 아니므로 떼고 유형의 배열(typeDetail) 기준으로 접는다(2026-11-05 사용자 요청).
@@ -229,6 +229,7 @@ function isRecSlotCorner(c: PCorner): boolean {
 function cornerNameDisp(c: PCorner): string {
   const p = corner15Parts(c);
   const sb = sbCornerSpec(c);
+  if (sb && c.cornerType === '홈형' && /^(홈형|메인형|추천형) · /.test(c.name)) return sb.name; // 추천형 자동 이름(2026-12-14)
   return p && sb && c.name === `${p.mid} · ${p.layout}` ? sb.name : c.name;
 }
 /** SB v0.41 코너 유형 정보(6-1·6-2) — 코너 유형 ID(CN-DSP-xxxx) · 운영 규칙 · 기본 코너명('제휴사형_리스트타입'). 2026-12-14.
@@ -247,8 +248,8 @@ const SB_CORNER_SPECS: { re: RegExp; id: string; rule: string; name: string }[] 
   { re: /^퀵메뉴형/, id: 'CN-DSP-0019', rule: '개인화/수동', name: '업무진입형_퀵메뉴타입' },
   { re: /^배너형 단수/, id: 'CN-DSP-0020', rule: '수동', name: '배너형_단수타입' },
   { re: /^배너형 복수/, id: 'CN-DSP-0021', rule: '수동', name: '배너형_복수타입' },
-  { re: /^추천형 타이틀/, id: 'CN-DSP-0022', rule: '개인화/수동', name: '홈형_타이틀+추천카드타입' },
-  { re: /^추천형 추천/, id: 'CN-DSP-0023', rule: '개인화/수동', name: '홈형_추천카드타입' },
+  { re: /^추천형 타이틀/, id: 'CN-DSP-0022', rule: '개인화/수동', name: '추천형_타이틀+추천카드타입' },
+  { re: /^추천형 추천/, id: 'CN-DSP-0023', rule: '개인화/수동', name: '추천형_추천카드타입' },
 ];
 function sbCornerSpec(c: PCorner): { id: string; rule: string; name: string } | null {
   const p = corner15Parts(c);
@@ -1312,7 +1313,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const missionNoFullRec = isMission;  // 출석체크·룰렛 = '전부 추천(구좌 전체 추천)' 차단, 운영자 편성 ↔ 운영자 편성 + 추천 2택
   const missionUnit = isRoulette ? '룰렛' : '출석체크';  // 미션 유형별 단위어(안내문·셀렉터 공용)
   const recChoice = (isBenefitCorner || isBarcode) && corner.canPersonal && !isMission;  // 운영자 직접 + 운영자 편성 + 추천 선택
-  const recChoiceFull = recChoice && isListLayout;  // 리스트형 = 구좌 전체 추천까지 선택 가능
+  // 구좌 전체 추천은 제휴사형 리스트타입만 선택 가능(2026-12-14 사용자: 협의용으로 UI에 남김). 추천형·바코드형은 구좌 전체 추천 고정(별도 분기), 나머지는 전부 차단.
+  const recChoiceFull = recChoice && isListLayout && /^제휴사형/.test(`${corner.typeLabel ?? ''} ${corner.name}`.trim());
   // 빌더 ③ 필드 게이팅 — 혜택형 코너는 코너 유형 SB 정의(cornerAttrSpec)의 카드에 있는 필드만 노출(2026-12-01 사용자: 유형에 없는 컬럼은 빌더에서도 제거).
   //  예) 출석체크형 = 랜딩 링크 버튼·추가 인포메이션 없음. typeLabel '중분류 · 레이아웃'에서 파생, 비혜택형은 게이팅 안 함(모두 true).
   const benefitCornerType = corner.cornerType === '혜택·오퍼형';
@@ -1455,7 +1457,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       if (rec === 'CVM 콘텐츠 연동') return recChoiceFull ? '전부 추천' : '운영자 고정 + 추천';
       return rec === 'CVM 데이터 연동' ? '운영자 고정 + 추천' : '운영자 직접';
     }
-    return rec === 'CVM 콘텐츠 연동' ? '전부 추천' : rec === 'CVM 데이터 연동' ? '운영자 고정 + 추천' : '운영자 직접';
+    return rec === 'CVM 콘텐츠 연동' || rec === 'CVM 데이터 연동' ? '운영자 고정 + 추천' : '운영자 직접';  // 구좌 전체 추천 차단(2026-12-14) — 저장분은 운영자 편성 + 추천으로
   });
   // 채우는 방식(fillMode) → 수급(recSource) 매핑. ② 라디오 선택이 코너 recSource에 반영돼야 미리보기가 'CVM 구좌'로 바뀐다(2026-11-26 사용자 요청: 개인화면 뚫린 구좌).
   const FILL_TO_REC: Record<string, string> = { '운영자 직접': '운영자 편성', '운영자 고정 + 추천': 'CVM 데이터 연동', '전부 추천': 'CVM 콘텐츠 연동' };
@@ -3560,8 +3562,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               const on = fb === f;
               const disabled = f === '미노출';
               return (
-                <button key={f} type="button" disabled={disabled} onClick={() => { if (!disabled) { setFb(f); onFallbackChange(f); onPreviewFallback(true); } }} className={cn('flex h-full w-full items-start gap-2 rounded-[8px] border px-2.5 py-2 text-left text-[12px]', disabled ? 'cursor-not-allowed border-[var(--line2)] bg-[#f6f7f9] opacity-55' : on ? 'border-[#f2c47a] bg-[#fff8ef]' : 'border-[var(--line2)] bg-white opacity-80')}>
-                  <span className={cn('mt-0.5 grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border', on && !disabled ? 'border-[#e59a2a] bg-[#e59a2a]' : 'border-[var(--line3)]')}>{on && !disabled && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
+                <button key={f} type="button" disabled={disabled} onClick={() => { if (!disabled) { setFb(f); onFallbackChange(f); onPreviewFallback(true); } }} className={cn('flex h-full w-full items-start gap-2 rounded-[10px] border px-3 py-2.5 text-left text-[12px] transition', disabled ? 'cursor-not-allowed border-[var(--line2)] bg-[#f6f7f9] opacity-55' : on ? 'border-[#6D28D9] bg-[#f6f3ff]' : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]')}>
+                  <span className={cn('mt-0.5 grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border', on && !disabled ? 'border-[#6D28D9] bg-[#6D28D9]' : 'border-[var(--line3)]')}>{on && !disabled && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
                   <span className="min-w-0 flex-1">
                     <b className={cn(disabled ? 'text-[var(--ink4)]' : 'text-[var(--ink)]')}>{f === '미노출' ? '미노출 (기본)' : '운영자 편성으로 대체'}</b>
                     <span className="block text-[var(--ink4)]">{f === '미노출' ? '추천이 비면 이 코너는 노출되지 않아요.' : '추천이 비면 아래 ⑤에 등록한 카드를 대신 노출해요.'}</span>
@@ -3706,7 +3708,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               // 바코드형 = 룰렛처럼 단일 노출 구좌 → '운영자 편성 + 추천' 하나만 활성(2026-12-04 사용자). 그 외는 기존 규칙.
               const blocked = isBarcode
                 ? mode !== '전부 추천'  // 바코드형 = 구좌 전체 추천 하나만 활성(2026-12-10 사용자: 메인형과 같다). 운영자 편성·운영자 편성 + 추천은 비활성 노출.
-                : (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (missionNoFullRec && mode === '전부 추천') || (recChoice && !recChoiceFull && mode === '전부 추천') || (isBanner && mode === '전부 추천');
+                : (!corner.canPersonal && mode !== '운영자 직접') || (forcePersonal && mode === '운영자 직접') || (isQuickMenu && mode === '전부 추천') || (missionNoFullRec && mode === '전부 추천') || (!recChoiceFull && mode === '전부 추천');
               // 미션(출석·룰렛)은 '미션 1개 통째 노출'이라 설명을 단일 노출 기준으로 재서술(라벨은 공용 유지).
               // 바코드형도 '바코드 1개 노출'이라 미션과 동일하게 재서술(2026-12-04 사용자: 운영자 편성=바코드 택1, 운영자+추천=어떤 바코드인지 추천 택1).
               // 수급 방식 설명은 모든 유형에서 같은 문구(2026-12-14 사용자: 유형마다 달라 한 줄·두 줄로 들쭉날쭉). 유형별 차이는 카드 아래 안내로.
@@ -3718,7 +3720,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 : isQuickMenu ? '퀵메뉴는 구좌 전체 추천을 쓸 수 없어요'
                 : missionNoFullRec ? `${missionUnit}형은 1개만 노출해 구좌 전체 추천을 쓸 수 없어요`
                 : isBanner ? '배너형은 구좌 전체 추천을 쓸 수 없어요'
-                : '이 배열에서는 구좌 전체 추천을 쓸 수 없어요 (리스트형만 가능)';
+                : '구좌 전체 추천은 제휴사형 리스트타입에서만 쓸 수 있어요';
               return (
                 <button key={method} type="button" disabled={blocked} title={blockedWhy} onClick={() => { if (!blocked) pickFillMode(mode); }}
                   className={cn('flex h-full flex-col gap-1 rounded-[10px] border px-3 py-2.5 text-left transition', on ? 'border-[#6D28D9] bg-[#f6f3ff]' : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]', blocked && 'cursor-not-allowed opacity-40')}>
@@ -4027,8 +4029,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             {(['운영자 편성으로 대체', '미노출'] as const).map((f) => {
               const on = fb === f;
               return (
-                <button key={f} type="button" onClick={() => { setFb(f); onFallbackChange(f); onPreviewFallback(true); }} className={cn('flex h-full w-full items-start gap-2 rounded-[8px] border px-2.5 py-2 text-left text-[12px]', on ? 'border-[#f2c47a] bg-[#fff8ef]' : 'border-[var(--line2)] bg-white opacity-80')}>
-                  <span className={cn('mt-0.5 grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border', on ? 'border-[#e59a2a] bg-[#e59a2a]' : 'border-[var(--line3)]')}>{on && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
+                <button key={f} type="button" onClick={() => { setFb(f); onFallbackChange(f); onPreviewFallback(true); }} className={cn('flex h-full w-full items-start gap-2 rounded-[10px] border px-3 py-2.5 text-left text-[12px] transition', on ? 'border-[#6D28D9] bg-[#f6f3ff]' : 'border-[var(--line2)] bg-white hover:border-[#c9b8ec]')}>
+                  <span className={cn('mt-0.5 grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border', on ? 'border-[#6D28D9] bg-[#6D28D9]' : 'border-[var(--line3)]')}>{on && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
                   <span className="min-w-0 flex-1">
                     <b className="text-[var(--ink)]">{f === '미노출' ? '미노출 (기본)' : '운영자 편성으로 대체'}</b>
                     <span className="block text-[var(--ink4)]">{f === '미노출' ? `${emptyWord} 이 코너는 노출되지 않아요.` : (isChip ? `${emptyWord} 12칸 모두 운영자 편성(고정·추가 퀵메뉴)으로 노출해요.` : (fallbackToFifth || isMission) ? `${emptyWord} 아래 ‘운영자 편성 대체’에 등록한 카드를 대신 노출해요.` : `${emptyWord} 위 ‘대체 항목’에 등록한 운영자 편성을 대신 노출해요.`)}</span>
@@ -4071,7 +4073,9 @@ function CornerChip({ c, no, selected, on, isPersonal, onToggleOn, onSelect, onD
   const layoutText = isRecSlot || cornerTypeLabel(c.cornerType) === '혜택형' ? '' : cornerLayoutText(c.cornerType, c.layout, c.layoutDetail);
   // 이름에 '유형 · ' 접두가 붙은 자동생성 코너는 접두를 떼어 '배열(레이아웃)'만 제목으로(유형은 아래 칩으로만). 2026-11-05 사용자 요청.
   const typePrefix = `${c.cornerType} · `;
-  const displayName = isRecSlot ? '추천 구좌' : (c.name.startsWith(typePrefix) ? (c.cornerType === '바코드형' ? '바코드형' : c.name.slice(typePrefix.length)) : cornerNameDisp(c));
+  // 추천형(홈형)은 자동 이름('홈형 · 타이틀 + 추천 카드')이면 다른 유형처럼 '추천형_타이틀+추천카드타입'으로(2026-12-14 사용자).
+  const homeAuto = c.cornerType === '홈형' ? cornerNameDisp(c) : undefined;
+  const displayName = isRecSlot ? '추천 구좌' : homeAuto ?? (c.name.startsWith(typePrefix) ? (c.cornerType === '바코드형' ? '바코드형' : c.name.slice(typePrefix.length)) : cornerNameDisp(c));
   return (
     <div ref={setNodeRef} style={style} id={`chip-${c.id}`} onClick={onSelect}
       className={cn('cursor-pointer rounded-[6px] border bg-white px-2 py-2.5 transition', // SB Figma(30060-56628) 코너 칩 규격: px8 py10 · radius6(2026-11-30 사용자 요청)
