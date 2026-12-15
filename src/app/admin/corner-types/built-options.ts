@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import type { BuiltCornerOption, RegisteredCombo, BannerCampaignOption, ProductOption } from './corner-type-manager';
+import type { BuiltCornerOption, RegisteredCombo, BannerCampaignOption, ProductOption } from './corner-type-core';
 import { BSS_PRODUCTS } from '@/lib/bss-products';
 import { EPC_PRODUCT_CATALOG } from './epc-catalog';
 import { promoRows, fullYmd } from '@/lib/promotion/model';

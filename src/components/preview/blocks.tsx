@@ -357,6 +357,15 @@ export function BannerCard({ component, sizeDetail }: { component: PreviewCompon
     const capH = Math.round((w * 112) / 353);
     return `${w} / ${Math.min(h, capH)}`;
   })();
+  // 추천 자리 배너(운영자 편성 + 추천) — 운영자 소재 대신 '추천이 채우는 자리'로 그린다(2026-12-14 사용자, SB v0.42).
+  if (component.rec) {
+    return (
+      <div className="flex w-full flex-col items-center justify-center gap-0.5 rounded-[28px] border border-dashed border-[#c9b8f5] bg-[#faf8ff] text-[#6D28D9]" style={{ aspectRatio: composeRatio }}>
+        <b className="text-[14px]">추천 배너</b>
+        <span className="text-[11px] text-[#8b7fc0]">추천이 고객마다 채워요</span>
+      </div>
+    );
+  }
   if (ratio) {
     if (hasImg && isFullBanner) {
       return (

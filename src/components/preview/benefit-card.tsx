@@ -77,7 +77,7 @@ const INK = 'text-[#060c1f]', SUB = 'text-[#6c7691]'; // fg/neutral-solid · fg/
 function TopImage({ src }: { src: string | null }) {
   return src && /^(https?:|data:|\/assets\/)/.test(src)
     // eslint-disable-next-line @next/next/no-img-element
-    ? <img src={src} alt="상단 이미지" className="block aspect-[8/5] w-full object-cover" />
+    ? <img src={src} alt="코너 대표 이미지" className="block aspect-[8/5] w-full object-cover" />
     : <div className="aspect-[8/5] w-full bg-gradient-to-b from-[#cdccec] via-[#e3e2f4] to-[#f5f4fb]" />;
 }
 

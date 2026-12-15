@@ -582,296 +582,7 @@ async function main() {
   // ═══════════════════════════════════════════════════════════
   // 쇼핑 홈 (Container) — 혜택 홈과 동일 포맷 (Container + 기본 Template + Corner 배치)
   // ═══════════════════════════════════════════════════════════
-  // 1) 상단 카테고리 탭 (업무 진입형 · 선택형)
-  const shopTab = await comp('쇼핑 상단 탭', '선택형', [
-    { name: '쇼핑탭:GalaxyS28', atomType: 'TEXT', content: 'Galaxy S28' },
-    { name: '쇼핑탭:휴대폰', atomType: 'TEXT', content: '휴대폰' },
-    { name: '쇼핑탭:모바일요금제', atomType: 'TEXT', content: '모바일 요금제' },
-    { name: '쇼핑탭:결합상품', atomType: 'TEXT', content: '결합상품' },
-    { name: '쇼핑탭:구독', atomType: 'TEXT', content: '구독' },
-    { name: '쇼핑탭:부가서비스', atomType: 'TEXT', content: '부가서비스' },
-    { name: '쇼핑탭:액세서리', atomType: 'TEXT', content: '액세서리' },
-  ], { chipRows: 2 }); // 퀵메뉴는 기본 두 줄 표시
-  const shopCornerTab = await corner(
-    { name: '쇼핑 상단 탭', cornerType: '업무 진입형', maxItems: 10, layoutDetail: '카테고리 탭', subTitleIcon: '사용안함' },
-    [{ id: shopTab.id, componentType: '선택형' }],
-  );
-
-  // 2) 단말기 추천 (상품형 · 가로 SWIPE)
-  const dev1 = await comp('iPhone 20 Air 256GB', '상품형', [
-    { name: '단말기1 이미지', atomType: 'IMAGE', imageUrl: '/assets/ds/device-iphone.png', altText: 'iPhone 20 Air' },
-    { name: '단말기1 제목', atomType: 'TEXT', content: 'iPhone 20 Air' },
-    { name: '할인율', atomType: 'TEXT', content: '7%' },
-    { name: '단말기1 가격', atomType: 'PRICE', content: '1,165,600원' },
-  ]);
-  const dev2 = await comp('iPhone 20 Air 256GB (2)', '상품형', [
-    { name: '단말기2 이미지', atomType: 'IMAGE', imageUrl: '/assets/ds/device-iphone.png', altText: 'iPhone 20 Air' },
-    { name: '단말기2 제목', atomType: 'TEXT', content: 'iPhone 20 Air' },
-    { name: '할인율', atomType: 'TEXT', content: '7%' },
-    { name: '단말기2 가격', atomType: 'PRICE', content: '1,165,600원' },
-  ]);
-  const dev3 = await comp('iPhone 20 Air 256GB (3)', '상품형', [
-    { name: '단말기3 이미지', atomType: 'IMAGE', imageUrl: '/assets/ds/device-iphone.png', altText: 'iPhone 20 Air' },
-    { name: '단말기3 제목', atomType: 'TEXT', content: 'iPhone 20 Air' },
-    { name: '할인율', atomType: 'TEXT', content: '7%' },
-    { name: '단말기3 가격', atomType: 'PRICE', content: '1,165,600원' },
-  ]);
-  const shopCornerDevice = await corner(
-    {
-      name: '단말기 추천',
-      cornerType: '상품형',
-      minItems: 1,
-      maxItems: 10,
-      mainTitle: '최근 본 아이폰을\n혜택으로 만나보세요',
-      subTitle: '단말기 추천',
-      cardShape: '1:1', // 상품 이미지 = 1:1 정사각형
-      layoutDetail: '가로형+배너', // 상단 히어로(아이폰) + 가로 상품 카드
-      bigBanner: true,
-      sampleImageUrl: '/assets/shop-hero-iphone.webp', // 와이드 아이폰 빅배너 히어로(2026-11-05 사용자 제공 이미지) → preview.bannerImageUrl로 매핑
-      cornerLayout: '가로 SWIPE형',
-      subTitleIcon: '화살표',
-      sortStrategy: '인기순',
-      moreButtonUse: true,
-      moreButtonLabel: '단말기 전체보기',
-      moreButtonLink: '/shop/device',
-    },
-    [
-      { id: dev1.id, componentType: '상품형' },
-      { id: dev2.id, componentType: '상품형' },
-      { id: dev3.id, componentType: '상품형' },
-    ],
-  );
-
-  // 3) iPhone 20 사전예약 (쇼핑 3) — 독립 배너형·이미지형 코너 (빅배너 부속이 아니라 별도 코너)
-  const preorderComp = await comp('iPhone 20 사전예약 배너', '배너형', [
-    { name: 'iPhone20 사전예약 타이틀', atomType: 'TEXT', content: 'iPhone 20 사전 예약 시\n에어팟 프로 증정' },
-    { name: 'iPhone20 사전예약 서브', atomType: 'INFO', content: '사전예약 클럽 멤버십 혜택' },
-    { name: 'iPhone20 사전예약 이미지', atomType: 'IMAGE', imageUrl: '/assets/ds/device-iphone.png', altText: 'iPhone 20 사전예약 · 에어팟 프로 증정' },
-  ]);
-  const shopCornerPreorder = await corner(
-    { name: 'iPhone 20 사전예약', cornerType: '배너형', layoutDetail: '이미지형' },
-    [{ id: preorderComp.id, componentType: '배너형' }],
-  );
-
-  // 4) 요금제 추천 — 약정 만료 (혜택·오퍼형 · 상품형 · 세로형(배너)) — 상단 히어로 배너 + 요금제(상품) 리스트
-  const plan1 = await comp('0 청년 109 넷플릭스', '상품형', [
-    { name: '요금제1 이미지', atomType: 'IMAGE', imageUrl: '/assets/ds/plan-card-unlimited.png', altText: '무제한' },
-    { name: '요금제1 배지', atomType: 'BADGE', content: '무제한' },
-    { name: '요금제1 제목', atomType: 'TEXT', content: '0 청년 109 (넷플릭스)' },
-    { name: '요금제1 가격', atomType: 'PRICE', content: '월 99,000원' },
-    { name: '요금제1 설명', atomType: 'INFO', content: '데이터 500GB | 넷플릭스 프리미엄 제공 +2' },
-  ]);
-  const plan2 = await comp('0 청년 109 네이버', '상품형', [
-    { name: '요금제2 이미지', atomType: 'IMAGE', imageUrl: '/assets/ds/plan-card-150gb.png', altText: '150GB' },
-    { name: '요금제2 배지', atomType: 'BADGE', content: '150GB' },
-    { name: '요금제2 제목', atomType: 'TEXT', content: '0 청년 109 (네이버 플러스 스토어)' },
-    { name: '요금제2 가격', atomType: 'PRICE', content: '월 99,000원' },
-    { name: '요금제2 설명', atomType: 'INFO', content: '데이터 500GB | 넷플릭스 프리미엄 제공 +2' },
-  ]);
-  const shopCornerPlan = await corner(
-    {
-      name: '약정 만료 요금제',
-      cornerType: '상품형', // 요금제(상품) 리스트 → 상품형 · 세로형+배너 (상단 히어로 배너 + 리스트)
-      maxItems: 6,
-      mainTitle: '약정 만료 시 위약금 없이\n이어갈 수 있는 요금제에요',
-      subTitle: '전체 요금제',
-      layoutDetail: '세로형+배너',
-      bigBanner: true, // 상단 빅배너로 강조 (배치 옵션)
-      subTitleIcon: '화살표',
-      moreButtonUse: true,
-      moreButtonLabel: '전체 요금제',
-      moreButtonLink: '/plan',
-    },
-    [
-      { id: plan1.id, componentType: '상품형' },
-      { id: plan2.id, componentType: '상품형' },
-    ],
-  );
-  // 약정 만료 요금제(상품형·세로형+배너) 상단 히어로 = 500GB 카드 배너(약정만료 배너). bannerId로 붙여 상품 카드 이미지가 아닌 이 히어로가 상단에 오도록.
-  const bannerPlanExpire = await prisma.banner.create({
-    data: { name: '약정 만료 요금제 히어로', imageUrl: '/assets/ds/plan-hero-expire.png', linkUrl: '/plan', status: 'active' },
-  });
-  await prisma.corner.update({ where: { id: shopCornerPlan.id }, data: { bannerId: bannerPlanExpire.id } });
-
-  // 5) 데이터 요금제 안내 (상품형 · 세로형) — 요금제(상품) 리스트
-  const data1 = await comp('데이터 무제한', '상품형', [
-    { name: '데이터1 아이콘', atomType: 'ICON', imageUrl: '/assets/ds/plan-unlimited.png', altText: '무제한' },
-    { name: '데이터1 제목', atomType: 'TEXT', content: '데이터 걱정 없이 마음껏 사용해요' },
-    { name: '데이터1 설명', atomType: 'INFO', content: '무제한 · 월 69,000원부터' },
-  ]);
-  const data2 = await comp('데이터 영상', '상품형', [
-    { name: '데이터2 아이콘', atomType: 'ICON', imageUrl: '/assets/ds/plan-video.png', altText: '영상' },
-    { name: '데이터2 제목', atomType: 'TEXT', content: '영상도 보고 여유 있게 사용해요' },
-    { name: '데이터2 설명', atomType: 'INFO', content: '50~100GB · 월 48,000원부터' },
-  ]);
-  const data3 = await comp('데이터 메신저', '상품형', [
-    { name: '데이터3 아이콘', atomType: 'ICON', imageUrl: '/assets/ds/plan-messenger.png', altText: '메신저' },
-    { name: '데이터3 제목', atomType: 'TEXT', content: '메신저 위주로 가볍게 사용해요' },
-    { name: '데이터3 설명', atomType: 'INFO', content: '5~10GB · 월 34,000원부터' },
-  ]);
-  const data4 = await comp('데이터 직접찾기', '상품형', [
-    { name: '데이터4 아이콘', atomType: 'ICON', imageUrl: '/assets/ds/plan-search.png', altText: '직접 찾기' },
-    { name: '데이터4 제목', atomType: 'TEXT', content: '원하는 요금제를 직접 찾아볼게요' },
-    { name: '데이터4 설명', atomType: 'INFO', content: '월 19,000원부터' },
-  ]);
-  const shopCornerData = await corner(
-    {
-      name: '데이터 요금제 안내',
-      cornerType: '상품형', // 요금제(상품) 리스트 → 상품형 · 세로형
-      maxItems: 10,
-      mainTitle: '일상 생활 속 데이터\n얼마나 필요하세요?',
-      subTitle: 'SKT 고객을 위한 요금제',
-      layoutDetail: '세로형',
-      cornerLayout: '세로 리스트형',
-      subTitleIcon: '사용안함',
-    },
-    [
-      { id: data1.id, componentType: '상품형' },
-      { id: data2.id, componentType: '상품형' },
-      { id: data3.id, componentType: '상품형' },
-      { id: data4.id, componentType: '상품형' },
-    ],
-  );
-
-  // 6) 기프티콘 추천 (상품형 · 가로 SWIPE)
-  const gift1 = await comp('영 메모리즈 오드 퍼퓸', '상품형', [
-    { name: '기프티콘1 이미지', atomType: 'IMAGE', imageUrl: '/assets/gift-perfume.png', altText: '영 메모리즈 오드 퍼퓸' },
-    { name: '기프티콘1 제목', atomType: 'TEXT', content: '영 메모리즈 오드 퍼퓸 100ml' },
-    { name: '할인율', atomType: 'TEXT', content: '20%' },
-    { name: '기프티콘1 가격', atomType: 'PRICE', content: '235,000원' },
-  ]);
-  const gift2 = await comp('SNOWMAN8 Portable', '상품형', [
-    { name: '기프티콘2 이미지', atomType: 'IMAGE', imageUrl: '/assets/gift-humidifier.png', altText: 'SNOWMAN8 Portable' },
-    { name: '기프티콘2 제목', atomType: 'TEXT', content: 'SNOWMAN8 Portable WARMGREY TAIL' },
-    { name: '할인율', atomType: 'TEXT', content: '5%' },
-    { name: '기프티콘2 가격', atomType: 'PRICE', content: '46,550원' },
-  ]);
-  const gift3 = await comp('로즈마리 바디 세트', '상품형', [
-    { name: '기프티콘3 이미지', atomType: 'IMAGE', imageUrl: '/assets/gift-body.png', altText: '로즈마리 바디 세트' },
-    { name: '기프티콘3 제목', atomType: 'TEXT', content: '로즈마리 리프레시 바디 세트' },
-    { name: '기프티콘3 가격', atomType: 'PRICE', content: '83,160원' },
-  ]);
-  const shopCornerGift = await corner(
-    {
-      name: '기프티콘 추천',
-      cornerType: '혜택·오퍼형', // 제휴 기프티콘 혜택/오퍼 → 혜택·오퍼형 · 상품형 · 가로형(2.5배열)
-      minItems: 1,
-      maxItems: 10,
-      mainTitle: '더 저렴하게 살 수 있는\n기프티콘이 있어요',
-      subTitle: '기프티콘',
-      cardShape: '1:1', // 상품 이미지 = 1:1 정사각형
-      layoutDetail: '가로형',
-      cornerLayout: '가로 SWIPE형',
-      subTitleIcon: '화살표',
-      sortStrategy: '낮은 가격순',
-      moreButtonUse: true,
-      moreButtonLabel: '기프티콘 전체보기',
-      moreButtonLink: '/shop/gift',
-    },
-    [
-      { id: gift1.id, componentType: '상품형' },
-      { id: gift2.id, componentType: '상품형' },
-      { id: gift3.id, componentType: '상품형' },
-    ],
-  );
-
-  // 7) 프로모션 배너 — Marshall 스피커 (배너형 · 이미지형). 배너 내용은 배너형 컴포넌트가 담당(별도 bannerId 미부착).
-  const shopSpeaker = await comp('Marshall Stockwell 배너', '배너형', [
-    { name: '스피커 제목', atomType: 'TEXT', content: 'Marshall Stockwell 블루투스 스피커' },
-    { name: '스피커 서브', atomType: 'INFO', content: '사전예약 클립 멤버십 혜택' },
-    { name: '스피커 이미지', atomType: 'IMAGE', imageUrl: '/assets/ds/product-marshall.png', altText: 'Marshall Stockwell 스피커' },
-  ]);
-  const shopCornerSpeaker = await corner(
-    { name: 'Marshall 스피커', cornerType: '배너형', maxItems: 3, layoutDetail: '이미지형' },
-    [{ id: shopSpeaker.id, componentType: '배너형' }],
-  );
-
-  // 7-2) 프로모션 배너 스와이프 (배너형 · 스와이프형) — 기존 배너 단일형 5개를 한 코너에 담아 좌우 스와이프.
-  //   배너형 유형을 '배너 단일형'과 '스와이프형'으로 나누기 위한 대표 케이스(2026-09-29 사용자 결정).
-  //   이름은 단일형과 겹치지 않게 접두 'SW-' — linkBannerCampaignUsage(이름 매칭)가 이 코너 규격을 덮어쓰지 않도록.
-  const swipeBanner1 = await comp('SW-제휴 혜택 배너', '배너형', [
-    { name: 'SW 가족나들이 제목', atomType: 'TEXT', content: '이번 주말, 가족 나들이에 쓰기 좋은 혜택' },
-    { name: 'SW 가족나들이 서브', atomType: 'INFO', content: '제휴사별 혜택 더보기' },
-    { name: 'SW 롯데월드 이미지', atomType: 'IMAGE', imageUrl: '/assets/lotteworld.png', altText: '롯데월드 어드벤처', linkUrl: 'https://tworld/partner-lotteworld' },
-  ]);
-  const swipeBanner2 = await comp('SW-AirPods 사전예약', '배너형', [
-    { name: 'SW 에어팟 제목', atomType: 'TEXT', content: 'AirPods Max3 사전 예약 하셨나요?' },
-    { name: 'SW 에어팟 서브', atomType: 'INFO', content: '사전예약 클럽 멤버십 혜택' },
-    { name: 'SW 에어팟 이미지', atomType: 'IMAGE', imageUrl: '/assets/ds/product-airpodsmax.png', altText: 'AirPods Max3 헤드폰', linkUrl: 'https://tworld/airpods-max-preorder' },
-  ]);
-  const swipeBanner3 = await comp('SW-iPhone 20 사전예약', '배너형', [
-    { name: 'SW iPhone 제목', atomType: 'TEXT', content: 'iPhone 20 사전 예약 시\n에어팟 프로 증정' },
-    { name: 'SW iPhone 서브', atomType: 'INFO', content: '사전예약 클럽 멤버십 혜택' },
-    { name: 'SW iPhone 이미지', atomType: 'IMAGE', imageUrl: '/assets/ds/device-iphone.png', altText: 'iPhone 20 사전예약', linkUrl: 'https://tworld/iphone20-preorder' },
-  ]);
-  const swipeBanner4 = await comp('SW-Marshall 스피커', '배너형', [
-    { name: 'SW 스피커 제목', atomType: 'TEXT', content: 'Marshall Stockwell 블루투스 스피커' },
-    { name: 'SW 스피커 서브', atomType: 'INFO', content: '사전예약 클럽 멤버십 혜택' },
-    { name: 'SW 스피커 이미지', atomType: 'IMAGE', imageUrl: '/assets/ds/product-marshall.png', altText: 'Marshall Stockwell 스피커', linkUrl: 'https://tworld/marshall-stockwell' },
-  ]);
-  const swipeBanner5 = await comp('SW-추천 상품 (CHANEL)', '배너형', [
-    { name: 'SW 루쥬코코 제목', atomType: 'TEXT', content: 'CHANEL 루쥬 코코 립스틱' },
-    { name: 'SW 루쥬코코 서브', atomType: 'INFO', content: '봄 뮤트 핑크 #130' },
-    { name: 'SW 루쥬코코 이미지', atomType: 'IMAGE', imageUrl: '/assets/chanel-lipstick.png', altText: 'CHANEL 루쥬 코코 립스틱', linkUrl: 'https://tworld/beauty-chanel' },
-  ]);
-  const shopCornerSwipe = await corner(
-    { name: '프로모션 배너 스와이프', cornerType: '배너형', maxItems: 5, layoutDetail: '이미지형' },
-    [
-      { id: swipeBanner1.id, componentType: '배너형' },
-      { id: swipeBanner2.id, componentType: '배너형' },
-      { id: swipeBanner3.id, componentType: '배너형' },
-      { id: swipeBanner4.id, componentType: '배너형' },
-      { id: swipeBanner5.id, componentType: '배너형' },
-    ],
-  );
-  // 배너형 노출 방식 = 스와이프(수동) + 인디케이터 + 루프. (bannerOptions JSON, 단일 진실)
-  await prisma.corner.update({
-    where: { id: shopCornerSwipe.id },
-    data: { bannerOptions: JSON.stringify({ mode: 'swipe', showIndicator: true, loop: true }) },
-  });
-
-  // 8) 구독 혜택 (상품형 · 가로 SWIPE)
-  const sub1 = await comp('주말 장보기 패스', '상품형', [
-    { name: '구독1 이미지', atomType: 'IMAGE', imageUrl: '/assets/ds/sub-kurly-nstore.png', altText: '네이버플러스스토어+컬리' },
-    { name: '구독1 제목', atomType: 'TEXT', content: '주말 장보기 패스 (네이버플러스스토어+컬리)' },
-    { name: '구독1 가격', atomType: 'PRICE', content: '월 8,900원' },
-  ]);
-  const sub2 = await comp('쇼핑 올인원', '상품형', [
-    { name: '구독2 이미지', atomType: 'IMAGE', imageUrl: '/assets/ds/sub-musinsa-eql.png', altText: '무신사+EQL' },
-    { name: '구독2 제목', atomType: 'TEXT', content: '쇼핑 올인원 (무신사+EQL)' },
-    { name: '구독2 가격', atomType: 'PRICE', content: '월 9,900원' },
-  ]);
-  const sub3 = await comp('AI 크리에이터', '상품형', [
-    { name: '구독3 이미지', atomType: 'IMAGE', imageUrl: '/assets/ds/sub-figma-claude.png', altText: 'Figma+Claude' },
-    { name: '구독3 제목', atomType: 'TEXT', content: 'AI 크리에이티브팩 (Figma+Claude)' },
-    { name: '할인율', atomType: 'TEXT', content: '20%' },
-    { name: '구독3 가격', atomType: 'PRICE', content: '27,200원' },
-  ]);
-  const shopCornerSub = await corner(
-    {
-      name: '구독 혜택',
-      cornerType: '혜택·오퍼형', // 구독 혜택/오퍼 → 혜택·오퍼형 · 상품형 · 가로형(2.5배열)
-      minItems: 1,
-      maxItems: 10,
-      mainTitle: 'SKT에만 있는\n구독 혜택이에요',
-      subTitle: '구독 상품',
-      cardShape: '1:1', // 상품 이미지 = 1:1 정사각형
-      titleLines: 2, // 긴 구독 상품명(예: 주말 장보기 패스 (네이버플러스스토어+컬리))은 두 줄로 표시
-      layoutDetail: '가로형',
-      cornerLayout: '가로 SWIPE형',
-      subTitleIcon: '화살표',
-      sortStrategy: '인기순',
-      moreButtonUse: true,
-      moreButtonLabel: '구독 상품 전체보기',
-      moreButtonLink: '/shop/subscribe',
-    },
-    [
-      { id: sub1.id, componentType: '상품형' },
-      { id: sub2.id, componentType: '상품형' },
-      { id: sub3.id, componentType: '상품형' },
-    ],
-  );
-
+  // 쇼핑 홈 코너(옛 코너 유형: 상품형·혜택·오퍼형·옛 배너 등)는 2026-12-14 삭제 — 지금 코너 유형으로 다시 구성 예정. 컨테이너·템플릿만 유지(정책상 Container 미삭제).
   const shopContainer = await prisma.container.create({
     data: {
       name: '쇼핑 홈', containerType: 'MAIN', channel: 'APP', status: 'active',
@@ -892,164 +603,21 @@ async function main() {
       isDefault: false,
       status: 'DRAFT',
       version: 1,
-      templateCorners: {
-        create: [
-          { cornerId: shopCornerTab.id, order: 0 },
-          { cornerId: shopCornerDevice.id, order: 1 }, // 단말기 추천
-          { cornerId: shopCornerPreorder.id, order: 2 }, // iPhone 20 사전예약 (쇼핑 3, 독립 배너 코너)
-          { cornerId: shopCornerPlan.id, order: 3 },
-          { cornerId: shopCornerData.id, order: 4 },
-          { cornerId: shopCornerGift.id, order: 5 },
-          { cornerId: shopCornerSpeaker.id, order: 6 },
-          { cornerId: shopCornerSwipe.id, order: 7 }, // 프로모션 배너 스와이프(배너형·스와이프형)
-          { cornerId: shopCornerSub.id, order: 8 },
-        ],
-      },
     },
   });
-  // 쇼핑 홈 코너 (기본/로그인/비로그인 공통 배치)
-  const shopCornersList = [
-    { cornerId: shopCornerTab.id, order: 0 },
-    { cornerId: shopCornerDevice.id, order: 1 },
-    { cornerId: shopCornerPreorder.id, order: 2 },
-    { cornerId: shopCornerPlan.id, order: 3 },
-    { cornerId: shopCornerData.id, order: 4 },
-    { cornerId: shopCornerGift.id, order: 5 },
-    { cornerId: shopCornerSpeaker.id, order: 6 },
-    { cornerId: shopCornerSwipe.id, order: 7 },
-    { cornerId: shopCornerSub.id, order: 8 },
-  ];
   // 컨테이너는 로그인/비로그인 2종만(2026-11-11 사용자 요청). 비로그인 = 기본(default).
   const shopBase = await prisma.template.create({
-    data: { containerId: shopContainer.id, name: '쇼핑 비로그인', conditionGroup: '비로그인', isDefault: true, status: 'DRAFT', version: 1, templateCorners: { create: shopCornersList } },
+    data: { containerId: shopContainer.id, name: '쇼핑 비로그인', conditionGroup: '비로그인', isDefault: true, status: 'DRAFT', version: 1 },
   });
   await prisma.container.update({ where: { id: shopContainer.id }, data: { defaultTemplateId: shopBase.id } });
   await prisma.auditLog.create({
-    data: { actor: 'marina.kim@sk.com', targetType: 'Template', targetId: shopTemplate.id, afterValue: JSON.stringify({ name: '쇼핑 기본', status: 'DRAFT', corners: 7 }), reason: '쇼핑 홈 재구성(단말기 코너에 사전예약 빅배너 통합)', result: 'CREATED' },
+    data: { actor: 'marina.kim@sk.com', targetType: 'Template', targetId: shopTemplate.id, afterValue: JSON.stringify({ name: '쇼핑 기본', status: 'DRAFT', corners: 0 }), reason: '쇼핑 홈 재구성(단말기 코너에 사전예약 빅배너 통합)', result: 'CREATED' },
   });
 
   // ═══════════════════════════════════════════════════════════
   // 마이 홈 (Container) — 혜택 홈과 동일 포맷
   // ═══════════════════════════════════════════════════════════
-  // 1) 프로필·가입현황 (고정·필수 노출형 · 프로필 요약)
-  const myProfile = await comp('내 프로필', '정보형', [
-    { name: '프로필 아이콘', atomType: 'ICON', imageUrl: 'icon:nav/My', altText: '프로필' },
-    { name: '프로필 이름', atomType: 'TEXT', content: '@me:customer.name' }, // CVM 연동
-    { name: '프로필 번호', atomType: 'INFO', content: '@me:customer.phone' }, // CVM 연동
-    { name: '가입현황 CTA', atomType: 'CTA', content: '나의 가입 현황', linkUrl: '/my/subscription' },
-  ]);
-  const myCornerProfile = await corner(
-    { name: '프로필·가입현황', cornerType: '업무 진입형', title: '내 정보', maxItems: 1, layoutDetail: '프로필형', subTitleIcon: '사용안함' },
-    [{ id: myProfile.id, componentType: '정보형' }],
-  );
-
-  // 2) 실시간 이용요금 (상태 안내형 · 금액 요약)
-  const myBill = await comp('실시간 이용요금', '정보형', [
-    { name: '요금 아이콘', atomType: 'IMAGE', imageUrl: '/assets/ds/my-bill.png', altText: '이용요금' },
-    { name: '요금 금액', atomType: 'PRICE', content: '@me:bill.amount' }, // CVM 연동
-    { name: '요금 배지', atomType: 'BADGE', content: '3월 납부완료' },
-    { name: '요금 라벨', atomType: 'TEXT', content: '실시간 이용요금' },
-  ]);
-  const myCornerBill = await corner(
-    { name: '실시간 이용요금', cornerType: '업무 진입형', maxItems: 1, layoutDetail: '아이콘/이미지형', subTitleIcon: '화살표' },
-    [{ id: myBill.id, componentType: '정보형' }],
-  );
-
-  // 3) T멤버십 포인트 (상태 안내형 · 금액 요약)
-  const myPoint = await comp('T멤버십 포인트', '정보형', [
-    { name: '포인트 아이콘', atomType: 'IMAGE', imageUrl: '/assets/ds/my-point.png', altText: '포인트' },
-    { name: '포인트 값', atomType: 'PRICE', content: '@me:membership.point' }, // CVM 연동
-    { name: '포인트 배지', atomType: 'BADGE', content: '3월 누적할인 1,700원' },
-    { name: '포인트 라벨', atomType: 'TEXT', content: 'T멤버십 포인트' },
-  ]);
-  const myCornerPoint = await corner(
-    { name: 'T멤버십 포인트', cornerType: '업무 진입형', maxItems: 1, layoutDetail: '아이콘/이미지형', subTitleIcon: '화살표' },
-    [{ id: myPoint.id, componentType: '정보형' }],
-  );
-
-  // 4) T멤버십 바코드 (고정·필수 노출형 · 바코드)
-  const myBarcode = await comp('T멤버십 바코드', '정보형', [
-    { name: '멤버십 라벨', atomType: 'TEXT', content: 'T멤버십' }, // 고정 문구(어드민 관리)
-    { name: '바코드(동적·회원별 발급)', atomType: 'BARCODE', content: '20' }, // content=유효(갱신) 분(어드민 정책). 값은 런타임 발급, 타이머도 이 값에서 파생
-    { name: '멤버십 번호(고객정보 연동)', atomType: 'INFO', content: '@me:membership.number' }, // 고객정보에서 회원 멤버십 번호 바인딩
-  ]);
-  const myCornerBarcode = await corner(
-    { name: 'T멤버십 바코드', cornerType: '바코드형', maxItems: 1, layoutDetail: '바코드', subTitleIcon: '사용안함' },
-    [{ id: myBarcode.id, componentType: '정보형' }],
-  );
-
-  // 5) 실시간 데이터 잔여량 (상태 안내형 · 사용량 요약)
-  const myData = await comp('실시간 데이터 잔여량', '정보형', [
-    { name: '데이터 아이콘', atomType: 'IMAGE', imageUrl: '/assets/ds/my-data.png', altText: '데이터' },
-    { name: '데이터 값', atomType: 'PRICE', content: '@me:data.remaining' }, // CVM 연동
-    { name: '데이터 배지', atomType: 'BADGE', content: '20GB 제공' },
-    { name: '데이터 라벨', atomType: 'TEXT', content: '실시간 잔여량' },
-  ]);
-  const myCornerData = await corner(
-    { name: '실시간 데이터 잔여량', cornerType: '업무 진입형', maxItems: 1, layoutDetail: '아이콘/이미지형', subTitleIcon: '화살표' },
-    [{ id: myData.id, componentType: '정보형' }],
-  );
-
-  // 6) 결합가족 (상태 안내형 · 금액 요약)
-  const myCombine = await comp('결합가족', '정보형', [
-    { name: '결합 아이콘', atomType: 'IMAGE', imageUrl: '/assets/ds/my-combine.png', altText: '결합가족' },
-    { name: '결합 값', atomType: 'PRICE', content: '@me:combine.count' }, // CVM 연동 (값=가격 슬롯: 유형 표준 원자 구성 통일)
-    { name: '결합 배지', atomType: 'BADGE', content: '15,000원 할인' },
-    { name: '결합 라벨', atomType: 'TEXT', content: '결합가족' },
-  ]);
-  const myCornerCombine = await corner(
-    { name: '결합가족', cornerType: '업무 진입형', maxItems: 1, layoutDetail: '아이콘/이미지형', subTitleIcon: '화살표' },
-    [{ id: myCombine.id, componentType: '정보형' }],
-  );
-
-  // 7) 추천 상품 (배너형 · 이미지형) — 루쥬 코코를 단일 상품이 아니라 이미지 배너로 노출
-  const myProduct = await comp('CHANEL 루쥬 코코 배너', '배너형', [
-    { name: '루쥬 코코 제목', atomType: 'TEXT', content: 'CHANEL 루쥬 코코 립스틱' },
-    { name: '루쥬 코코 서브', atomType: 'INFO', content: '봄 뮤트 핑크 #130' },
-    { name: '루쥬 코코 이미지', atomType: 'IMAGE', imageUrl: '/assets/chanel-lipstick.png', altText: 'CHANEL 루쥬 코코 립스틱' },
-  ]);
-  const myCornerProduct = await corner(
-    { name: '추천 상품', cornerType: '배너형', maxItems: 1, layoutDetail: '이미지형' },
-    [{ id: myProduct.id, componentType: '배너형' }],
-  );
-
-  // 8) 휴대폰 결제·콘텐츠 이용료 (상태 안내형 · 금액 요약)
-  const myPay = await comp('휴대폰 결제·콘텐츠 이용료', '정보형', [
-    { name: '결제 아이콘', atomType: 'IMAGE', imageUrl: '/assets/ds/my-pay.png', altText: '휴대폰 결제' }, // 유형 표준 원자 구성 통일 (아이콘 슬롯)
-    { name: '결제 금액', atomType: 'PRICE', content: '23,800원' },
-    { name: '결제 배지', atomType: 'BADGE', content: '80,000원 한도' },
-    { name: '결제 라벨', atomType: 'TEXT', content: '휴대폰 결제 / 콘텐츠 이용료' },
-  ]);
-  const myCornerPay = await corner(
-    { name: '휴대폰 결제·이용료', cornerType: '업무 진입형', maxItems: 1, layoutDetail: '아이콘/이미지형', subTitleIcon: '화살표' },
-    [{ id: myPay.id, componentType: '정보형' }],
-  );
-
-  // 9) T 우주 월 구독료 (상태 안내형 · 금액 요약)
-  const mySub = await comp('T 우주 월 구독료', '정보형', [
-    { name: '구독 아이콘', atomType: 'IMAGE', imageUrl: '/assets/ds/my-sub.png', altText: 'T 우주 구독' }, // 유형 표준 원자 구성 통일 (아이콘 슬롯)
-    { name: '구독 금액', atomType: 'PRICE', content: '67,500원' },
-    { name: '구독 배지', atomType: 'BADGE', content: '3개 상품 구독중' },
-    { name: '구독 라벨', atomType: 'TEXT', content: 'T 우주 월 구독료' },
-  ]);
-  const myCornerSub = await corner(
-    { name: 'T 우주 구독료', cornerType: '업무 진입형', maxItems: 1, layoutDetail: '아이콘/이미지형', subTitleIcon: '화살표' },
-    [{ id: mySub.id, componentType: '정보형' }],
-  );
-
-  // 10) 자주 보는 메뉴 (업무 진입형 · 메뉴 리스트)
-  const myMenu = await comp('자주 보는 메뉴', '선택형', [
-    { name: '메뉴:데이터통화', atomType: 'TEXT', content: '데이터/통화 관리' },
-    { name: '메뉴:요금제부가', atomType: 'TEXT', content: '나의 요금제/부가서비스' },
-    { name: '메뉴:약정할부', atomType: 'TEXT', content: '약정할인/기기 할부 정보' },
-    { name: '메뉴:PASS지갑', atomType: 'TEXT', content: '나의 PASS지갑' },
-    { name: '메뉴:나의쇼핑', atomType: 'TEXT', content: '나의 쇼핑' },
-  ]);
-  const myCornerMenu = await corner(
-    { name: '자주 보는 메뉴', cornerType: '업무 진입형', maxItems: 10, mainTitle: '자주 보는 메뉴', layoutDetail: '메뉴 리스트', cornerLayout: '세로 리스트형', subTitleIcon: '사용안함' },
-    [{ id: myMenu.id, componentType: '선택형' }],
-  );
-
+  // 마이 홈 코너(옛 코너 유형: 프로필·상태 안내·바코드·메뉴 리스트 등)는 2026-12-14 삭제 — 지금 코너 유형으로 다시 구성 예정. 컨테이너·템플릿만 유지(정책상 Container 미삭제).
   const myContainer = await prisma.container.create({
     data: {
       name: '마이 홈', containerType: 'MAIN', channel: 'APP', status: 'active',
@@ -1070,46 +638,19 @@ async function main() {
       isDefault: false,
       status: 'DRAFT',
       version: 1,
-      templateCorners: {
-        create: [
-          { cornerId: myCornerProfile.id, order: 0 },
-          { cornerId: myCornerBill.id, order: 1 },
-          { cornerId: myCornerPoint.id, order: 2 },
-          { cornerId: myCornerBarcode.id, order: 3 },
-          { cornerId: myCornerData.id, order: 4 },
-          { cornerId: myCornerCombine.id, order: 5 },
-          { cornerId: myCornerProduct.id, order: 6 },
-          { cornerId: myCornerPay.id, order: 7 },
-          { cornerId: myCornerSub.id, order: 8 },
-          { cornerId: myCornerMenu.id, order: 9 },
-        ],
-      },
     },
   });
   await prisma.container.update({ where: { id: myContainer.id }, data: { defaultTemplateId: myTemplate.id } }); // 기본 템플릿 생성 후 아래에서 재지정
   await prisma.auditLog.create({
-    data: { actor: 'marina.kim@sk.com', targetType: 'Template', targetId: myTemplate.id, afterValue: JSON.stringify({ name: '마이 기본', status: 'DRAFT', corners: 10 }), reason: '마이 홈 재구성(마이.png 기준: 요금·포인트·바코드·데이터·결합·상품·결제·구독·메뉴)', result: 'CREATED' },
+    data: { actor: 'marina.kim@sk.com', targetType: 'Template', targetId: myTemplate.id, afterValue: JSON.stringify({ name: '마이 기본', status: 'DRAFT', corners: 0 }), reason: '마이 홈 재구성(마이.png 기준: 요금·포인트·바코드·데이터·결합·상품·결제·구독·메뉴)', result: 'CREATED' },
   });
-  // 마이 홈 코너 (기본/로그인/비로그인 공통 배치)
-  const myCornersList = [
-    { cornerId: myCornerProfile.id, order: 0 },
-    { cornerId: myCornerBill.id, order: 1 },
-    { cornerId: myCornerPoint.id, order: 2 },
-    { cornerId: myCornerBarcode.id, order: 3 },
-    { cornerId: myCornerData.id, order: 4 },
-    { cornerId: myCornerCombine.id, order: 5 },
-    { cornerId: myCornerProduct.id, order: 6 },
-    { cornerId: myCornerPay.id, order: 7 },
-    { cornerId: myCornerSub.id, order: 8 },
-    { cornerId: myCornerMenu.id, order: 9 },
-  ];
   // 컨테이너는 로그인/비로그인 2종만(2026-11-11 사용자 요청). 비로그인 = 기본(default).
   const myBase = await prisma.template.create({
-    data: { containerId: myContainer.id, name: '마이 비로그인', conditionGroup: '비로그인', isDefault: true, status: 'DRAFT', version: 1, templateCorners: { create: myCornersList } },
+    data: { containerId: myContainer.id, name: '마이 비로그인', conditionGroup: '비로그인', isDefault: true, status: 'DRAFT', version: 1 },
   });
   await prisma.container.update({ where: { id: myContainer.id }, data: { defaultTemplateId: myBase.id } });
 
-  // 코너 유형 카탈로그 (T우주 "코너 유형 관리") — 모든 홈(혜택·쇼핑·마이)에 실제 배치된 코너 유형을 카탈로그화.
+  // 코너 유형 카탈로그 (T우주 "코너 유형 관리") — 홈에 실제 배치된 코너 유형을 카탈로그화(쇼핑·마이 옛 코너는 2026-12-14 삭제).
   //   → 코너 유형 관리 = 전시화면에 쓰인 코너 유형의 단일 소스. 여기 등록된 유형만 빌더에서 가져올 수 있다.
   const placed = await prisma.templateCorner.findMany({
     include: {
@@ -1123,19 +664,8 @@ async function main() {
   const SAMPLE_MAP: Record<string, string> = {
     '상단 퀵메뉴': 'hb-topmenu', '영화 예매': 'hb-movie', '0 Week': 'hb-0week', '제휴 혜택 배너': 'hb-partner-banner',
     'T Week 소멸 혜택': 'hb-tweek', 'T DAY 멤버십': 'hb-tday', 'AirPods 사전예약': 'hb-airpods', '카테고리별 혜택': 'hb-category',
-    '쇼핑 상단 탭': 'sh-topmenu', '단말기 추천': 'sh-device', '약정 만료 요금제': 'sh-plan', '데이터 요금제 안내': 'sh-data',
-    '기프티콘 추천': 'sh-gifticon', 'Marshall 스피커': 'sh-speaker', '구독 혜택': 'sh-subscription',
-    '프로필·가입현황': 'my-profile', '실시간 이용요금': 'my-bill', 'T멤버십 포인트': 'my-point',
-    'T멤버십 바코드': 'my-barcode', '실시간 데이터 잔여량': 'my-data', '자주 보는 메뉴': 'my-menu',
-    '결합가족': 'my-combine', '휴대폰 결제·이용료': 'my-pay', 'T 우주 구독료': 'my-sub',
   };
-  // 이름이 겹치는 코너(예: '추천 상품' — 혜택 홈 상품형 2.5배열 vs 마이 홈 배너형 루쥬 코코)는
-  // (이름|코너유형)로 정확히 매칭한다. 루쥬 코코(my-product)는 배너형 코너 것.
-  const SAMPLE_MAP_TYPED: Record<string, string> = {
-    '추천 상품|배너형': 'my-product',
-  };
-  const sampleSlugFor = (c: { name: string; cornerType: string }) =>
-    SAMPLE_MAP_TYPED[`${c.name}|${c.cornerType}`] ?? SAMPLE_MAP[c.name];
+  const sampleSlugFor = (c: { name: string; cornerType: string }) => SAMPLE_MAP[c.name];
   // (기준분류 · 유형상세) 조합별로 카탈로그를 정리한다 — 코너에 쓰인 유형이 그대로 유형 관리에 반영된다.
   const allByType = new Map<string, (typeof placed)[number]['corner'][]>();
   // 배너 마커 파싱: 빅배너는 배열이 아니라 구분자(bigBanner)로 분리. 배열명은 깨끗하게.
@@ -1267,163 +797,9 @@ async function main() {
     }
   }
 
-  // ── 상품형·혜택·오퍼형 — 4개 배열 유형 보장 (2026-11-06 사용자 요청) ──
-  //   가로형 · 세로형 · 가로형(카테고리형) · 세로형(카테고리형).
-  //   카테고리형 2종 = 상단 카테고리 칩이 있는 전용 배열(칩 클릭 시 하위 데이터셋 교체).
-  //   코너 유형 관리 리스트 + 전시화면 관리(빌더) 코너 추가가 모두 prisma.cornerType 를 소스로 쓰므로 여기 추가하면 양쪽에 반영된다.
+  // 혜택 홈 코너 기본 배치 — 코너 유형 관리 유형(benefitTypes)만. 옛 혜택형 3종·상품형/혜택·오퍼형 4배열 유형 생성은 2026-12-14 삭제.
   {
-    const existingTypes = await prisma.cornerType.findMany({ select: { baseCategory: true, typeDetail: true } });
-    const have = new Set(existingTypes.map((e) => `${e.baseCategory}|${e.typeDetail ?? ''}`));
-    const DETAILS = ['가로형', '세로형', '가로형(카테고리형)', '세로형(카테고리형)'];
-    for (const base of ['상품형', '혜택·오퍼형'] as const) {
-      // 혜택·오퍼형도 카드(상품형 컴포넌트)로 렌더 — 비카테고리 가로형/세로형과 동일 UI + 상단 카테고리 칩(2026-11-09 사용자 요청: 가로형(카테고리형)이 가로형과 같아야).
-      const comp = '상품형';
-      for (const detail of DETAILS) {
-        if (have.has(`${base}|${detail}`)) continue;
-        await prisma.cornerType.create({
-          data: {
-            typeId: 'CY' + String(typeIdx).padStart(7, '0'),
-            name: `${base} · ${detail}`,
-            baseCategory: base,
-            componentType: comp,
-            typeDetail: detail,
-            composition: JSON.stringify(defaultComposition(comp, detail, { badge: false })),
-            bigBanner: false,
-            channels: 'FO',
-            platforms: '모바일',
-            active: true,
-            status: 'APPROVED',
-            createdBy: '김마리나',
-            workingVersion: 1,
-            liveVersion: 1,
-            liveAt: new Date(),
-            description: /카테고리/.test(detail) ? '상단 카테고리(칩)를 누르면 하위 아이템이 교체되는 배열' : null,
-          },
-        });
-        have.add(`${base}|${detail}`);
-        typeIdx += 1;
-      }
-    }
-  }
-
-  // 카테고리별 혜택(혜택 홈 · 상단 카테고리 칩 + 혜택 리스트) = 혜택·오퍼형 세로형(카테고리형)의 실제 적용 코너.
-  //  기존 '세로형+칩' 케이스 유형 대신 카테고리형 배열에 연결 → 상세 '적용 화면'에 실제 화면이 나온다(2026-11-10 사용자 요청).
-  {
-    const vCat = await prisma.cornerType.findFirst({ where: { baseCategory: '혜택·오퍼형', typeDetail: '세로형(카테고리형)' }, select: { id: true } });
-    if (vCat) await prisma.corner.updateMany({ where: { name: '카테고리별 혜택', cornerType: '혜택·오퍼형' }, data: { sourceCornerTypeId: vCat.id } });
-  }
-
-  // ── 혜택형 — SB 혜택 프리셋 22개 중 '순수 혜택'(T멤버십 제공분)만 추려 모양 기준으로 묶은 3종 (2026-11-19 사용자 요청) ──
-  //   혜택·오퍼형은 손대지 않고 독립 baseCategory '혜택형'으로 신규. 상품형(단말·요금·데이터·구독)·이벤트/프로모션형(미션·룰렛·경품)·경계(구독·데이터쿠폰·기념일)는 제외.
-  //   혜택 6개 = 0011(브랜드 상시할인)·0018(쿠폰 기한임박)·0019(레인보우 포인트)·0020(모아쿠폰 소멸)·0024(혜택 조합)·0025(등급 혜택).
-  //   바코드(0011)는 세로형+배너에 흡수 → useBarcode 옵션(On/Off). 출처 프리셋 ID를 description에 박아 추적.
-  {
-    // design = SB 프리셋 설계 ID(대표). 미리보기를 SB 익스포트 JSON 설계도 그대로 렌더(src/lib/benefit-preset-designs.json, 2026-11-19 사용자 요청).
-    type HB = { detail: string; comp: '혜택형' | '상품형' | '정보형'; bigBanner: boolean; useBarcode?: boolean; min: number; max: number; presets: string; desc: string; design?: string };
-    const HYETAEK: HB[] = [
-      { detail: '세로형', comp: '혜택형', bigBanner: false, min: 1, max: 3,
-        presets: 'CN-DSP-0020·0024·0025',
-        desc: '상단 이미지 없는 기본 혜택 카드(1~3개). 모아쿠폰 소멸·단골 브랜드 혜택 조합·등급 혜택.',
-        design: 'CN-DSP-0025' },
-      { detail: '세로형+배너', comp: '혜택형', bigBanner: true, useBarcode: true, min: 1, max: 3,
-        presets: 'CN-DSP-0011·0018 (0011 바코드)',
-        desc: '상단 대표 이미지(배너) + 혜택 카드. 혜택 브랜드 상시 할인·쿠폰 기한 임박. (0011=바코드 결합)',
-        design: 'CN-DSP-0011' },
-      { detail: '리스트형', comp: '정보형', bigBanner: false, min: 2, max: 8,
-        presets: 'CN-DSP-0019',
-        desc: '좌 라벨 / 우 값 적립·내역 리스트(레인보우 포인트 소멸 현황).',
-        design: 'CN-DSP-0019' },
-    ];
-    // 대표 적용 코너 배치 — '혜택 로그인' 템플릿(비기본)에 얹는다. 기본(비로그인) 홈 미리보기는 건드리지 않는다.
-    //  used=true(미사용 숨김 해제) + 실제 코너 미리보기 확보. 프리셋이 실제 혜택 홈에서 온 것이라 배치가 사실에 부합.
     let hbOrder = 8; // 혜택 로그인 기존 8개 코너 뒤
-    const brandCard = (nm: string, brand: string, text: string, img: string): Parameters<typeof comp>[2] => [
-      { name: `${nm}:로고`, atomType: 'ICON', imageUrl: img, altText: `${brand} 로고` },
-      { name: `${nm}:혜택문구`, atomType: 'BENEFIT_TEXT', content: text },
-      { name: `${nm}:브랜드`, atomType: 'INFO', content: brand },
-    ];
-    for (const h of HYETAEK) {
-      const type = await prisma.cornerType.create({
-        data: {
-          typeId: 'CY' + String(typeIdx).padStart(7, '0'),
-          name: `혜택형 · ${layoutLabel(h.detail)}`,
-          baseCategory: '혜택형',
-          componentType: h.comp,
-          typeDetail: h.detail,
-          bigBanner: h.bigBanner,
-          useBarcode: h.useBarcode ?? false,
-          presetDesignId: h.design ?? null, // SB 프리셋 설계 ID — 미리보기를 설계도 그대로 렌더(2026-11-19)
-          composition: JSON.stringify(defaultComposition(h.comp, h.detail, { badge: false })),
-          description: `[출처 프리셋] ${h.presets}\n${h.desc}`,
-          defaultMinItems: h.min,
-          defaultMaxItems: h.max,
-          channels: 'FO',
-          platforms: '모바일',
-          active: true,
-          status: 'APPROVED',
-          createdBy: 'marina.kim@sk.com',
-          workingVersion: 1,
-          liveVersion: 1,
-          liveAt: new Date(),
-        },
-      });
-      typeIdx += 1;
-
-      // 배열별 대표 컴포넌트 — 혜택형/상품형=카드, 정보형=적립 내역 리스트.
-      const comps: { id: string; componentType: ComponentType }[] = [];
-      if (h.detail === '리스트형') {
-        const listComp = await comp('레인보우 포인트 적립 내역', '정보형', [
-          { name: '적립:보유', atomType: 'INFO', content: '보유 레인보우 포인트 · 1,240P' },
-          { name: '적립:소멸', atomType: 'INFO', content: '이번 달 소멸 예정 · 300P' },
-          { name: '적립:최근', atomType: 'INFO', content: '최근 적립 · 영화 예매 120P' },
-        ]);
-        comps.push({ id: listComp.id, componentType: '정보형' });
-      } else if (h.detail === '세로형(상품카드)') {
-        const one = await comp('T 안심보상 상품카드', '상품형', [
-          { name: '안심보상:이미지', atomType: 'IMAGE', imageUrl: '/assets/ds/plan-hero-expire.png', altText: 'T 안심보상' },
-          { name: '안심보상:타이틀', atomType: 'BENEFIT_TEXT', content: '약정 종료 고객 전용 보상' },
-          { name: '안심보상:가격', atomType: 'PRICE', content: '월 4,900원' },
-        ]);
-        comps.push({ id: one.id, componentType: '상품형' });
-      } else if (h.detail === '가로형') {
-        for (const [nm, brand, text, img] of [
-          ['기기지원1', 'iPhone 20', '약정 종료 · 최대 50만원 지원', '/assets/ds/hero-device.png'],
-          ['기기지원2', 'Galaxy S26', '기기 변경 지원금', '/assets/device-iphone20pro.png'],
-          ['기기지원3', 'iPad Pro', '결합 추가 지원', '/assets/device-iphone20pro.png'],
-        ] as const) {
-          const cc = await comp(`${nm} 카드`, '상품형', brandCard(nm, brand, text, img));
-          comps.push({ id: cc.id, componentType: '상품형' });
-        }
-      } else {
-        // 세로형 / 세로형+배너 — 브랜드 혜택 카드 3장
-        for (const [nm, brand, text, img] of [
-          ['공차', '공차', '인기 음료 6종 50% 할인', '/assets/brand-gongcha.png'],
-          ['뚜레쥬르', '뚜레쥬르', '브라우니 1개 증정', '/assets/brand-tlj.png'],
-          ['NOL', 'NOL 티켓', '전시회 40% 할인', '/assets/brand-nol.png'],
-        ] as const) {
-          const cc = await comp(`${nm} 혜택`, '상품형', brandCard(nm, brand, text, img));
-          comps.push({ id: cc.id, componentType: '상품형' });
-        }
-      }
-
-      const cn = await corner(
-        {
-          name: type.name,
-          cornerType: '혜택형',
-          layoutDetail: h.detail,
-          bigBanner: h.bigBanner,
-          minItems: h.min,
-          maxItems: h.max,
-          mainTitle: h.detail === '리스트형' ? '내 포인트 · 쿠폰 현황' : '지훈님을 위한 맞춤 혜택',
-          recSource: '운영자 편성',
-        },
-        comps,
-      );
-      await prisma.corner.update({ where: { id: cn.id }, data: { sourceCornerTypeId: type.id } });
-      await prisma.templateCorner.create({ data: { templateId: template.id, cornerId: cn.id, order: hbOrder } });
-      hbOrder += 1;
-    }
-
     // ── 전 케이스 기본 배치(2026-12-03 사용자 요청) — 코너 유형 관리 혜택형 10종(benefitTypes SSOT)을 '혜택 로그인'·'혜택 비로그인' 템플릿에 모두 얹는다. ──
     //  메인형(홈형)만 제외. 모달 '코너 추가'(createBenefitCornerInstance)와 동일 shape(cornerType=benefitMap.base '혜택·오퍼형', name/typeLabel='중분류 · 레이아웃', SB 프리뷰).
     //  내용은 껍데기(빌더에서 채움). 로그인/비로그인은 독립 인스턴스(한쪽 편집이 다른 쪽에 안 번지게). 위 HYETAEK 레거시 배치는 benefitNames에 없어 pruneBenefitTemplates가 자동 제거 → 중복 없음.
@@ -1581,38 +957,11 @@ async function main() {
   });
 
   // ── 코너 검수 상태 데모 백필 (생성 → 검수 요청 → 승인/반려) ──
-  // 대부분 승인 완료, 마이 홈에서 네 상태(승인/검수 대기/수정 필요/초안)를 모두 보이게 한다.
+  // 전부 승인 완료로 둔다(마이 홈 옛 코너 상태 데모는 2026-12-14 코너와 함께 삭제).
   {
     const now = new Date();
     const APPROVER = 'approver@sk.com';
     await prisma.corner.updateMany({ data: { reviewStatus: 'APPROVED', reviewedBy: APPROVER, reviewedAt: now, reviewReason: null } });
-    const myTcs = await prisma.templateCorner.findMany({ where: { templateId: myTemplate.id }, include: { corner: true } });
-    const byName = new Map(myTcs.map((tc) => [tc.corner.name, tc.corner.id]));
-    const setStatus = async (name: string, data: Record<string, unknown>) => {
-      const id = byName.get(name);
-      if (id) await prisma.corner.update({ where: { id }, data });
-    };
-    await setStatus('자주 보는 메뉴', { reviewStatus: 'REVIEW', reviewedBy: null, reviewedAt: null, reviewReason: null });
-    await setStatus('휴대폰 결제·이용료', { reviewStatus: 'REJECTED', reviewedBy: APPROVER, reviewedAt: now, reviewReason: '이미지 대체텍스트 누락, 랜딩 링크 미검증 — 보완 후 재요청 바랍니다.' });
-    await setStatus('T 우주 구독료', { reviewStatus: 'DRAFT', reviewedBy: null, reviewedAt: null, reviewReason: null });
-  }
-
-  // ── 자주 보는 메뉴: FO 사용자 설정 가능(고객이 3~8개 범위에서 편집) ──
-  await prisma.corner.updateMany({ where: { name: '자주 보는 메뉴' }, data: { userCustomizable: true, userMinItems: 3, userMaxItems: 8 } });
-
-  // ── 자주 보는 메뉴: 고객 메뉴 역할 데모 — 앞 2개 고정(삭제불가), 나머지 편집가능 ──
-  {
-    const corner = await prisma.corner.findFirst({
-      where: { name: '자주 보는 메뉴' },
-      include: { cornerComponents: { include: { component: { include: { componentAtoms: { orderBy: { order: 'asc' } } } } } } },
-    });
-    const comp = corner?.cornerComponents.map((cc) => cc.component).find((c) => c.componentType === '선택형') ?? corner?.cornerComponents[0]?.component;
-    if (comp) {
-      const cas = comp.componentAtoms;
-      for (let i = 0; i < cas.length; i++) {
-        await prisma.componentAtom.update({ where: { id: cas[i].id }, data: { menuRole: i < 2 ? 'FIXED' : 'EDITABLE' } });
-      }
-    }
   }
 
   console.log('✅ 시드 완료 (혜택 홈 · 쇼핑 홈 · 마이 홈):', {
@@ -1697,11 +1046,6 @@ async function patchVariantDemo() {
     'T DAY 멤버십': T('오늘의 멤버십 혜택,\n편하게 받으세요', '오늘의 T DAY 혜택\n지금 바로 챙겨요', '다시 오신 김에\n오늘의 멤버십 혜택', '지금 근처에서 쓰는\n오늘의 T DAY 혜택', '보유 멤버십에 더한\n오늘의 T DAY 혜택', '처음이라면\n오늘의 멤버십 혜택부터'),
     '카테고리별 혜택': T('지훈님께 드리는\n최대 할인 혜택', 'VIP 지훈님\n요즘 뜨는 할인만 모음', '다시 오신 지훈님께\n최대 할인 혜택', '지금 근처에서 쓰는\n최대 할인 혜택', '보유 혜택에 더해\n최대 할인만 모았어요', '처음 오신 지훈님께\n최대 할인 혜택'),
     '추천 상품': T('지훈님께 맞춘 추천', '요즘 뜨는 추천', '다시 보는 추천', '지금 근처 인기 추천', '보유 혜택 맞춤 추천', '첫 방문 추천'),
-    '단말기 추천': T('관심 두신 아이폰,\n혜택으로 편하게', '최근 본 아이폰\n혜택으로 겟!', '다시 보신 아이폰\n이번엔 혜택으로', '근처 매장에서\n아이폰 혜택 받기', '보유 혜택으로\n아이폰 더 저렴하게', '첫 구매 혜택으로\n아이폰 만나보세요'),
-    '약정 만료 요금제': T('위약금 없이 편하게\n이어가는 요금제', '약정 끝! 위약금 없이\n갈아타는 요금제', '다시 확인한 그 요금제\n위약금 없이 이어가요', '가까운 매장에서\n위약금 없이 이어가요', '보유 혜택 유지하며\n위약금 없이 이어가요', '처음이라면\n위약금 없는 요금제부터'),
-    '데이터 요금제 안내': T('데이터, 얼마나\n필요하신가요?', '내 데이터 사용량\n딱 맞게 골라요', '다시 보는 데이터 요금제\n얼마나 필요하세요?', '지금 여기서\n데이터 요금제 확인', '보유 혜택에 맞는\n데이터 요금제', '처음이라면\n데이터부터 골라봐요'),
-    '기프티콘 추천': T('더 저렴한 기프티콘,\n편하게 받으세요', '더 싸게 사는\n기프티콘 떴어요', '다시 오신 김에\n더 저렴한 기프티콘', '근처에서 쓰는\n더 저렴한 기프티콘', '보유 혜택으로\n기프티콘 더 저렴하게', '첫 구매 기프티콘\n더 저렴하게'),
-    '구독 혜택': T('SKT만의 구독 혜택,\n편하게 누리세요', 'SKT에만 있는\n구독 혜택 챙겨요', '다시 오신 김에\nSKT 구독 혜택', '지금 여기서\nSKT 구독 혜택', '보유 혜택에 더한\nSKT 구독 혜택', '처음이라면\nSKT 구독 혜택부터'),
   };
   for (const [name, variants] of Object.entries(titleCases)) {
     const c = await prisma.corner.findFirst({ where: { name }, select: { id: true } });
@@ -1726,22 +1070,8 @@ async function patchVariantDemo() {
     if (a) await prisma.atom.update({ where: { id: a.id }, data: { contentVariants: JSON.stringify(vars) } });
   };
   // CTA — 행동 유도, 아주 짧게
-  await setVars('가입현황 CTA', [
-    { target: '재방문', text: '이어서 확인' },
-    { target: '신규', text: '가입 현황 보기' },
-    { target: '혜택 보유', text: '내 혜택 확인' },
-  ]);
   // (배지는 프론트가 다는 할인율·상태값 = 사실값이라 문구 배리에이션 대상 아님 → 아래에서 일괄 정리)
   // 설명(정보값) — 값·조건 간결히
-  await setVars('요금제1 설명', [
-    { target: '2030', text: '넷플릭스까지 한 번에 · 데이터 500GB' },
-    { target: '시니어', text: '데이터 500GB · 넷플릭스 제공, 크게 보기' },
-    { target: '재방문', text: '쓰던 혜택 그대로 · 데이터 500GB' },
-  ]);
-  await setVars('데이터1 설명', [
-    { target: '2030', text: '완전 무제한 · 월 69,000원부터' },
-    { target: '시니어', text: '넉넉한 무제한 · 월 69,000원부터' },
-  ]);
   await setVars('에어팟 서브', [
     { target: '신규', text: '지금 가입하고 사전예약 혜택' },
     { target: '혜택 보유', text: '멤버십으로 사전예약 우선 참여' },
@@ -1756,16 +1086,6 @@ async function patchVariantDemo() {
   // 배너·제휴 제목(혜택 홈)
   await setVars('가족나들이 제목', T6('이번 주말, 가족과 나들이 가기 좋은 혜택', '주말 나들이각! 이번 주 쓰기 좋은 혜택', '지난 주말처럼, 이번에도 나들이 혜택', '지금 근처에서 쓰는 주말 나들이 혜택', '보유 혜택으로 이번 주말 나들이', '첫 나들이 혜택, 이번 주말에 써보세요'));
   await setVars('에어팟 제목', T6('AirPods Max3, 사전 예약하고 편하게 받으세요', 'AirPods Max3 사전 예약 각! 지금 예약', '다시 보신 AirPods Max3, 사전 예약하세요', '지금 근처 매장에서 AirPods Max3 사전 예약', '보유 혜택으로 AirPods Max3 사전 예약', '첫 사전 예약, AirPods Max3부터'));
-  // 사전예약 배너 제목·서브(쇼핑 홈)
-  await setVars('iPhone20 사전예약 타이틀', T6('iPhone 20 사전 예약하면\n에어팟 프로를 드려요', 'iPhone 20 예약각!\n에어팟 프로까지 증정', '다시 보신 iPhone 20\n예약하면 에어팟 프로 증정', '근처 매장에서 iPhone 20 예약\n에어팟 프로 증정', '보유 혜택에 더해 iPhone 20 예약\n에어팟 프로 증정', '첫 예약 선물, iPhone 20\n에어팟 프로 증정'));
-  await setVars('iPhone20 사전예약 서브', [{ target: '신규', text: '지금 가입하고 사전예약 혜택' }, { target: '혜택 보유', text: '멤버십으로 사전예약 우선 참여' }]);
-  // 데이터 요금제 안내 — 사용 성향 제목(쇼핑 홈)
-  await setVars('데이터1 제목', [{ target: '시니어', text: '데이터 걱정 없이 편하게 쓰세요' }, { target: '2030', text: '데이터 걱정 0, 마음껏 달려요' }, { target: '재방문', text: '다시 봐도 데이터 무제한이 딱' }, { target: '신규', text: '처음이라면 데이터 무제한부터' }]);
-  await setVars('데이터2 제목', [{ target: '시니어', text: '영상도 편하게, 여유 있게 쓰세요' }, { target: '2030', text: '영상 정주행도 여유 있게' }, { target: '재방문', text: '다시 봐도 딱 맞는 여유 데이터' }, { target: '신규', text: '처음이라면 여유 데이터로 시작' }]);
-  await setVars('데이터3 제목', [{ target: '시니어', text: '메신저 위주로 가볍고 알뜰하게' }, { target: '2030', text: '톡 위주면 가볍게 이거면 충분' }, { target: '재방문', text: '다시 봐도 가벼운 사용엔 이게 딱' }, { target: '신규', text: '처음이라면 가벼운 요금제부터' }]);
-  await setVars('데이터4 제목', [{ target: '시니어', text: '원하는 요금제, 직접 편하게 찾기' }, { target: '2030', text: '내 맘대로 요금제 직접 골라요' }, { target: '재방문', text: '다시 보며 원하는 요금제 찾기' }, { target: '신규', text: '처음이라면 직접 골라보기' }]);
-  // 요금제2 설명 — 요금제1 설명과 동일 후보(쇼핑 홈)
-  await setVars('요금제2 설명', [{ target: '2030', text: '넷플릭스까지 한 번에 · 데이터 500GB' }, { target: '시니어', text: '데이터 500GB · 넷플릭스 제공, 크게 보기' }, { target: '재방문', text: '쓰던 혜택 그대로 · 데이터 500GB' }]);
   // 배지(할인율·상태)는 프론트가 상품 데이터에서 계산해 다는 '사실값' → 문구 배리에이션 대상 아님.
   //   이전 예시로 넣었던 배지 변형까지 전부 정리(모든 BADGE 아톰의 후보 제거).
   await prisma.atom.updateMany({ where: { atomType: 'BADGE' }, data: { contentVariants: null } });
@@ -1932,9 +1252,6 @@ async function linkBannerCampaignUsage() {
   const MAP: Record<string, { code: string; size: string }> = {
     '가족 나들이 혜택 배너': { code: 'BC-202609-004', size: '빅배너 (672×460)' }, // 롯데월드 제휴 혜택
     '에어팟 사전예약 배너': { code: 'BC-202609-006', size: '빅배너 (672×460)' }, // AirPods Max3
-    'iPhone 20 사전예약 배너': { code: 'BC-202609-007', size: '스몰배너 (672×324)' }, // iPhone 20 · 에어팟 프로 증정
-    'Marshall Stockwell 배너': { code: 'BC-202609-008', size: '띠배너 (672×214)' }, // Marshall Stockwell
-    'CHANEL 루쥬 코코 배너': { code: 'BC-202609-003', size: '띠배너 (672×214)' }, // CHANEL 루쥬 코코 립스틱 (코너 유형관리 등록 규격)
   };
   let linked = 0;
   for (const [compName, { code, size }] of Object.entries(MAP)) {
@@ -1951,12 +1268,51 @@ async function linkBannerCampaignUsage() {
   console.log(`✅ 배너 노출 위치 연결 완료 (${linked}개 컴포넌트 ↔ 캠페인, 규격 맵핑)`);
 }
 
+// 옛 코너 데이터 정리(2026-12-14 사용자: 옛 코너 유형은 다 지우고 지금 것만) — 시드 마지막에 실행.
+//  ① 어느 템플릿에도 안 쓰이는 옛 코너(typeLabel 없음·현행 인스턴스 이름 아님)와 그 코너만 쓰던 컴포넌트·아톰·배너 삭제
+//  ② 옛 코너 유형(CY) 삭제. 빌더 '코너 추가'가 읽는 4종(홈형·배너 단수·배너 복수·업무 진입형 카테고리 탭)만 유지하고,
+//     남은 코너의 출처(sourceCornerTypeId)는 배너=유지한 배너 유형으로, 나머지는 비운다(출처는 기록용이라 화면 영향 없음).
+async function pruneLegacyCornerData() {
+  const corners = await prisma.corner.findMany({ select: { id: true, name: true, typeLabel: true, bannerId: true, _count: { select: { templateCorners: true } } } });
+  const isCurrentName = (n: string) => /^(배너형|업무 진입형|홈형) · /.test(n);
+  const del = corners.filter((c) => c._count.templateCorners === 0 && !c.typeLabel && !isCurrentName(c.name)).map((c) => c.id);
+  const delSet = new Set(del);
+  const ccs = await prisma.cornerComponent.findMany({ select: { cornerId: true, componentId: true } });
+  const keepComp = new Set(ccs.filter((x) => !delSet.has(x.cornerId)).map((x) => x.componentId));
+  const delComp = [...new Set(ccs.filter((x) => delSet.has(x.cornerId)).map((x) => x.componentId))].filter((id) => !keepComp.has(id));
+  const cas = await prisma.componentAtom.findMany({ select: { componentId: true, atomId: true } });
+  const delCompSet = new Set(delComp);
+  const keepAtom = new Set(cas.filter((x) => !delCompSet.has(x.componentId)).map((x) => x.atomId));
+  const delAtom = [...new Set(cas.filter((x) => delCompSet.has(x.componentId)).map((x) => x.atomId))].filter((id) => !keepAtom.has(id));
+  const keepBanner = new Set(corners.filter((c) => !delSet.has(c.id) && c.bannerId).map((c) => c.bannerId));
+  const delBanner = [...new Set(corners.filter((c) => delSet.has(c.id) && c.bannerId).map((c) => c.bannerId as string))].filter((id) => !keepBanner.has(id));
+  await prisma.corner.deleteMany({ where: { id: { in: del } } });
+  await prisma.component.deleteMany({ where: { id: { in: delComp } } });
+  await prisma.atom.deleteMany({ where: { id: { in: delAtom } } });
+  await prisma.banner.deleteMany({ where: { id: { in: delBanner } } });
+
+  const types = await prisma.cornerType.findMany({ where: { typeId: { startsWith: 'CY' } }, orderBy: { typeId: 'asc' } });
+  const pick = (f: (x: (typeof types)[number]) => boolean) => types.find(f)?.id;
+  const keepHome = pick((x) => x.baseCategory === '홈형');
+  const keepSingle = pick((x) => x.baseCategory === '배너형' && !/스와이프/.test(x.typeDetail ?? ''));
+  const keepSwipe = pick((x) => x.baseCategory === '배너형' && /스와이프/.test(x.typeDetail ?? ''));
+  const keepTab = pick((x) => x.baseCategory === '업무 진입형' && /카테고리|탭/.test(x.typeDetail ?? ''));
+  const keep = new Set([keepHome, keepSingle, keepSwipe, keepTab].filter(Boolean) as string[]);
+  const old = types.filter((x) => !keep.has(x.id)).map((x) => x.id);
+  if (keepSingle) await prisma.corner.updateMany({ where: { cornerType: '배너형', NOT: { layoutDetail: { contains: '스와이프' } }, sourceCornerTypeId: { in: old } }, data: { sourceCornerTypeId: keepSingle } });
+  if (keepSwipe) await prisma.corner.updateMany({ where: { cornerType: '배너형', sourceCornerTypeId: { in: old } }, data: { sourceCornerTypeId: keepSwipe } });
+  await prisma.corner.updateMany({ where: { sourceCornerTypeId: { in: old } }, data: { sourceCornerTypeId: null } });
+  await prisma.cornerType.deleteMany({ where: { id: { in: old } } });
+  console.log(`✅ 옛 코너 데이터 정리 — 코너 ${del.length} · 컴포넌트 ${delComp.length} · 코너 유형 ${old.length}개 삭제`);
+}
+
 main()
   .then(() => patchVariantDemo())
   .then(() => seedBannerCampaigns())
   .then(() => linkBannerCampaignUsage())
   .then(() => import('./seed-roaming').then((m) => m.seedRoaming()))
   .then(() => pruneBenefitTemplates())
+  .then(() => pruneLegacyCornerData())
   .then(() => prisma.$disconnect())
   .catch(async (e) => {
     console.error(e);

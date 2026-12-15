@@ -61,9 +61,9 @@ function Tip({ text }: { text: string }) {
   );
 }
 import type { ProcessData, PTemplate, PCorner, LibCorner } from './process-data';
-import type { ProductOption } from '../corner-types/corner-type-manager';
+import type { ProductOption } from '../corner-types/corner-type-core';
 import { seedCategories, isPageExposed, type MenuPage } from '@/lib/menu/model';
-import { BENEFIT_PROGRAMS, programToOptions, type BenefitProgram } from '@/lib/benefit-programs';
+import { BENEFIT_PROGRAMS, programToOptions, autoBadge, ledgerTagsByTitle, type BenefitProgram } from '@/lib/benefit-programs';
 
 const EXPOSE_OPTS = ['항상 노출', '조건 노출', '로그인 시 노출', '비로그인 시 노출', '미노출'];
 
@@ -206,7 +206,7 @@ function corner15Parts(c: PCorner): { mid: string; layout: string } | null {
 
 /** 코너 유형 표기(2026-12-10 사용자 요청) — 대분류 표기 폐지: 중분류가 '코너 유형', 배열은 '~타입'(제휴사형 > 리스트타입).
  *  업무 진입형만 코너 유형으로 남고 그 아래가 '퀵메뉴타입'. 매핑 불가(상품형 등)면 null → 기존 표기 폴백. 저장값은 그대로. */
-function cornerDisp(c: PCorner): { type: string; sub: string } | null {
+export function cornerDisp(c: PCorner): { type: string; sub: string } | null {
   const p = corner15Parts(c);
   if (!p) return null;
   const d = cornerTypeDisplay(c.cornerType, p.mid, p.layout);
@@ -226,12 +226,17 @@ function isRecSlotCorner(c: PCorner): boolean {
   const isBenefit = c.cornerType === '혜택·오퍼형' || c.cornerType === '혜택형';
   return !(isBenefit && recScopeOf(c) === 'self');
 }
-function cornerNameDisp(c: PCorner): string {
+export function cornerNameDisp(c: PCorner): string {
   const p = corner15Parts(c);
   const sb = sbCornerSpec(c);
   if (sb && c.cornerType === '홈형' && /^(홈형|메인형|추천형) · /.test(c.name)) return sb.name; // 추천형 자동 이름(2026-12-14)
   return p && sb && c.name === `${p.mid} · ${p.layout}` ? sb.name : c.name;
 }
+// 컴포넌트 행 버튼(조회·추천·직접편성·삭제) — SB v0.42: 아이콘 없는 둥근 보더 텍스트 버튼(2026-12-14 사용자).
+const ROW_PILL = 'whitespace-nowrap rounded-full border border-[var(--line3)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)]';
+const ROW_PILL_DEL = 'whitespace-nowrap rounded-full border border-[var(--line3)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--ink2)] hover:border-[var(--bad)] hover:text-[var(--bad)]';
+// 혜택 태그(뱃지) 드롭다운의 '미노출' 값(FillItem.tag). 빈 값=자동(2026-12-14).
+const BADGE_NONE = '__none__';
 /** SB v0.41 코너 유형 정보(6-1·6-2) — 코너 유형 ID(CN-DSP-xxxx) · 운영 규칙 · 기본 코너명('제휴사형_리스트타입'). 2026-12-14.
  *  ID·운영 규칙은 SB 화면설명 기준값(코너 유형 관리 원장 연동 전까지 여기서 매핑). 매핑 불가(상품형 등)면 null. */
 const SB_CORNER_SPECS: { re: RegExp; id: string; rule: string; name: string }[] = [
@@ -375,7 +380,7 @@ function cardIssues(pv: any, c: PCorner, where: string, opts: { roulette: boolea
   const title = realText(pv?.mainTitle, /^CornerTitle$/);
   if (!title) out.push(`${where}코너 타이틀을 입력하세요`);
   else if (title.length > max) out.push(`${where}코너 타이틀은 ${max}자 이하로 입력하세요`);
-  if (pv?.bigBanner && !realText(pv?.bannerImageUrl)) out.push(`${where}상단 이미지를 등록하세요`);
+  if (pv?.bigBanner && !realText(pv?.bannerImageUrl)) out.push(`${where}코너 대표 이미지를 등록하세요`);
   if (pv?.information && opts.info !== false) {
     const t = realText(pv?.informationText);
     if (!t) out.push(`${where}추가 인포메이션 문구를 입력하세요`);
@@ -571,7 +576,7 @@ function FormBlock({ title, desc, locked, table, children }: { title: string; de
 // 타이틀(서브) — 불릿(•) + 16/700 + desc(12/400 #b3b9c0). 표 단위 섹션 타이틀(컴포넌트·상단 이미지·코너 타이틀 등). 2026-12-03 사용자: 전부 불릿.
 function SubTitle({ children, desc, locked, tip }: { children: React.ReactNode; desc?: React.ReactNode; locked?: boolean; tip?: string }) {
   return (
-    <div className="flex items-center gap-1.5 pb-2 text-[16px] font-bold leading-[24px] tracking-[-0.2px] text-[var(--ink)] [&:not(:first-child)]:mt-6">
+    <div className="flex items-center gap-1.5 pb-2 text-[14px] font-bold leading-[20px] tracking-[-0.2px] text-[var(--ink)] [&:not(:first-child)]:mt-6">
       <span aria-hidden className="shrink-0">•</span>
       <span>{children}{desc != null && desc !== '' && <span className="ml-1.5 text-[12px] font-normal leading-[18px] tracking-[-0.2px] text-[#b3b9c0]">{desc}</span>}</span>
       {tip && <Tip text={tip} />}
@@ -629,7 +634,7 @@ function ImageDropzone({ img, onPick, onClear, square, sm }: { img?: string; onP
       <button type="button" onClick={onPick} title="클릭해 로컬에서 이미지 불러오기"
         className="group grid h-full w-full place-items-center overflow-hidden rounded-[6px] border border-dashed border-[var(--line3)] bg-white text-[var(--ink4)] transition hover:border-[var(--ac)] hover:bg-[var(--th)]">
         {img
-          ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={img} alt="상단 이미지 미리보기" className="h-full w-full object-cover" />
+          ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={img} alt="코너 대표 이미지 미리보기" className="h-full w-full object-cover" />
           : <Plus className="h-7 w-7 text-[var(--ink4)] transition group-hover:text-[var(--ac)]" />}
       </button>
       {img && onClear && (
@@ -1829,7 +1834,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   //  퀵메뉴는 '추가 퀵메뉴'가 자체 폴백, 미션(출석·룰렛)은 매핑 풀에서 추천이 대체(2026-12-03 사용자 요청: 제휴사형 리스트형은 운영자 편성으로 대체 누르면 5번에 떠야 함).
   const fillMixToFifth = fillMode === '운영자 고정 + 추천' && !isChip && !isMission;
   const fallbackToFifth = showFillMode && (fillMode === '전부 추천' || fillMixToFifth);
-  const itemWord = corner.cornerType === '콘텐츠 안내형' ? '영화' : isStatus ? '상태' : isProfile ? '고객정보' : corner.cornerType === '업무 진입형' ? '메뉴' : isBanner ? '배너' : benefitMidKey === '이벤트형' ? '이벤트' : benefitMidKey === '미션형' ? '미션' : benefitMidKey === '이용지원형' ? 'FAQ' : isBenefitList ? '혜택' : '항목';
+  const itemWord = corner.cornerType === '콘텐츠 안내형' ? '영화' : isStatus ? '상태' : isProfile ? '고객정보' : corner.cornerType === '업무 진입형' ? '메뉴' : isBanner ? '배너' : benefitMidKey === '이벤트형' ? '이벤트' : benefitMidKey === '미션형' ? '미션' : benefitMidKey === '이용지원형' ? 'FAQ' : (isBenefitList || benefitMidKey === '혜택프로그램형') ? '혜택' : '항목';
   // 미션형 리스트형 = 적립/참여 미션 행(미션명·적립=원장 조회 전용, CTA 버튼 라벨=운영자 편집). 제휴사형 단일 행과 다른 전용 행(SB v0.41 34100, 2026-12-04 사용자).
   //  출석체크·룰렛(isMission)은 '연결할 미션' 플로우라 아이템 행을 쓰지 않으므로 제외.
   const isMissionRow = benefitMidKey === '미션형' && !isMission;
@@ -1837,6 +1842,8 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const isSupport = benefitMidKey === '이용지원형';
   // 혜택프로그램형 = '한 카드 = 한 프로그램'(2026-12-04 사용자). 불러오기는 ProgramLoadModal(프로그램 택1 → 혜택 묶음 통째로).
   const isProgram = benefitMidKey === '혜택프로그램형';
+  // 혜택프로그램형 리스트타입 = 카드 하나가 프로그램 하나 → 프로그램은 하나만 담는다(2026-12-14 사용자). 다시 고르면 목록을 그 프로그램으로 갈아끼운다.
+  const progSingle = isProgram && !isCarouselLayout;
   const supportSubLabel = /가로|캐러셀/.test(detailStr) ? '태그' : '내용'; // 리스트형(세로형(카테고리형))=내용 · 캐러셀형(가로형(카테고리형))=태그
   // 컴포넌트 행 라벨 = 왼쪽 미리보기 자리표시자와 같은 이름(2026-12-09 사용자: 라벨을 컬럼명 말고 미리보기 문구와 맞춤).
   //  미리보기의 {…} 문구(benefitItemPh)에서 괄호만 떼어 쓴다 → 미리보기 워딩이 바뀌면 라벨도 같이 바뀐다. rowBig=큰 글씨 줄, rowSmall=작은 글씨 줄.
@@ -1846,9 +1853,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const rowBig = benefitMidKey ? rowPhName(rowPh.big) : '타이틀';
   const rowSmall = benefitMidKey ? rowPhName(rowPh.small) : '제휴사명';
   // 혜택형 행·헤더 공용 그리드 — 캐러셀(금액·혜택 태그 2칸 추가) / 이용지원 리스트(첫 칸 라벨 '이용 지원 콘텐츠 명'이 길어 폭 확보) / 그 외.
-  const benefitRowGrid = progCarousel ? 'grid-cols-[22px_40px_minmax(56px,0.62fr)_minmax(0,1.2fr)_64px_minmax(64px,0.6fr)_minmax(52px,0.7fr)_auto_20px]'
-    : isSupport && !/가로|캐러셀/.test(detailStr) ? 'grid-cols-[22px_40px_minmax(100px,0.9fr)_minmax(0,1.45fr)_minmax(60px,0.8fr)_auto_20px]'
-    : 'grid-cols-[22px_40px_minmax(68px,0.78fr)_minmax(0,1.55fr)_minmax(66px,0.92fr)_auto_20px]';
+  const benefitRowGrid = progCarousel ? 'grid-cols-[22px_40px_minmax(56px,0.62fr)_minmax(0,1.2fr)_64px_minmax(64px,0.6fr)_minmax(52px,0.7fr)_auto]'
+    : isSupport && !/가로|캐러셀/.test(detailStr) ? 'grid-cols-[22px_40px_minmax(100px,0.9fr)_minmax(0,1.45fr)_minmax(60px,0.8fr)_auto]'
+    : 'grid-cols-[22px_40px_minmax(68px,0.78fr)_minmax(0,1.55fr)_minmax(66px,0.92fr)_auto]';
   const rewardPh = benefitItemPh(benefitMidKey ?? undefined, 'attendance'); // 출석체크 보상 행(리워드 설명 문구 · 미션 설명 문구)
   // 혜택 리스트 전체(③ 아이템 테이블형 혜택 코너 — 제휴사·이벤트·혜택프로그램·미션 리스트·이용지원) = 깡통(빈 상태) 시작 + 불러오기 최대 4개(2026-12-04 사용자: 이용지원형 → 혜택 리스트 전체로 확대).
   //  출석체크·룰렛(isMission·셀렉터)·바코드(isBarcode·셀렉터)는 아이템 테이블을 안 쓰므로 제외.
@@ -1899,7 +1906,9 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       // 금액(PRICE 아톰, 혜택프로그램 캐러셀)도 복원 — 안 하면 새로고침 뒤 카테고리 Y/N 전환·행 편집으로 미리보기를 다시 그릴 때 저장된 금액이 사라진다(2026-12-09 발견).
       const price = String(atoms.find((a) => a.atomType === 'PRICE' && a.content)?.content ?? '').trim() || undefined;
       // 혜택 태그(BADGE 아톰, 혜택프로그램 캐러셀) — 행별 운영자 입력값을 저장분에서 복원(2026-12-09 사용자).
-      const tag = progCarousel ? (String(atoms.find((a) => a.atomType === 'BADGE' && a.content)?.content ?? '').trim() || undefined) : undefined;
+      //  2026-12-14 드롭다운: altText에 선택 방식(auto=자동·none=미노출·pick=원장 태그 지정)을 남긴다. 표식 없는 예전 값은 그대로(지정).
+      const badgeAtom = progCarousel ? atoms.find((a) => a.atomType === 'BADGE') : undefined;
+      const tag = !badgeAtom ? undefined : badgeAtom.altText === 'none' ? BADGE_NONE : badgeAtom.altText === 'auto' ? undefined : (String(badgeAtom.content ?? '').trim() || undefined);
       if ((label && !PV_PLACEHOLDER.test(label)) || img) out.push({ id: `pv-${i}-${comp.id ?? i}`, label: label || itemWord, icon: img, link, sub, mode: 'load', ...(btnLabel ? { btnLabel } : {}), ...(price ? { price } : {}), ...(tag ? { tag } : {}) });
     });
     return out;
@@ -2082,11 +2091,12 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
   const recMode = fillMode === '운영자 고정 + 추천';
   // 추천 자리(행)로 추천 개수를 정하는 유형 — 혜택형 리스트의 운영자 편성 + 추천. 이때는 아래 '추천 개수' 입력 대신 행 수를 그대로 쓴다(2026-12-09 사용자: 위 추천 자리와 아래 개수 입력이 겹쳐 헷갈림).
   const fillFull = isBenefitFill && items.filter((o) => !!((o.label && o.label.trim()) || o.icon || (o.link && o.link.trim()) || o.sub || o.rec)).length >= FILL_MAX;
-  const recRowMode = recMode && isBenefitType && !isMission && !isBarcode && !isCarouselLayout;  // 추천 자리 추가는 리스트형만(SB v0.41 혜택프로그램 9-3, 2026-12-14)  // 리스트형 전부(제휴사·이벤트·미션 리스트·혜택프로그램·이용지원) — 2026-12-09 사용자: 리스트형 전부 같은 방식
+  const recRowMode = recMode && ((isBenefitType && !isMission && !isBarcode && !isCarouselLayout) || isBanner);  // 배너도 추천 자리 추가(SB v0.42, 2026-12-14)  // 추천 자리 추가는 리스트형만(SB v0.41 혜택프로그램 9-3, 2026-12-14)  // 리스트형 전부(제휴사·이벤트·미션 리스트·혜택프로그램·이용지원) — 2026-12-09 사용자: 리스트형 전부 같은 방식
   const itemHasData = (o: FillItem) => !!((o.label && o.label.trim()) || o.icon || (o.link && o.link.trim()) || o.sub || o.rec);
   const toggleRec = (id: string) => updateItems((xs) => xs.map((x) => (x.id === id ? { ...x, rec: !x.rec } : x)));
   const addRecSlot = () => {
     if (isBenefitFill && items.filter(itemHasData).length >= FILL_MAX) { onToast(`${withEunNeun(itemWord)} 최대 ${FILL_MAX}개까지 담을 수 있어요.`); return; }
+    if (isBanner && items.filter(itemHasData).length >= (bannerSingle ? 1 : 10)) { onToast(`배너는 최대 ${bannerSingle ? 1 : 10}개까지 담을 수 있어요.`); return; }
     updateItems((xs) => [...xs.filter((x) => x.label || x.icon || x.link || x.sub || x.rec), { id: `rec-${Date.now()}`, label: '', mode: 'load', rec: true }]);
   };
   // 삭제 확인 기준 — 운영자가 치거나 불러온 내용이 있는 행만 확인창을 띄운다. 빈 행·빈 추천 자리는 바로 삭제,
@@ -2141,7 +2151,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     const xs = loadForId === APPEND_LOAD ? xsNow.filter(itemHasData) : xsNow;
     const idx = xs.findIndex((x) => x.id === loadForId);
     if (idx >= 0) mapped[0] = { ...mapped[0], id: loadForId! };
-    const merged = idx < 0 ? [...xs, ...mapped] : [...xs.slice(0, idx), ...mapped, ...xs.slice(idx + 1)];
+    const merged = progSingle ? mapped : idx < 0 ? [...xs, ...mapped] : [...xs.slice(0, idx), ...mapped, ...xs.slice(idx + 1)];
     const next = merged.slice(0, FILL_MAX);
     updateItems(() => next);
     setLoadForId(null);
@@ -2236,11 +2246,14 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       if (t && oc && !(recMode && o.rec)) oc.atoms = [...(oc.atoms ?? []), { id: `mbtn-${o.id}`, name: '참여 버튼', atomType: 'CTA', content: t, imageUrl: null, altText: null, linkUrl: null }];
     });
     // 혜택프로그램 캐러셀 = 행별 혜택 태그를 BADGE 아톰으로 실어 카드 금액 아래 태그 칩으로 그린다(2026-12-09 사용자). 비어 있으면 태그 없음.
+    //  2026-12-14 드롭다운: 자동(기본)=원장 태그 중 우선순위 1개(PI-DSP-0191) / 지정=고른 태그 / 미노출=칩 없음. 선택 방식은 altText에 남겨 새로고침 후 복원.
     if (progCarousel) ancs.forEach((o, i) => {
-      const t = (o.tag ?? '').trim();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const oc = opComps[i] as any;
-      if (t && oc && !(recMode && o.rec)) oc.atoms = [...(oc.atoms ?? []), { id: `tag-${o.id}`, name: '혜택 태그', atomType: 'BADGE', content: t, imageUrl: null, altText: null, linkUrl: null }];
+      if (!oc || (recMode && o.rec)) return;
+      const mode = o.tag === BADGE_NONE ? 'none' : (o.tag ?? '').trim() ? 'pick' : 'auto';
+      const t = mode === 'none' ? null : mode === 'pick' ? o.tag!.trim() : autoBadge(ledgerTagsByTitle(o.label));
+      oc.atoms = [...(oc.atoms ?? []), { id: `tag-${o.id}`, name: '혜택 태그', atomType: 'BADGE', content: t, imageUrl: null, altText: mode, linkUrl: null }];
     });
     // 카테고리형(상품형·혜택·오퍼형 가로/세로형(카테고리형)) — 상단 카테고리 칩(선택형)을 항상 유지해서 붙인다.
     //  재구성 시 칩이 사라지던 버그 수정(2026-11-09 사용자 요청: 카테고리가 미리보기에 떠야 함). 본문은 선택된 카테고리의 아이템.
@@ -2276,6 +2289,16 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     else if (src === '운영자 편성' || fillForFallback || chipTouched) pushDataPreview(items, 0, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isData, src, items, cvmMin, cvmMax, dirty, chipKey, chipIdx, fillForFallback, fillMode, chips.length, catOn]);
+  // 배너형 — 손댄 경우에만 ③ 목록(추천 자리 포함)을 미리보기에 반영(2026-12-14 사용자: 배너도 추천 자리 추가). 추천 자리는 rec 컴포넌트로 → '추천 배너' 자리.
+  React.useEffect(() => {
+    if (!isBanner || !dirty[chipKey]) return;
+    const list = items.filter((o) => o.rec || o.label || o.icon);
+    const comps = list.map((o) => (o.rec && recMode
+      ? { id: `rec-${o.id}`, name: '추천 배너', componentType: '배너형', atoms: [], rec: true }
+      : cardToComponent({ key: o.id, title: o.label, imageUrl: o.icon ?? undefined, landing: o.link ?? undefined, brand: o.sub } as ProductOption)));
+    onPreviewPatch({ components: bannerSingle ? comps.slice(0, 1) : comps });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isBanner, items, dirty, chipKey, recMode]);
 
   const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
     <div className="flex items-start gap-3 py-1.5 text-[13px]">
@@ -2627,7 +2650,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
       </label>
       {fbHasCard && (
         <FormBlock table title="코너 카드">
-          <FormRow label="상단 이미지" req>
+          <FormRow label="코너 대표 이미지" req>
             <RadioRow options={['Y', 'N'] as const} value={fbSet.bigBanner ? 'Y' : 'N'} onChange={(v) => patchFb({ bigBanner: v === 'Y' })} />
           </FormRow>
           {fbSet.bigBanner && (
@@ -2659,7 +2682,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
         <div>
           <SubTitle desc={`최대 ${fbMax}개`}>{isBanner ? '배너' : '컴포넌트'} ({fbItems.length}/{fbMax})</SubTitle>
           <div className="mt-2 border-t border-[var(--line2)]">
-            {fbItems.length === 0 && <p className="border-b border-[var(--line2)] px-3 py-5 text-center text-[12px] text-[var(--ink4)]">아직 담은 항목이 없어요 · ‘{itemWord} 불러오기’로 담으세요</p>}
+            {fbItems.length === 0 && <p className="border-b border-[var(--line2)] px-3 py-5 text-center text-[12px] text-[var(--ink4)]">아직 담은 항목이 없어요 · ‘{itemWord} 추가’로 담으세요</p>}
             {fbItems.map((o, i) => (
               <div key={o.id} className="grid grid-cols-[28px_40px_minmax(0,1fr)_minmax(0,0.8fr)_24px] items-center gap-2 border-b border-[var(--line2)] px-2.5 py-2 text-[12px]">
                 <b className="tabular-nums text-[var(--ink3)]">{i + 1}</b>
@@ -2672,7 +2695,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           </div>
           <button type="button" disabled={fbItems.length >= fbMax} onClick={() => setFbLoadOpen(true)}
             className="mt-2 inline-flex h-[32px] items-center gap-1 rounded-[6px] border border-[var(--line2)] bg-white px-3 text-[12px] font-medium text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)] disabled:cursor-not-allowed disabled:opacity-50">
-            <Search className="h-3.5 w-3.5" /> {itemWord} 불러오기
+            {itemWord} 추가
           </button>
           {fbLoadOpen && isProgram && (
             // 혜택프로그램형은 ③과 같은 프로그램 모달로 담는다(덧붙임, 최대 개수까지).
@@ -2781,7 +2804,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               {/* 배너 설정 — 배너 옵션이 있는 유형만 */}
               {availOptions.includes('배너') && (
                 // 상단 이미지 On/Off — 2026-11-25 사용자 요청으로 잠금 해제(빌더에서 켜고 끄기) + '배너' 워딩 제거.
-                <FormBlock table title="상단 이미지">
+                <FormBlock table title="코너 대표 이미지">
                   <FormRow label="사용 여부" req>
                     <RadioRow options={['Y', 'N'] as const} value={optOn['배너'] ? 'Y' : 'N'} onChange={(v) => { const no = { ...optOn, ['배너']: v === 'Y' }; setOptOn(no); onOptionsChange(no, ctaLabelVal); }} />
                   </FormRow>
@@ -2928,7 +2951,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {isBarcode && fillTab === '코너' && (<>
             <div>
             {/* 상단 이미지 — 바코드형도 상단 이미지(배너) 세팅 영역 제공(2026-11-30 사용자 요청). 미리보기에 직접 반영(옵션 싱크는 바코드 제외라 onPreviewPatch로). */}
-            <FormBlock table title="상단 이미지">
+            <FormBlock table title="코너 대표 이미지">
               <FormRow label="사용 여부" req>
                 <RadioRow options={['Y', 'N'] as const} value={optOn['배너'] ? 'Y' : 'N'}
                   onChange={(v) => { const on = v === 'Y'; setOptOn({ ...optOn, ['배너']: on }); onPreviewPatch({ bigBanner: on, bannerImageUrl: on ? (bannerImg ?? null) : null, bannerName: on ? (bannerAlt || null) : null }); }} />
@@ -3087,18 +3110,18 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {/* 카테고리 설정 블록과 컴포넌트 영역이 붙어 보이지 않게 간격(2026-12-03 사용자 요청: 카테고리 설정이랑 컴포넌트 UI가 너무 붙어 있어). */}
           {(isCategory || availOptions.includes('칩')) && <div aria-hidden className="h-6" />}
           {/* 컴포넌트 라벨 + 양 옆 없는 테이블(border-y). 비배너형은 컬럼 헤더(순서·이미지·컴포넌트 타이틀·이동 링크·불러오기·삭제). 2026-11-11 사용자 요청. */}
-          <SubTitle desc={isBanner ? undefined : `${itemWord} ${items.length}개`} tip={isBanner ? ("배너 소재는 ‘배너 캠페인 관리’에서 등록하고, 이 화면에서는 ‘배너 불러오기’로 선택해 구성합니다." + (bannerSingle ? " 단수형은 배너 1개만 담을 수 있어요." : "")) : undefined}>{isBanner ? '컴포넌트(요소)' : '컴포넌트'}</SubTitle>
+          <SubTitle desc={isBanner ? undefined : `${itemWord} ${items.length}개`} tip={isBanner ? ("배너 소재는 ‘배너 캠페인 관리’에서 등록하고, 이 화면에서는 ‘배너 추가’로 선택해 구성합니다." + (bannerSingle ? " 단수형은 배너 1개만 담을 수 있어요." : "")) : undefined}>{isBanner ? '컴포넌트(요소)' : '컴포넌트'}</SubTitle>
           <div className={cn('border-y border-[var(--line2)]', isProduct && 'overflow-x-auto')}>
           {/* 미션형 — SB v0.41(34100) 행: 순서·이미지·미션명·적립·버튼(CTA 라벨)·조회·삭제. 미션명·적립=원장, 버튼 라벨=운영자 편집(2026-12-04 사용자: 리스트마다 버튼 세팅). */}
           {isMissionRow && !isBanner && !isChip && !isProduct && items.length > 0 && (
-            <div className="grid grid-cols-[22px_40px_minmax(0,1.2fr)_minmax(0,0.9fr)_70px_minmax(0,0.9fr)_auto_20px] items-center gap-1.5 border-b border-[var(--line2)] bg-[var(--th)] px-2.5 py-2.5 text-[13px] font-medium text-[var(--ink2)] whitespace-nowrap">
-              <span className="text-center">순서</span><span className="text-center">이미지</span><span>{rowBig}</span><span>{rowSmall}</span><span>참여 버튼</span><span>버튼 경로</span><span className="text-center">{recMode ? '조회 / 추천' : '조회'}</span><span />
+            <div className="grid grid-cols-[22px_40px_minmax(0,1.2fr)_minmax(0,0.9fr)_70px_minmax(0,0.9fr)_auto] items-center gap-1.5 border-b border-[var(--line2)] bg-[var(--th)] px-2.5 py-2.5 text-[13px] font-medium text-[var(--ink2)] whitespace-nowrap">
+              <span className="text-center">순서</span><span className="text-center">이미지</span><span>{rowBig}</span><span>{rowSmall}</span><span>참여 버튼</span><span>버튼 경로</span><span />
             </div>
           )}
           {/* 혜택형(제휴사 등) — SB v0.41(34117) 단일 행: 순서·이미지·제휴사명·타이틀·경로 상세·조회·삭제(2026-12-04 사용자 요청: 한 줄로·조회 버튼 경로 뒤). */}
           {isBenefitType && !isMissionRow && !isBanner && !isChip && !isProduct && items.length > 0 && (
             <div className={cn('grid items-center gap-1.5 border-b border-[var(--line2)] bg-[var(--th)] px-2.5 py-2.5 text-[13px] font-medium text-[var(--ink2)] whitespace-nowrap', benefitRowGrid)}>
-              <span className="text-center">순서</span><span className="text-center">이미지</span><span>{rowSmall}</span><span>{rowBig}</span>{progCarousel && <span>금액</span>}{progCarousel && <span>혜택 태그</span>}<span>경로 상세</span><span className="text-center">{recMode ? '조회 / 추천' : '조회'}</span><span />
+              <span className="text-center">순서</span><span className="text-center">이미지</span><span>{rowSmall}</span><span>{rowBig}</span>{progCarousel && <span>금액</span>}{progCarousel && <span>혜택 태그</span>}<span>경로 상세</span><span />
             </div>
           )}
           {!isBenefitType && !isBanner && !isChip && !isProduct && items.length > 0 && (
@@ -3127,11 +3150,27 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           <DndContext sensors={itemSensors} collisionDetection={closestCorners} onDragEnd={onItemDragEnd}>
           <SortableContext items={items.map((o) => o.id)} strategy={verticalListSortingStrategy}>
           <div>
-            {items.length === 0 && <p className="px-3 py-5 text-center text-[12px] text-[var(--ink4)]">{isBenefitFill ? <>담긴 {withIGa(itemWord)} 없어요 · 아래 &lsquo;{itemWord} 불러오기&rsquo;로 <b className="text-[var(--ink2)]">최대 {FILL_MAX}개</b>까지 담으세요</> : isBanner ? <>아직 {itemWord}가 없어요 · &lsquo;배너 불러오기&rsquo;로 등록된 배너에서 담으세요{bannerSingle && <><br /><span className="text-[11px]">단수형은 배너 1개만 담을 수 있어요.</span></>}</> : <>아직 {itemWord}가 없어요 · &lsquo;{itemWord} 추가&rsquo;로 {canLoad ? (loadOnly ? '등록된 ' + itemWord + '에서 담으세요' : '카탈로그에서 끌어오세요') : '추가하세요'}</>}</p>}
+            {items.length === 0 && <p className="px-3 py-5 text-center text-[12px] text-[var(--ink4)]">{isBenefitFill ? <>담긴 {withIGa(itemWord)} 없어요 · 아래 &lsquo;{itemWord} 추가&rsquo;로 <b className="text-[var(--ink2)]">최대 {FILL_MAX}개</b>까지 담으세요</> : isBanner ? <>아직 {itemWord}가 없어요 · &lsquo;배너 추가&rsquo;로 등록된 배너에서 담으세요{bannerSingle && <><br /><span className="text-[11px]">단수형은 배너 1개만 담을 수 있어요.</span></>}</> : <>아직 {itemWord}가 없어요 · &lsquo;{itemWord} 추가&rsquo;로 {canLoad ? (loadOnly ? '등록된 ' + itemWord + '에서 담으세요' : '카탈로그에서 끌어오세요') : '추가하세요'}</>}</p>}
             {items.map((o, idx) => (
               <SortableFillRow key={o.id} id={o.id}>{(h) => {
               // 배너형 — 2열 테이블 행: [배너 이미지=진짜 배너 합성 미리보기(클릭→불러오기) | 타이틀·링크(읽기전용)] + 배너 조회/삭제. 문구는 불필요, 타이틀만(2026-11-12 사용자 확정).
               if (isBanner) {
+                // 추천 자리 배너 — 소재 대신 '추천 배너' 자리(SB v0.42, 2026-12-14). 직접편성 = 운영자 소재로 되돌리기(담았던 배너가 있으면 복원).
+                if (recMode && o.rec) {
+                  return (
+                  <div className={cn('grid items-center gap-2.5 bg-[#faf8ff] px-3 py-3', bannerSingle ? 'grid-cols-[minmax(150px,170px)_minmax(0,1fr)_auto]' : 'grid-cols-[auto_minmax(150px,170px)_minmax(0,1fr)_auto]')}>
+                    {!bannerSingle && <span ref={h.setRef} {...h.props} className="flex cursor-grab touch-none items-center gap-0.5 text-[var(--ink4)]"><b className="text-[12px] tabular-nums text-[var(--ink2)]">{idx + 1}</b><GripVertical className="h-3.5 w-3.5" /></span>}
+                    <BannerCard component={{ id: `rec-${o.id}`, name: '추천 배너', componentType: '배너형', atoms: [], rec: true }} sizeDetail={corner.layoutDetail} />
+                    <div className="flex h-[34px] min-w-0 items-center gap-1.5 rounded-[6px] border border-dashed border-[#c9b8f5] bg-white px-2.5 text-[12px] text-[#6D28D9]">
+                      <b className="shrink-0">추천 자리</b><span className="min-w-0 truncate text-[#8b7fc0]">추천이 고객마다 채워요</span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button type="button" onClick={() => toggleRec(o.id)} title="추천 자리를 풀고 운영자가 직접 채워요 (담았던 배너가 있으면 그대로 돌아와요)" className={ROW_PILL}>직접편성</button>
+                      <button type="button" onClick={() => tryRemove(o)} className={ROW_PILL_DEL}>삭제</button>
+                    </div>
+                  </div>
+                  );
+                }
                 const bannerComp: PreviewComponent = {
                   id: String(o.id), name: o.label || '배너', componentType: '배너형',
                   atoms: [
@@ -3158,10 +3197,10 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                       <span className="min-w-0 flex-1 truncate">{o.link || '랜딩 링크 (배너 캠페인)'}</span>
                     </div>
                   </div>
-                  {/* 배너 조회 / 삭제 */}
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <button type="button" onClick={() => (canLoad ? setLoadForId(o.id) : onToast('배너 조회 (데모)'))} className="rounded-full border border-[var(--line3)] px-2.5 py-1.5 text-[12px] font-medium text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)]">배너 조회</button>
-                    <button type="button" onClick={() => tryRemove(o)} className="rounded-full border border-[var(--line3)] px-2.5 py-1.5 text-[12px] font-medium text-[var(--ink2)] hover:border-[var(--bad)] hover:text-[var(--bad)]">삭제</button>
+                  {/* 추천 · 삭제(배너 조회 제거, 2026-12-14) — SB v0.42 둥근 텍스트 버튼(아이콘 없음). 추천 = 이 자리를 추천 배너로(운영자 편성 + 추천). */}
+                  <div className="flex shrink-0 items-center gap-1">
+                    {recMode && <button type="button" onClick={() => toggleRec(o.id)} title="이 자리를 추천이 채우게 해요" className={ROW_PILL}>추천</button>}
+                    <button type="button" onClick={() => tryRemove(o)} className={ROW_PILL_DEL}>삭제</button>
                   </div>
                 </div>
                 );
@@ -3239,22 +3278,21 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 // 추천 자리 행 — 미션명·문구·버튼 대신 '추천이 채우는 자리' 한 칸(제휴사형 리스트와 동일, 2026-12-09 사용자: 리스트형 전부).
                 if (recMode && o.rec) {
                   return (
-                  <div className="grid grid-cols-[22px_40px_minmax(0,1.2fr)_minmax(0,0.9fr)_70px_minmax(0,0.9fr)_auto_20px] items-center gap-1.5 bg-[#faf8ff] px-2.5 py-2">
+                  <div className="grid grid-cols-[22px_40px_minmax(0,1.2fr)_minmax(0,0.9fr)_70px_minmax(0,0.9fr)_auto] items-center gap-1.5 bg-[#faf8ff] px-2.5 py-2">
                     <span ref={h.setRef} {...h.props} className="flex cursor-grab touch-none justify-center text-[var(--ink4)]"><GripVertical className="h-4 w-4" /></span>
                     <span className="grid h-9 w-9 place-items-center rounded-[6px] bg-[#ede9fe] text-[#6D28D9]"><Sparkles className="h-4 w-4" /></span>
                     <div className="col-span-4 flex h-[32px] min-w-0 items-center gap-1.5 rounded-[6px] border border-dashed border-[#c9b8f5] bg-white px-2.5 text-[12px] text-[#6D28D9]">
                       <b className="shrink-0">추천 자리</b><span className="min-w-0 truncate text-[#8b7fc0]">추천이 고객마다 채워요</span>
                     </div>
-                    <div className="flex justify-center">
-                      <button type="button" onClick={() => toggleRec(o.id)} title="추천 자리를 풀고 운영자가 직접 채워요 (담았던 미션이 있으면 그대로 돌아와요)"
-                        className="inline-flex items-center gap-0.5 whitespace-nowrap rounded-[6px] border border-[var(--line2)] bg-white px-2 py-1 text-[11px] font-semibold text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)]"><Pencil className="h-3 w-3" />직접 편성</button>
+                    <div className="flex justify-end gap-1">
+                      <button type="button" onClick={() => toggleRec(o.id)} title="추천 자리를 풀고 운영자가 직접 채워요 (담았던 미션이 있으면 그대로 돌아와요)" className={ROW_PILL}>직접편성</button>
+                      <button type="button" onClick={() => tryRemove(o)} className={ROW_PILL_DEL}>삭제</button>
                     </div>
-                    <button type="button" onClick={() => tryRemove(o)} className="grid h-6 w-6 place-items-center justify-self-center rounded-[6px] text-[var(--ink4)] hover:bg-[#fff0f1] hover:text-[var(--bad)]"><X className="h-3.5 w-3.5" /></button>
                   </div>
                   );
                 }
                 return (
-                <div className="grid grid-cols-[22px_40px_minmax(0,1.2fr)_minmax(0,0.9fr)_70px_minmax(0,0.9fr)_auto_20px] items-center gap-1.5 px-2.5 py-2">
+                <div className="grid grid-cols-[22px_40px_minmax(0,1.2fr)_minmax(0,0.9fr)_70px_minmax(0,0.9fr)_auto] items-center gap-1.5 px-2.5 py-2">
                   {/* 순서 */}
                   <span ref={h.setRef} {...h.props} className="flex cursor-grab touch-none justify-center text-[var(--ink4)]"><GripVertical className="h-4 w-4" /></span>
                   {/* 이미지 — 클릭 시 미션 불러오기 */}
@@ -3279,14 +3317,11 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                     <input value={o.link ?? ''} onChange={(e) => setItemLink(o.id, e.target.value)} placeholder="상세 링크 또는 URL" title="경로 상세 — 미션 상세 링크가 기본으로 들어오고, URL을 직접 입력할 수 있어요(SB v0.41 미션 9-2)." className="h-full min-w-0 flex-1 bg-transparent text-[12px] text-[var(--ink2)] focus:outline-none" />
                   </div>
                   {/* 조회 — 담은 미션 불러오기/교체 */}
-                  <div className="flex justify-center gap-1">
-                    <button type="button" onClick={() => (canLoad ? setLoadForId(o.id) : onToast('조회 (데모)'))} title="미션 불러오기 (담은 미션 교체)"
-                      className="whitespace-nowrap rounded-[6px] border border-[var(--line2)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)]">조회</button>
-                    {recMode && <button type="button" onClick={() => toggleRec(o.id)} title="이 자리를 추천이 채우게 해요"
-                      className="inline-flex items-center gap-0.5 whitespace-nowrap rounded-[6px] border border-[#c9b8f5] bg-white px-2 py-1 text-[11px] font-semibold text-[#6D28D9] hover:bg-[#f5f1ff]"><Sparkles className="h-3 w-3" />추천</button>}
+                  {/* 추천 · 삭제 — 행 조회는 빼고 하단 '추가'로 담는다(2026-12-14 사용자). */}
+                  <div className="flex justify-end gap-1">
+                    {recMode && <button type="button" onClick={() => toggleRec(o.id)} title="이 자리를 추천이 채우게 해요" className={ROW_PILL}>추천</button>}
+                    <button type="button" onClick={() => tryRemove(o)} className={ROW_PILL_DEL}>삭제</button>
                   </div>
-                  {/* 삭제 */}
-                  <button type="button" onClick={() => tryRemove(o)} className="grid h-6 w-6 place-items-center justify-self-center rounded-[6px] text-[var(--ink4)] hover:bg-[#fff0f1] hover:text-[var(--bad)]"><X className="h-3.5 w-3.5" /></button>
                 </div>
                 );
               }
@@ -3303,12 +3338,10 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                     <div className={cn('flex h-[32px] min-w-0 items-center gap-1.5 rounded-[6px] border border-dashed border-[#c9b8f5] bg-white px-2.5 text-[12px] text-[#6D28D9]', progCarousel ? 'col-span-5' : 'col-span-3')}>
                       <b className="shrink-0">추천 자리</b><span className="min-w-0 truncate text-[#8b7fc0]">추천이 고객마다 채워요</span>
                     </div>
-                    <div className="flex justify-center">
-                      {/* 추천 자리 행의 버튼 = '직접 편성'(운영자 입력으로 되돌리기). '추천'이라고 쓰여 있으면 다시 눌렀을 때 뭐가 되는지 애매해서 동작 이름으로(2026-12-09 사용자). */}
-                      <button type="button" onClick={() => toggleRec(o.id)} title="추천 자리를 풀고 운영자가 직접 채워요 (담았던 혜택이 있으면 그대로 돌아와요)"
-                        className="inline-flex items-center gap-0.5 whitespace-nowrap rounded-[6px] border border-[var(--line2)] bg-white px-2 py-1 text-[11px] font-semibold text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)]"><Pencil className="h-3 w-3" />직접 편성</button>
+                    <div className="flex justify-end gap-1">
+                      <button type="button" onClick={() => toggleRec(o.id)} title="추천 자리를 풀고 운영자가 직접 채워요 (담았던 혜택이 있으면 그대로 돌아와요)" className={ROW_PILL}>직접편성</button>
+                      <button type="button" onClick={() => tryRemove(o)} className={ROW_PILL_DEL}>삭제</button>
                     </div>
-                    <button type="button" onClick={() => tryRemove(o)} className="grid h-6 w-6 place-items-center justify-self-center rounded-[6px] text-[var(--ink4)] hover:bg-[#fff0f1] hover:text-[var(--bad)]"><X className="h-3.5 w-3.5" /></button>
                   </div>
                   );
                 }
@@ -3332,7 +3365,21 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   )}
                   {/* 혜택 태그 — 카드 금액 아래 태그 칩. 행별 운영자 입력, 비우면 태그 없음(2026-12-09 사용자). */}
                   {progCarousel && (
-                    <input value={o.tag ?? ''} onChange={(e) => setItemTag(o.id, e.target.value)} placeholder="예: 무료" title="혜택 태그 — 카드 금액 아래 태그로 보여요. 비우면 태그가 없어요." className="h-[32px] min-w-0 rounded-[6px] border border-[var(--line2)] px-2 text-center text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+                    // 혜택 태그(뱃지) 드롭다운(2026-12-14 사용자) — 자동(원장 태그 중 우선순위 1개, 기본) / 그 혜택의 원장 태그 / 미노출. 뱃지 유형은 Phase 2 TBD.
+                    (() => {
+                      const ledger = ledgerTagsByTitle(o.label);
+                      const auto = autoBadge(ledger);
+                      const cur = o.tag === BADGE_NONE ? BADGE_NONE : (o.tag ?? '').trim();
+                      const opts = cur && cur !== BADGE_NONE && !ledger.includes(cur) ? [...ledger, cur] : ledger;
+                      return (
+                        <select value={cur} onChange={(e) => setItemTag(o.id, e.target.value)} title={`혜택 태그(뱃지) — ${cur === '' ? (auto ? `자동: ${auto}` : '자동: 원장 태그 없음') : cur === BADGE_NONE ? '미노출' : cur}. 혜택 태그 중 가장 중요한 1개를 노출해요(PI-DSP-0191). 뱃지 유형은 Phase 2에서 정의(TBD).`}
+                          className="h-[32px] min-w-0 rounded-[6px] border border-[var(--line2)] bg-white px-1.5 text-[13px] focus:border-[var(--ac)] focus:outline-none">
+                          <option value="">자동</option>
+                          {opts.map((t) => <option key={t} value={t}>{t}</option>)}
+                          <option value={BADGE_NONE}>미노출</option>
+                        </select>
+                      );
+                    })()
                   )}
                   {/* 경로 상세 — 원장 소유(조회 전용) */}
                   <div className="flex h-[32px] min-w-0 items-center gap-1 rounded-[6px] border border-[var(--line2)] bg-[var(--th)] px-2" title={isSupport ? '경로 상세 — FAQ 원장이 소유해 조회 전용이에요.' : '경로 상세 — 제휴사 혜택 원장이 소유해 조회 전용이에요.'}>
@@ -3340,14 +3387,11 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                     <input value={o.link ?? ''} disabled readOnly placeholder="/path (원장)" className="h-full min-w-0 flex-1 cursor-not-allowed bg-transparent text-[12px] text-[var(--ink4)]" />
                   </div>
                   {/* 조회 — 경로 뒤 독립 컬럼. 담은 항목 불러오기/교체(삭제 후 재등록 대신). */}
-                  <div className="flex justify-center gap-1">
-                    <button type="button" onClick={() => (canLoad ? setLoadForId(o.id) : onToast('조회 (데모)'))} title={isSupport ? 'FAQ 불러오기 (담은 FAQ 교체)' : '혜택 불러오기 (담은 혜택 교체)'}
-                      className="whitespace-nowrap rounded-[6px] border border-[var(--line2)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--ink2)] hover:border-[var(--ac)] hover:text-[var(--ac)]">조회</button>
-                    {recMode && <button type="button" onClick={() => toggleRec(o.id)} title="이 자리를 추천이 채우게 해요"
-                      className="inline-flex items-center gap-0.5 whitespace-nowrap rounded-[6px] border border-[var(--line2)] bg-white px-2 py-1 text-[11px] font-semibold text-[var(--ink3)] hover:border-[#c9b8f5] hover:text-[#6D28D9]"><Sparkles className="h-3 w-3" />추천</button>}
+                  {/* 추천 · 삭제 — 행 조회는 빼고 하단 '추가'로 담는다(2026-12-14 사용자). */}
+                  <div className="flex justify-end gap-1">
+                    {recMode && !isSupport && <button type="button" onClick={() => toggleRec(o.id)} title="이 자리를 추천이 채우게 해요" className={ROW_PILL}>추천</button>}
+                    <button type="button" onClick={() => tryRemove(o)} className={ROW_PILL_DEL}>삭제</button>
                   </div>
-                  {/* 삭제 */}
-                  <button type="button" onClick={() => tryRemove(o)} className="grid h-6 w-6 place-items-center justify-self-center rounded-[6px] text-[var(--ink4)] hover:bg-[#fff0f1] hover:text-[var(--bad)]"><X className="h-3.5 w-3.5" /></button>
                 </div>
                 );
               }
@@ -3460,26 +3504,20 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {/* 추가 — 직접 추가는 칩형(퀵메뉴)에만. 배너형은 우측 정렬 '배너 불러오기'(SB 목업). 나머지는 '불러오기' 단일. */}
           {isChip ? (
             <button type="button" onClick={addItem} className="mt-2 flex w-full items-center justify-center gap-1 rounded-[8px] border border-[#cfd2ff] bg-[var(--ac2)] py-2 text-[12px] font-bold text-[var(--ac)] hover:bg-[#e6e8ff]"><Plus className="h-3.5 w-3.5" /> 추가</button>
-          ) : isBanner ? (
-            /* 불러온 뒤에도 버튼을 숨기지 않고 '비활성화'로 둔다(2026-12-03 사용자 요청). 단수형=1개, 복수형=10개까지 담고 그 뒤 비활성. */
-            (() => { const bMax = bannerSingle ? 1 : 10; const bFull = items.length >= bMax; return (
-              <div className="mt-3 flex justify-end">
-                <button type="button" disabled={bFull} onClick={() => setLoadForId(APPEND_LOAD)}
-                  className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--line3)] bg-white px-4 py-2 text-[13px] font-bold text-[var(--ink)] hover:border-[var(--ac)] hover:text-[var(--ac)] disabled:cursor-not-allowed disabled:border-[var(--line2)] disabled:bg-[var(--th)] disabled:text-[var(--ink4)] disabled:hover:border-[var(--line2)] disabled:hover:text-[var(--ink4)]">
-                  <Search className="h-3.5 w-3.5" /> 배너 불러오기{bannerSingle ? '' : ` (${items.length}/${bMax})`}
-                </button>
-              </div>
-            ); })()
-          ) : canLoad ? (
-            /* 불러오기 버튼 — 우측 정렬 · 색 없는 보더 버튼(2026-12-03 사용자 요청: '혜택 불러오기'로 줄이고 우측 보더 버튼). */
-            <div className="mt-2 flex justify-end gap-2">
-              {/* 추천 자리 추가 — 운영자 편성 + 추천의 혜택형 리스트에서만. 빈 행 없이 바로 '추천이 채우는 자리'를 끼워 넣는다(2026-12-09 사용자). */}
-              {/* 최대 개수가 차면 두 버튼 모두 비활성(SB v0.41 9-3·9-4, 2026-12-14). */}
-              {recRowMode && (
-                <button type="button" disabled={fillFull} onClick={addRecSlot} className="inline-flex items-center gap-1 rounded-[8px] border border-[#c9b8f5] bg-white px-4 py-2 text-[13px] font-bold text-[#6D28D9] hover:bg-[#f5f1ff] disabled:cursor-not-allowed disabled:border-[var(--line2)] disabled:bg-[var(--th)] disabled:text-[var(--ink4)]"><Sparkles className="h-3.5 w-3.5" /> 추천 자리 추가</button>
-              )}
-              <button type="button" disabled={fillFull} onClick={() => setLoadForId(APPEND_LOAD)} className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--line3)] bg-white px-4 py-2 text-[13px] font-bold text-[var(--ink)] hover:border-[var(--ac)] hover:text-[var(--ac)] disabled:cursor-not-allowed disabled:border-[var(--line2)] disabled:bg-[var(--th)] disabled:text-[var(--ink4)] disabled:hover:border-[var(--line2)] disabled:hover:text-[var(--ink4)]"><Search className="h-3.5 w-3.5" /> {itemWord} 불러오기{isBenefitFill ? ` (${items.filter(itemHasData).length}/${FILL_MAX})` : ''}</button>
-            </div>
+          ) : (isBanner || canLoad) ? (
+            /* 하단 추가 버튼 — SB v0.42: 우측 정렬 '추천 자리 추가'(운영자 편성 + 추천) + '{항목} 추가'. 아이콘 없는 같은 모양의 보더 버튼(2026-12-14 사용자).
+               최대 개수가 차면 둘 다 비활성(배너 단수형 1 · 복수형 10 · 그 외 FILL_MAX). */
+            (() => {
+              const addFull = isBanner ? items.filter(itemHasData).length >= (bannerSingle ? 1 : 10) : (fillFull || (progSingle && items.some(itemHasData)));
+              const fullTip = progSingle && items.some(itemHasData) ? '혜택프로그램은 하나만 담을 수 있어요. 바꾸려면 담은 혜택을 삭제한 뒤 다시 추가하세요.' : undefined;
+              const btn = 'rounded-[8px] border border-[var(--line3)] bg-white px-4 py-2 text-[13px] font-bold text-[var(--ink)] hover:border-[var(--ac)] hover:text-[var(--ac)] disabled:cursor-not-allowed disabled:border-[var(--line2)] disabled:bg-[var(--th)] disabled:text-[var(--ink4)] disabled:hover:border-[var(--line2)] disabled:hover:text-[var(--ink4)]';
+              return (
+                <div className="mt-3 flex justify-end gap-2">
+                  {recRowMode && <button type="button" disabled={addFull} title={fullTip} onClick={addRecSlot} className={btn}>추천 자리 추가</button>}
+                  <button type="button" disabled={addFull} title={fullTip} onClick={() => setLoadForId(APPEND_LOAD)} className={btn}>{itemWord} 추가</button>
+                </div>
+              );
+            })()
           ) : null}
           </div>
           </>
@@ -3731,7 +3769,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             })}
           </div>
           {forcePersonal && <p className="mt-1.5 text-[11px] text-[#6D28D9]">· 출석체크·룰렛형은 개인화 전용입니다(운영자 편성 불가).</p>}
-          {missionNoFullRec && <p className="mt-1.5 text-[11px] leading-relaxed text-[#6D28D9]">· 출석체크·룰렛형은 <b>여러 {missionUnit} 중 고객에게 맞는 1개</b>를 노출하는 구좌예요. 껍데기(상단 이미지·타이틀·액션 버튼)는 운영자가 세팅하고, 기본은 <b>운영자 편성 + 추천</b>(어떤 {missionUnit}를 보여줄지 추천이 택1)이에요. 모두에게 같은 것을 보이려면 <b>운영자 편성</b>으로 1개를 고정하세요.</p>}
+          {missionNoFullRec && <p className="mt-1.5 text-[11px] leading-relaxed text-[#6D28D9]">· 출석체크·룰렛형은 <b>여러 {missionUnit} 중 고객에게 맞는 1개</b>를 노출하는 구좌예요. 껍데기(코너 대표 이미지·타이틀·액션 버튼)는 운영자가 세팅하고, 기본은 <b>운영자 편성 + 추천</b>(어떤 {missionUnit}를 보여줄지 추천이 택1)이에요. 모두에게 같은 것을 보이려면 <b>운영자 편성</b>으로 1개를 고정하세요.</p>}
         </Sec>
       )}
 
@@ -3743,7 +3781,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
           {isBarcode && (
             <p className="mb-3 flex items-start gap-1.5 rounded-[8px] bg-[#f5f1ff] px-3 py-2 text-[12px] leading-relaxed text-[#6D28D9]">
               <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span>바코드형은 <b>구좌 전체 추천</b>이에요. <b>코너 타이틀, 상단 이미지, 랜딩 버튼, 어떤 바코드인지</b>까지 추천이 고객마다 채워요. 운영자는 추천이 비었을 때의 대체 노출(폴백)만 설정합니다.</span>
+              <span>바코드형은 <b>구좌 전체 추천</b>이에요. <b>코너 타이틀, 코너 대표 이미지, 랜딩 버튼, 어떤 바코드인지</b>까지 추천이 고객마다 채워요. 운영자는 추천이 비었을 때의 대체 노출(폴백)만 설정합니다.</span>
             </p>
           )}
           {/* 미션 연결(출석체크·룰렛)의 '모두에게 보여줄 미션 1개' 선택은 컴포넌트 탭(fillContentEl) 안으로 이동(2026-12-04 사용자 요청). */}
@@ -4069,7 +4107,7 @@ function CornerChip({ c, no, selected, on, isPersonal, onToggleOn, onSelect, onD
   // 구좌 전체 추천(= CVM 콘텐츠 연동) 코너는 '자리째 추천에 위임'이라 구체 유형(제휴사형 리스트형)을 드러내지 않고 '추천 구좌'로만 표기(2026-11-26 사용자 요청).
   // 홈형(추천카드)은 구좌 전체 추천이어도 '추천 구좌' 빈 슬롯 라벨로 표기하지 않는다 — 전용 카드(2026-11-30 사용자 요청).
   const isRecSlot = isRecSlotCorner(c);  // 메인형·바코드형·혜택형 '이 코너 그대로'는 제외(2026-12-10)
-  const contentIssue = cornerContentIssue(c);
+  const contentIssues = cornerContentIssues(c);
   const layoutText = isRecSlot || cornerTypeLabel(c.cornerType) === '혜택형' ? '' : cornerLayoutText(c.cornerType, c.layout, c.layoutDetail);
   // 이름에 '유형 · ' 접두가 붙은 자동생성 코너는 접두를 떼어 '배열(레이아웃)'만 제목으로(유형은 아래 칩으로만). 2026-11-05 사용자 요청.
   const typePrefix = `${c.cornerType} · `;
@@ -4110,9 +4148,13 @@ function CornerChip({ c, no, selected, on, isPersonal, onToggleOn, onSelect, onD
               ? <span className="truncate text-[11px] font-medium text-[var(--ink3)]">{m15}</span>
               : (layoutText && <span className="whitespace-nowrap text-[11px] text-[var(--ink4)]">{layoutText}</span>); })()}
             <span className="min-w-0 flex-1" />
-            {/* 확인 필요 — 노출 중인데 담긴 컴포넌트가 없는 코너(구성 검증 오류와 같은 기준). 2026-12-09 사용자: 코너별 상태 표시. */}
-            {/* 2026-12-14 사용자: 카드 색이 너무 많아 배지(주황 박스) → 빨간 점 + 회색 글자로 톤 다운. */}
-            {on && contentIssue && <span title={contentIssue} className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[var(--ink3)]"><span aria-hidden className="h-[6px] w-[6px] rounded-full bg-[#ed3b3e]" />확인 필요</span>}
+            {/* 코너별 상태 칩(2026-12-15 사용자: 코너별 저장 대신 '다 끝났나'를 목록에서 보이게) — 작성완료 / 확인 필요 N.
+                구성 검증과 같은 기준(cornerContentIssues)이라 노출 Off 코너도 표시(SB 5-2). 톤은 점 + 회색 글자(2026-12-14 색 줄이기). */}
+            <span title={contentIssues.length ? contentIssues.join('\n') : '필수값이 모두 채워졌어요'}
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] font-medium text-[var(--ink3)]">
+              <span aria-hidden className={cn('h-[6px] w-[6px] rounded-full', contentIssues.length ? 'bg-[#ed3b3e]' : 'bg-[#00a058]')} />
+              {contentIssues.length ? `확인 필요 ${contentIssues.length}` : '작성완료'}
+            </span>
             {/* 노출 on/off 토글 */}
             <button type="button" onClick={(e) => { e.stopPropagation(); onToggleOn(); }} title={on ? '노출 켜짐' : '노출 꺼짐'}
               className={cn('relative h-[20px] w-[34px] shrink-0 rounded-full transition-colors', on ? 'bg-[var(--ac)]' : 'bg-[var(--line3)]')}>
@@ -4625,7 +4667,7 @@ function LoadCornerModal({ corners, targetZone, onClose, onAdd, onToast, initial
       // 표기(2026-12-10 사용자 요청): 대분류 폐지 — 중분류가 코너 유형, 배열은 '~타입'. 업무 진입형만 '업무진입형 › 퀵메뉴타입'.
       const d = c.subType ? cornerTypeDisplay('혜택형', c.subType, lay)
         : c.cornerType === '배너형' ? { type: '배너형', sub: /스와이프|복수/.test(`${sl} ${c.layoutDetail ?? ''}`) || c.bannerCount > 1 ? '복수타입' : '단수타입' }
-        : c.cornerType === '홈형' ? { type: '추천형', sub: lay }
+        : c.cornerType === '홈형' ? cornerTypeDisplay('메인형', '추천형', lay)  // '타이틀+추천카드타입'·'추천카드타입'(2026-12-14 표기 통일)
         : c.cornerType === '업무 진입형' ? { type: cornerTypeLabel(c.cornerType), sub: /카테고리|퀵|탭/.test(`${sl} ${c.layoutDetail ?? ''} ${lay}`) ? '퀵메뉴타입' : lay.replace(/형$/, '타입') }
         : { type: cornerTypeLabel(c.cornerType) || c.cornerType, sub: lay.replace(/형$/, '타입') };
       out.push({ ...c, shell: sl, shellTop: top, shellTitle: `${d.type} · ${d.sub}`, shellType: d.type, shellSub: d.sub });
@@ -4718,7 +4760,7 @@ function LoadCornerModal({ corners, targetZone, onClose, onAdd, onToast, initial
                 <p className="mb-2 text-[14px] font-bold text-[var(--ink)]">화면 구성</p>
                 {/* 미리보기 폭 축소 — 코너 유형 관리처럼 폰 폭(최대 300px)으로 가운데 정렬(2026-11-05 사용자 요청). */}
                 <div className="rounded-[14px] border border-[var(--line2)] bg-[var(--th)] p-4">
-                  <div className="mx-auto w-full max-w-[300px]">
+                  <div className="mx-auto w-full max-w-[320px]">
     {/* 혜택형(subType)은 코너 유형 관리·빌더와 '동일한' 렌더러(BenefitCornerPreview, 전 요소 ON)로 — 불러오기/미리보기 UI 일치(2026-11-26 사용자 요청). 그 외(배너형·업무진입형)는 껍데기 가이드. */}
                     {sel.subType
                       ? <BenefitCornerPreview mid={sel.subType} layout={sel.layout ?? sel.shell} variant="detail" />
@@ -5004,8 +5046,8 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
   // 미리보기 컨트롤 — 디바이스 선택·줌·전체화면(SB 디바이스 프레임, 2026-11-17 사용자 요청).
   const [deviceIdx, setDeviceIdx] = React.useState(3); // 기본 Galaxy S24(360×800) — 폭 360 기준(2026-12-01 사용자 요청: 393이 너무 커서 360 정도로). 다른 기기는 드롭다운에서 선택.
   const device = DEVICE_PRESETS[deviceIdx];
-  // 미리보기(인라인) 가로 상한 340 — 360도 너무 커서 340으로 축소(2026-12-04 사용자 요청). 더 좁은 기기(320 등)는 그대로 테스트.
-  const devW = Math.min(device.w, 340);
+  // 미리보기(인라인) 가로 상한 320 — 360→340(2026-12-04)→320(2026-12-15 사용자 요청).
+  const devW = Math.min(device.w, 320);
   // 미리보기는 좌측 열(좁힘)에 맞춰 리플로우 — 사이즈 조절(줌) 제거(2026-11-19 사용자 요청).
   const [fullscreen, setFullscreen] = React.useState(false);
   // 디바이스 높이 — CSS 변수로 관리(하드코딩 금지, 2026-11-19 정식 스펙).

@@ -161,7 +161,7 @@ export function fullsetSlots(mid: string, layout: string): Slot[] {
   const title: Slot = { kind: 'title', label: '타이틀', note: '+ 서브타이틀' };
   const buttonText: Slot = { kind: 'buttonText', label: '버튼 텍스트', note: '타이틀 옆 링크' };
   const cta: Slot = { kind: 'cta', label: '액션 버튼' };
-  const banner: Slot = { kind: 'banner', label: '배너', note: '상단 이미지 · EPC 원장' };
+  const banner: Slot = { kind: 'banner', label: '배너', note: '코너 대표 이미지 · EPC 원장' };
   const itemSource = '운영자 편성 / CVM';
 
   switch (`${mid} > ${layout}`) {
@@ -243,7 +243,7 @@ function listV2Spec(headerLabel: string, listButton = false, hasHeader = true, b
     : [info];
   return {
     card: [
-      [{ label: '상단 이미지', value: OPT_OFF }],
+      [{ label: '코너 대표 이미지', value: OPT_OFF }],
       [{ label: '코너 타이틀', value: REQ_V, req: true }, { label: '랜딩 링크 버튼', value: OPT_ON }],
       [{ label: '액션 버튼', value: OPT_OFF }],
       tail,
@@ -288,7 +288,7 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
     return {
       // SB ✅Release 29527-70301 — 출석체크형은 랜딩 링크 버튼·추천 맥락 헤더·추가 인포메이션 없음(2026-12-01 사용자).
       card: [
-        [{ label: '상단 이미지', value: OPT_OFF }],
+        [{ label: '코너 대표 이미지', value: OPT_OFF }],
         [{ label: '코너 타이틀', value: REQ_V, req: true }, { label: '액션 버튼', value: OPT_OFF }],
       ],
       component: [
@@ -302,7 +302,7 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
   if (isRoulette) {
     return {
       card: [
-        [{ label: '상단 이미지', value: OPT_OFF }],
+        [{ label: '코너 대표 이미지', value: OPT_OFF }],
         [{ label: '코너 타이틀', value: REQ_V, req: true }, { label: '액션 버튼', value: REQ_V, req: true }],
       ],
       component: [
@@ -317,7 +317,7 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
   if (isBarcode) {
     return {
       card: [
-        [{ label: '상단 이미지', value: OPT_OFF }, { label: '코너 타이틀', value: REQ_V, req: true }],
+        [{ label: '코너 대표 이미지', value: OPT_OFF }, { label: '코너 타이틀', value: REQ_V, req: true }],
         [{ label: '랜딩 링크 버튼', value: OPT_OFF }],
         [{ label: '추천 맥락 헤더', value: OPT_OFF }],
       ],
@@ -329,7 +329,7 @@ export function cornerAttrSpec(mid: string, layout: string): CornerAttrSpec {
 
   // ── 코너 카드 — 상단 이미지 → (추천 헤더) → 코너 타이틀(필수) → 코너 랜딩 링크 버튼(기본 ON) → CTA.
   const card: SpecRow[] = [];
-  card.push({ label: '상단 이미지', value: OPT_OFF });
+  card.push({ label: '코너 대표 이미지', value: OPT_OFF });
   const ctx = contextHeaderLabel(mid, layout);
   if (ctx) card.push({ label: ctx, value: OPT_OFF });
   card.push({ label: '코너 타이틀', value: REQ_V, req: true });

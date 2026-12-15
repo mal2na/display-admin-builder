@@ -29,7 +29,7 @@ import { benefitTypes, benefitMap, sbPreviewSrc, canPersonalize, operModeOf } fr
 import { compositionToPreviewCorner } from '@/components/preview/composition-preview';
 import { getProductOptions, benefitCatalogByMid } from '../corner-types/built-options';
 import type { PreviewCorner } from '@/components/preview/blocks';
-import type { ProductOption } from '../corner-types/corner-type-manager';
+import type { ProductOption } from '../corner-types/corner-type-core';
 
 // 코너 불러오기 '껍데기 가이드' — 코너 = 껍데기(규격)라 콘텐츠 없이 placeholder 슬롯으로만 미리보기.
 //  불러오면 코너 유형(레이아웃·노출 타입)만 들어오고 내용은 빌더 '②수급'에서 채운다(2026-10-28 사용자 요청).

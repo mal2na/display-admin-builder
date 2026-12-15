@@ -5,7 +5,6 @@
 //  · 중분류 라이브 필터(칩 클릭 즉시 적용). 행 클릭 → 상세(/admin/corner-types/benefit/<key>).
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { Search, LayoutGrid, List as ListIcon, Database, Lock, ChevronRight, ChevronDown, Scan } from 'lucide-react';
 import { BenefitCornerPreview } from './benefit-corner-preview';
 import { operModeOf } from '@/lib/benefit-corner-types';
@@ -116,7 +115,7 @@ export function BenefitTypeList({ rows }: { rows: BenefitTypeRow[] }) {
         <span className="inline-flex items-center gap-1 rounded-full bg-[#eef0f6] px-2.5 py-0.5 text-[12px] font-bold text-[#697582]"><Lock className="h-3 w-3" />조회 전용</span>
       </div>
       <p className="mb-5 mt-1 text-[14px] text-[#697582]">
-        코너 유형 <b className="text-[#1a1a1a]">{rows.length}종</b>입니다. 코너 유형은 SB 프리셋 → FE 고정 개발물이라 여기서는 조회만 합니다. <Link href="/admin/corner-types?edit=1" className="font-medium text-[#3617ce] hover:underline">전체(레거시) 코너 유형</Link>은 백업에서 볼 수 있습니다.
+        코너 유형 <b className="text-[#1a1a1a]">{rows.length}종</b>입니다. 코너 유형은 SB 프리셋 → FE 고정 개발물이라 여기서는 조회만 합니다.
       </p>
 
       {/* 검색 필터 패널 */}

@@ -44,7 +44,6 @@ export function AdminSidebar({ collapsed }: { collapsed: boolean }) {
         <div className="mt-auto pt-2">
           {collapsed ? <div className="my-1 h-px bg-[#dcdfe8]" /> : <p className="px-[10px] pb-1 text-[12px] font-medium text-[var(--ink3)]">백업 (소통용)</p>}
           <NavLink href="/admin/corner-types/preset" icon={<LayoutGrid className="h-4 w-4" />} label="프리셋 관리" collapsed={collapsed} />
-          <NavLink href="/admin/corner-types?edit=1" icon={<LayoutGrid className="h-4 w-4" />} label="코너 유형 관리 (수정)" collapsed={collapsed} />
         </div>
       </nav>
 
