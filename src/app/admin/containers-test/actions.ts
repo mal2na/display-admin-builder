@@ -11,7 +11,8 @@ import { benefitTypes } from '@/lib/benefit-corner-types';
 export async function addTestTemplate(containerId: string, formData: FormData) {
   // 템플릿명·조건그룹은 더 이상 모달에서 받지 않는다 — 빌더(템플릿 기본 정보)에서 설정한다(2026-11-06).
   //  바로 생성하고 빌더로 진입하므로 기본값으로 채운다.
-  const name = String(formData.get('name') ?? '').trim() || '새 템플릿';
+  //  SB v0.41 PG558: 진입 시 모든 입력값 Default — 템플릿명은 빈 값, 전시 여부 N(2026-12-14). DB 컬럼이 필수라 빈 문자열로 둔다.
+  const name = String(formData.get('name') ?? '').trim();
   const conditionGroup = String(formData.get('conditionGroup') ?? '').trim() || '로그인';
 
   const template = await prisma.template.create({
@@ -20,7 +21,7 @@ export async function addTestTemplate(containerId: string, formData: FormData) {
       name,
       conditionGroup,
       isDefault: false,
-      displayOn: true,
+      displayOn: false,
       status: 'DRAFT',
       version: 1,
     },
@@ -163,4 +164,37 @@ export async function duplicateTestTemplate(containerId: string, templateId: str
     },
   });
   revalidatePath(`/admin/containers-test/c/${containerId}`);
+}
+
+// 템플릿 기본 정보 저장 — 빌더 '임시 저장'·'저장'(SB v0.41 PG558 4-1~4-7, 10-2·10-3). 2026-12-14.
+//  기본 템플릿 Y면 같은 컨테이너의 다른 템플릿 기본 지정을 해제하고 컨테이너 기본 템플릿으로 지정한다.
+//  (SB: 교체는 컨테이너 승인 완료 시 반영 — 컨테이너 승인 흐름이 아직 없어 저장 시점에 반영한다.)
+export async function saveBuilderTemplateMeta(templateId: string, meta: {
+  name: string; conditionGroup: string; isDefault: boolean; startAt: string | null; endAt: string | null;
+  startAtOnApproval: boolean; displayOn: boolean; memo: string | null;
+}) {
+  const current = await prisma.template.findUnique({ where: { id: templateId }, select: { containerId: true } });
+  if (!current) throw new Error('Template을 찾을 수 없습니다.');
+  const toDate = (v: string | null) => { if (!v) return null; const d = new Date(v); return Number.isNaN(d.getTime()) ? null : d; };
+  await prisma.template.update({
+    where: { id: templateId },
+    data: {
+      name: meta.name.trim().slice(0, 30),
+      conditionGroup: meta.conditionGroup || '로그인',
+      memo: meta.memo?.trim() ? meta.memo.trim().slice(0, 100) : null,
+      displayOn: meta.displayOn,
+      startAtOnApproval: meta.startAtOnApproval,
+      startAt: meta.startAtOnApproval ? null : toDate(meta.startAt),
+      endAt: toDate(meta.endAt),
+      isDefault: meta.isDefault,
+    },
+  });
+  if (meta.isDefault) {
+    await prisma.$transaction([
+      prisma.template.updateMany({ where: { containerId: current.containerId, id: { not: templateId } }, data: { isDefault: false } }),
+      prisma.container.update({ where: { id: current.containerId }, data: { defaultTemplateId: templateId } }),
+    ]);
+  }
+  revalidatePath(`/admin/containers-test/c/${current.containerId}`);
+  revalidatePath(`/admin/containers-test/t/${templateId}`);
 }

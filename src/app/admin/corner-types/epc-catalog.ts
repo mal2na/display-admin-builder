@@ -1,4 +1,4 @@
-import type { ProductOption } from './corner-type-manager';
+import type { ProductOption } from './corner-type-core';
 // EPC 상품 조회 결과 기반 카탈로그 — 100종(이동전화·기기·제휴·범용). 2026-11-05 사용자 제공 JSON(EPC상품_조회결과).
 export const EPC_PRODUCT_CATALOG: ProductOption[] = [
   { key: '003456', title: '5G 프리미엄', brand: '요금제', imageUrl: null, price: '99,000원', badge: '판매예정', category: '요금제' },

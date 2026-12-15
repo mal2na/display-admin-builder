@@ -1,13 +1,6 @@
-// 코너 유형 관리 — 메인은 혜택형 11종(기존 리스트/카드 스타일 재현), 백업(?edit=1)은 레거시 전체 매니저(2026-11-23 재구성).
-//  · 메인(/admin/corner-types)         → BenefitTypeList (혜택형만, preset-shape-groups 기반)
-//  · 백업(/admin/corner-types?edit=1)  → 기존 CornerTypeManager (DB CornerType 전체) — '코너 유형 관리 (수정)' 사이드바 링크
+// 코너 유형 관리 — 지금 코너 유형 목록(조회 전용). 레거시 전체 매니저(?edit=1)는 2026-12-14 삭제.
 import fs from 'fs';
 import path from 'path';
-import { prisma } from '@/lib/prisma';
-import { CornerTypeManager, type CornerTypeRow } from './corner-type-manager';
-import { getBuiltCornerOptions } from './built-options';
-import { toCornerTypeRow } from './row-map';
-import { cornerToPreviewCorner, PLACED_CORNER_INCLUDE, PLACED_CORNER_ORDER } from './preview-corner';
 import { benefitTypes } from '@/lib/benefit-corner-types';
 import { BenefitTypeList, type BenefitTypeRow } from './benefit-type-list';
 
@@ -53,34 +46,8 @@ function benefitRows(): BenefitTypeRow[] {
   return [...rows, ...extra];
 }
 
-export default async function CornerTypesPage({ searchParams }: { searchParams?: Promise<{ edit?: string }> }) {
-  const sp = (await searchParams) ?? {};
-
-  // 백업 모드(?edit=1) — 레거시 전체 코너 유형 매니저(DB 기반).
-  if (sp.edit === '1') {
-    const [rows, auditRows, builtOptions, placedCorners, madeCorners] = await Promise.all([
-      prisma.cornerType.findMany({ orderBy: { typeId: 'asc' } }),
-      prisma.auditLog.findMany({ where: { targetType: 'CornerType' }, orderBy: { changedAt: 'desc' }, select: { targetId: true, actor: true } }),
-      getBuiltCornerOptions(),
-      prisma.corner.findMany({ where: { sourceCornerTypeId: { not: null }, templateCorners: { some: {} } }, include: PLACED_CORNER_INCLUDE, orderBy: PLACED_CORNER_ORDER }),
-      prisma.corner.findMany({ where: { sourceCornerTypeId: { not: null } }, select: { sourceCornerTypeId: true } }),
-    ]);
-    const usedTypeIds = new Set(madeCorners.map((c) => c.sourceCornerTypeId));
-    const lastActor = new Map<string, string>();
-    for (const a of auditRows) if (a.targetId && !lastActor.has(a.targetId)) lastActor.set(a.targetId, a.actor);
-    const previewByType = new Map<string, ReturnType<typeof cornerToPreviewCorner>>();
-    for (const c of placedCorners) {
-      if (c.sourceCornerTypeId && !previewByType.has(c.sourceCornerTypeId)) previewByType.set(c.sourceCornerTypeId, cornerToPreviewCorner(c));
-    }
-    const types: CornerTypeRow[] = rows.map((r) => ({ ...toCornerTypeRow(r, lastActor.get(r.id) ?? null), previewCorner: previewByType.get(r.id) ?? null, used: usedTypeIds.has(r.id) }));
-    return (
-      <div className="px-12 py-9 pb-28">
-        <CornerTypeManager types={types} builtOptions={builtOptions} />
-      </div>
-    );
-  }
-
-  // 메인 — 혜택형 코너 유형 11종(리스트/카드 스타일).
+export default async function CornerTypesPage() {
+  // 코너 유형 목록(조회 전용). 레거시 전체 코너 유형 매니저(?edit=1)는 2026-12-14 삭제.
   return (
     <div className="px-12 py-9 pb-28">
       <BenefitTypeList rows={benefitRows()} />

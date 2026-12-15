@@ -540,7 +540,7 @@ export const CORNER_TYPE_PURPOSE: Record<CornerType, string> = {
   배너형: '배너 캠페인 관리에서 등록한 배너를 불러와 노출한다(소재·문구는 코너에서 직접 만들지 않음). 단일형=배너 1개, 스와이프형=배너 여러 개.',
   '혜택·오퍼형': '고객이 받을 수 있는 혜택, 쿠폰, 제휴 오퍼를 제안한다.',
   // 혜택형 = SB 혜택 프리셋(홈-혜택) 기반 코너. 상황(데이터 부족·소멸 임박·약정 종료 등)에 맞는 혜택 카드를 노출한다.
-  '혜택형': '상황 맞춤 혜택 카드를 노출한다(홈-혜택 프리셋 기반 · 상단 이미지/바코드/리스트/캐러셀 변형).',
+  '혜택형': '상황 맞춤 혜택 카드를 노출한다(홈-혜택 프리셋 기반 · 코너 대표 이미지/바코드/리스트/캐러셀 변형).',
   // 업무 진입형 = 진입(탭·메뉴) + 상태/프로필 안내까지 통합(2026-10-29). 상태안내·프로필·리스트·칩 배열을 품는다.
   '업무 진입형': '조회·변경·신청·납부 업무로 바로 이동시키고, 고객 상태·보유 정보·프로필을 안내한다.',
   '콘텐츠 안내형': '이용 가이드, 설명, 추천 콘텐츠를 제공한다.',
@@ -616,6 +616,8 @@ export function cornerTypeDisplay(top: string, mid: string, layout: string): { t
   const toType = (v: string) => v.replace(/형$/, '타입');
   if (/^업무\s?진입형$/.test(top)) return { type: top, sub: toType(mid) };
   if (mid === '바코드형') return { type: mid, sub: '-' };
+  // 추천형(메인형) — 띄어쓰기 없이 '타이틀+추천카드타입' / '추천카드타입'(2026-12-14 사용자: 모든 곳에서 동일하게). 저장값('타이틀 + 추천 카드')은 그대로.
+  if (mid === '추천형') return { type: mid, sub: /타이틀/.test(layout) ? '타이틀+추천카드타입' : '추천카드타입' };
   return { type: mid || top, sub: toType(layout) };
 }
 
@@ -763,7 +765,7 @@ export const CORNER_TYPE_SPECS: Partial<Record<CornerType, CornerTypeSpec>> = {
     options: ['배너', 'CTA'], minItems: 1, maxItems: 3, rows: 1,
     layouts: [
       { layout: '세로형', required: [CORNER_TITLE, LABEL_TEXT, ITEM_IMAGE, ITEM_TITLE], optional: [SUBTEXT, PRICE, DISCOUNT, PERIOD],
-        note: '상단 이미지 없는 기본 혜택 카드(1~3개). 데이터 부족·소멸 임박 등 상황 맞춤 혜택.' },
+        note: '코너 대표 이미지 없는 기본 혜택 카드(1~3개). 데이터 부족·소멸 임박 등 상황 맞춤 혜택.' },
       { layout: '세로형+배너', required: [CORNER_TITLE, LABEL_TEXT, ITEM_IMAGE, ITEM_TITLE], optional: [SUBTEXT, PRICE, DISCOUNT, PERIOD],
         note: '상단 대표 이미지(배너) + 혜택 카드. 멤버십 바코드는 옵션(코너 유형에서 On/Off)으로 하단에 추가.' },
       { layout: '리스트형', required: [CORNER_TITLE, FD('List', '리스트', 'item', { asIs: 'CellRightTable' })], minItems: 2, maxItems: 8,
@@ -1048,7 +1050,7 @@ export const CORNER_EXPOSURE_CONDITIONS: Record<CornerType, CornerExposure> = {
   '혜택형': {
     when: '상황(데이터 부족·소멸 임박·약정 종료·가입 기념 등)에 맞는 혜택을 제안할 때.',
     notes: [
-      '세로형: 상단 이미지 없는 기본 혜택 카드(1~3개).',
+      '세로형: 코너 대표 이미지 없는 기본 혜택 카드(1~3개).',
       '세로형(상단 이미지형): 상단 대표 이미지(배너) + 혜택 카드. 멤버십 바코드는 옵션(On/Off)으로 하단 추가.',
       '리스트형: 좌 라벨/우 값 적립·내역 리스트(포인트·쿠폰 적립 현황).',
       '가로형(상품 캐러셀)·상품 카드형: 기기·상품 지원, 약정 종료 보상 등 상품 카드.',
@@ -1301,23 +1303,28 @@ export type ContainerType = (typeof CONTAINER_TYPES)[number];
 export const CONTAINER_STATUSES = ['active', 'inactive'] as const;
 export type ContainerStatus = (typeof CONTAINER_STATUSES)[number];
 
-// 컨테이너 승인 워크플로우 상태 — 전시(active/inactive)와 별개. 승인 후에 전시로 나갈 수 있다.
+// 컨테이너 승인 상태 — 승인 공통(BO-MNG-COMM-PG001) 6종(2026-12-15 Figma 컨테이너 SB 정렬). 전시(active/inactive)와 별개.
+//  스테이징 저장=임시저장(DRAFT), 상용 저장=저장완료(SAVED) → 승인 요청=승인대기(REVIEW) → 승인완료/승인반려, 승인대기에서 요청 취소=요청취소(CANCELED).
 export const CONTAINER_APPROVAL_STATUSES = [
-  { key: 'DRAFT', label: '작성중' },
-  { key: 'REVIEW', label: '승인 대기' },
-  { key: 'APPROVED', label: '승인 완료' },
-  { key: 'REJECTED', label: '반려' },
+  { key: 'DRAFT', label: '임시저장' },
+  { key: 'SAVED', label: '저장완료' },
+  { key: 'REVIEW', label: '승인대기' },
+  { key: 'APPROVED', label: '승인완료' },
+  { key: 'REJECTED', label: '승인반려' },
+  { key: 'CANCELED', label: '요청취소' },
 ] as const;
 export type ContainerApprovalStatusKey = (typeof CONTAINER_APPROVAL_STATUSES)[number]['key'];
 export const CONTAINER_APPROVAL_STATUS_LABEL: Record<string, string> = Object.fromEntries(
   CONTAINER_APPROVAL_STATUSES.map((s) => [s.key, s.label]),
 );
-// 허용 전이: 작성중/반려 → 승인 대기 → 승인 완료/반려. 승인 완료 후 수정 시 작성중으로 회귀.
+// 허용 전이: 저장완료/요청취소/승인반려 → 승인대기 → 승인완료/승인반려/요청취소. 수정 저장 시 저장완료(상용)·임시저장(스테이징)으로.
 export const CONTAINER_APPROVAL_TRANSITIONS: Record<string, ContainerApprovalStatusKey[]> = {
-  DRAFT: ['REVIEW'],
-  REVIEW: ['APPROVED', 'REJECTED'],
-  REJECTED: ['REVIEW'],
-  APPROVED: ['DRAFT'],
+  DRAFT: ['REVIEW', 'SAVED'],
+  SAVED: ['REVIEW'],
+  CANCELED: ['REVIEW'],
+  REVIEW: ['APPROVED', 'REJECTED', 'CANCELED'],
+  REJECTED: ['REVIEW', 'SAVED'],
+  APPROVED: ['DRAFT', 'SAVED'],
 };
 
 // ── 컨테이너 폐기(삭제 대체) 승인 상태 ──

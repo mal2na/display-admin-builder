@@ -1,7 +1,7 @@
 'use client';
 // 혜택형 코너 유형 미리보기/속성 — 기존 코너 유형 관리의 렌더러를 '그대로' 재사용(2026-11-23 사용자 요청).
 //  혜택형(중분류·레이아웃) → 기존 baseCategory/typeDetail/componentType로 매핑 → cornerRowPreview + DevicePreview(미리보기) · CornerFieldList(코너 속성).
-import { cornerRowPreview, EMPTY_CORNER_TYPE, type CornerTypeRow } from './corner-type-manager';
+import { cornerRowPreview, EMPTY_CORNER_TYPE, type CornerTypeRow } from './corner-type-core';
 import { benefitMap, hasLandingLink } from '@/lib/benefit-corner-types';
 import { BenefitPreviewCard, benefitItemPh, type BenefitDesign } from '@/components/preview/benefit-card';
 import type { PreviewCorner, PreviewAtom, PreviewComponent } from '@/components/preview/blocks';
