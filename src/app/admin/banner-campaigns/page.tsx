@@ -1,45 +1,35 @@
-// SB BO-AIM-ETC-PG061 배너 캠페인 관리 목록
+// 배너 캠페인 관리 목록 — BO-AIM-DSP-PG501
 import { prisma } from '@/lib/prisma';
+import { bannerMedia } from '@/lib/top-media';
 import { BannerList, type BannerRow } from './banner-list';
-import { bannerMedia, bannerStillUrl } from '@/lib/top-media';
+import { isDirect, parseRows, type BannerRowData } from './banner-model';
 
 export const dynamic = 'force-dynamic';
 
-const APPROVAL_LABEL: Record<string, string> = { requested: '승인요청', approved: '승인완료', rejected: '반려', cancelled: '요청취소', draft: '임시저장' };
-const iso = (d: Date | null | undefined) => (d ? new Date(d).toISOString() : null);
-
-// 목록 썸네일(2026-10-06 사용자 요청: 어떤 배너인지 보이게) — 대표 유형상세 1개를 뽑아 이미지형/텍스트형 프리뷰로 넘긴다.
-function previewOf(typeDetails: string | null, thumbnailUrl: string | null): BannerRow['preview'] {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let arr: any[] = [];
-  try { const a = JSON.parse(typeDetails ?? ''); if (Array.isArray(a)) arr = a; } catch { /* noop */ }
-  const rep = arr.find((t) => t && t.useYn !== false && (t.imageUrl || t.title || t.rightImageUrl || bannerMedia(t))) ?? arr.find((t) => t && t.useYn !== false) ?? arr[0];
-  if (rep) {
-    // HTML·로띠 소재 — 목록은 가볍게: HTML은 본문만, 로띠는 대체 이미지로.
-    const media = bannerMedia(rep);
-    if (media) return { imageUrl: bannerStillUrl(rep) || null, html: media.mode === 'html' ? media.html ?? null : null, f: null, detail: rep.detail ?? null };
-    if (rep.imageUrl) return { imageUrl: rep.imageUrl, f: null, detail: rep.detail ?? null };
-    return { imageUrl: null, f: rep, detail: rep.detail ?? null };
-  }
-  if (thumbnailUrl) return { imageUrl: thumbnailUrl, f: null, detail: null };
-  return null;
+// 썸네일 = 첫 번째 배너 소재. 목록을 가볍게 하려고 로띠 파일은 대체 이미지로 바꿔 보낸다.
+function previewOf(json: string | null): BannerRowData | null {
+  const r = parseRows(json)[0];
+  if (!r) return null;
+  const m = bannerMedia(r);
+  if (m?.mode === 'lottie') return m.fallbackUrl ? { type: r.type, detail: r.detail, useYn: true, imageUrl: m.fallbackUrl } : null;
+  if (m) return { type: r.type, detail: r.detail, useYn: true, topMedia: { mode: 'html', html: m.html } };
+  const { topMedia: _drop, ...rest } = r;
+  return (isDirect(r.type) ? r.title || r.rightImageUrl : r.imageUrl) ? rest : null;
 }
 
-export default async function BannerCampaignsPage() {
-  const rows = await prisma.bannerCampaign.findMany({ orderBy: { createdAt: 'desc' } });
+export default async function BannerCampaignsPage({ searchParams }: { searchParams: { back?: string } }) {
+  const rows = await prisma.bannerCampaign.findMany({ orderBy: [{ createdAt: 'desc' }, { campaignCode: 'desc' }], include: { history: { where: { status: 'approved' }, orderBy: { version: 'desc' }, take: 1 } } });
+  // 기본 조회 기간 = 최근 1개월(한국 시간)
+  const kst = new Date(Date.now() + 9 * 3600000);
+  const ago = new Date(kst); ago.setUTCMonth(ago.getUTCMonth() - 1);
   const list: BannerRow[] = rows.map((r) => ({
-    id: r.id,
-    campaignCode: r.campaignCode,
-    title: r.title,
-    exposeYn: r.exposeYn,
-    publishStart: iso(r.publishStart),
-    publishEnd: iso(r.publishEnd),
-    approvalLabel: APPROVAL_LABEL[r.approvalStatus] ?? r.approvalStatus,
-    createdBy: r.createdBy ?? '-',
-    createdAt: iso(r.createdAt),
-    updatedBy: r.updatedBy ?? r.createdBy ?? '-',
-    updatedAt: iso(r.updatedAt),
-    preview: previewOf(r.typeDetails, r.thumbnailUrl),
+    id: r.id, code: r.campaignCode, title: r.title, exposeYn: r.exposeYn, approvalStatus: r.approvalStatus,
+    publishStart: r.publishStart?.toISOString() ?? null, publishEnd: r.publishEnd?.toISOString() ?? null,
+    createdBy: r.createdBy, createdAt: r.createdAt.toISOString(),
+    // 최종 수정은 승인 완료 버전 기준. 승인 이력이 없으면 마지막 저장 기준.
+    editor: r.history[0]?.requester ?? r.updatedBy ?? r.createdBy,
+    editedAt: (r.history[0]?.requestedAt ?? r.updatedAt).toISOString(),
+    preview: previewOf(r.typeDetails),
   }));
-  return <BannerList rows={list} />;
+  return <BannerList rows={list} from={ago.toISOString().slice(0, 10)} to={kst.toISOString().slice(0, 10)} restore={searchParams.back === '1'} />;
 }

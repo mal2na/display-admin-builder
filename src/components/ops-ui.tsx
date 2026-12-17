@@ -150,14 +150,17 @@ export function Pager({
   totalPages,
   onChange,
   showEdge = true,
+  always = false,
 }: {
   page: number;
   totalPages: number;
   onChange: (p: number) => void;
   /** 처음(⟪)·마지막(⟫) 버튼 노출 */
   showEdge?: boolean;
+  /** 1페이지뿐이어도 노출(화살표는 비활성) */
+  always?: boolean;
 }) {
-  if (totalPages <= 1) return null;
+  if (totalPages <= 1 && !always) return null;
   const go = (p: number) => onChange(Math.min(Math.max(1, p), totalPages));
 
   // 현재 페이지가 들어가는 9칸 창 + (뒤가 남으면) … + 마지막 페이지

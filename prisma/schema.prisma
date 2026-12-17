@@ -981,6 +981,7 @@ model BannerCampaignHistory {
   requester  String?
   manager    String?
   requestedAt   DateTime?
+  requestReason String?  // 승인 요청 시 입력한 사유
   processedAt   DateTime?
   processReason String?
   changeNote    String?
