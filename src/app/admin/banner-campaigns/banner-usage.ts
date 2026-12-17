@@ -39,6 +39,12 @@ export async function getBannerUsage(campaignIds: string[]): Promise<Record<stri
   });
   const map: Record<string, BannerUsage[]> = {};
   const seen: Record<string, Set<string>> = {};
+  const add = (cid: string, u: BannerUsage) => {
+    const key = `${u.containerId}|${u.templateId}|${u.cornerName}|${u.sizeDetail ?? ''}`;
+    if ((seen[cid] ??= new Set<string>()).has(key)) return;
+    seen[cid].add(key);
+    (map[cid] ??= []).push(u);
+  };
   for (const c of comps) {
     const cid = c.sourceCampaignId;
     if (!cid) continue;
@@ -47,11 +53,7 @@ export async function getBannerUsage(campaignIds: string[]): Promise<Record<stri
       for (const tc of cc.corner.templateCorners) {
         const t = tc.template;
         if (t.archivedAt) continue; // 보관된 템플릿 제외
-        const key = `${t.container.id}|${t.id}|${cornerName}`;
-        (seen[cid] ??= new Set<string>());
-        if (seen[cid].has(key)) continue;
-        seen[cid].add(key);
-        (map[cid] ??= []).push({
+        add(cid, {
           containerId: t.container.id, containerName: t.container.name, containerType: t.container.containerType,
           templateId: t.id, templateName: t.name, templateStatus: t.status, cornerName,
           sizeDetail: cc.corner.layoutDetail ?? null,
@@ -59,5 +61,31 @@ export async function getBannerUsage(campaignIds: string[]): Promise<Record<stri
       }
     }
   }
+  // 빌더에서 담은 배너는 코너 저장본(TemplateCorner.contentJson)에 '캠페인명 + 규격'으로만 남는다 → 이름과 규격으로 되찾는다.
+  //  캠페인 ID가 함께 저장되지 않아, 편성 뒤 캠페인명을 바꾸면 연결을 찾지 못한다(빌더가 ID를 저장하면 ID 비교로 교체).
+  const [campaigns, placed] = await Promise.all([
+    prisma.bannerCampaign.findMany({ where: { id: { in: campaignIds } }, select: { id: true, title: true } }),
+    prisma.templateCorner.findMany({
+      where: { contentJson: { not: null }, corner: { cornerType: '배너형' }, template: { archivedAt: null } },
+      select: { contentJson: true, corner: { select: { name: true, mainTitle: true } }, template: { select: { id: true, name: true, status: true, container: { select: { id: true, name: true, containerType: true } } } } },
+    }),
+  ]);
+  for (const tc of placed) {
+    let comps2: { name?: string; atoms?: { name?: string; content?: string | null }[] }[] = [];
+    try { comps2 = JSON.parse(tc.contentJson!)?.preview?.components ?? []; } catch { continue; }
+    for (const comp of comps2) {
+      const size = comp.atoms?.find((x) => x.name === 'INFO')?.content ?? null;
+      for (const b of campaigns.filter((x) => x.title === comp.name)) {
+        add(b.id, {
+          containerId: tc.template.container.id, containerName: tc.template.container.name, containerType: tc.template.container.containerType,
+          templateId: tc.template.id, templateName: tc.template.name, templateStatus: tc.template.status,
+          cornerName: tc.corner.mainTitle?.split('\n')[0]?.trim() || tc.corner.name, sizeDetail: size,
+        });
+      }
+    }
+  }
   return map;
 }
+
+/** 노출 위치 표기 — 컨테이너명 > 템플릿명 > 코너명 */
+export const placementText = (u: BannerUsage) => `${u.containerName} > ${u.templateName} > ${u.cornerName}`;

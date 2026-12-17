@@ -1,164 +1,146 @@
 'use client';
-
-// SB BO-AIM-ETC-PG061 배너 캠페인 관리 목록 — 검색 영역 + 목록 + 등록.
-//  디자인 시스템: accent #3617ce · 헤더/필터 #f8f9fb · 보더 #e8ecef · 13px 레귤러.
-import { useMemo, useState } from 'react';
+// 배너 캠페인 관리 목록(PG501) — 2026-12-17 Figma SB 기준 재작성. 검색어 · 전시 상태 · 전시 기간 · 승인 상태(AND) + 목록 10건씩.
+import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ComposedBanner, type ComposeFields } from './composed-banner';
-import { FilterPanel, ListHeader, ListBottom, THEAD_TR_CLS, TBODY_TR_CLS, YN } from '@/components/ops-ui';
+import { FilterPanel, Pager, TABLE_CLS, TBODY_TR_CLS, THEAD_TR_CLS } from '@/components/ops-ui';
 import { PageHeader } from '@/components/page-header';
-import { CHIP_BASE } from '@/lib/display-taxonomy';
+import { BTN_PRI, DateRange, EmptyRow, INPUT_CLS, SELECT_CLS, overOneYear } from '../containers-test/ct-ui';
+import { BannerVisual, Chip } from './ui';
+import { APPROVALS, approvalOf, EXPOSES, exposeOf, fmtDT, fmtPeriod, type BannerRowData } from './banner-model';
 
 export type BannerRow = {
-  id: string; campaignCode: string; title: string; exposeYn: boolean;
-  publishStart: string | null; publishEnd: string | null; approvalLabel: string;
-  createdBy: string; createdAt: string | null; updatedBy: string; updatedAt: string | null;
-  // 목록 썸네일 — 대표 유형상세(이미지형=imageUrl / 텍스트형=조립 필드 f)(2026-10-06)
-  preview: { imageUrl: string | null; f: ComposeFields | null; detail: string | null } | null;
+  id: string; code: string; title: string; exposeYn: boolean; publishStart: string | null; publishEnd: string | null; approvalStatus: string;
+  createdBy: string | null; createdAt: string; editor: string | null; editedAt: string; preview: BannerRowData | null;
 };
+const PER = 10;
+const STORE = 'banner-campaign-list'; // 상세에서 [목록]으로 돌아올 때 쓰는 직전 조회 조건·페이지
+type F = { field: 'code' | 'title' | 'editor'; q: string; expose: string[]; from: string; to: string; approval: string[] };
+const ALL_EX = EXPOSES.map((e) => e.v as string);
+const ALL_AP = APPROVALS.map((a) => a.v as string);
 
-// 목록 미리보기 — 실제 배너를 자연 크기(NAT)로 렌더한 뒤 통째로 축소(transform scale).
-//  이렇게 하면 '프리뷰 안의 텍스트'도 함께 작아져 안 터지고, 프리뷰 자체도 작게 보인다(2026-10-07 사용자 요청).
-const NAT_W = 330; // 텍스트가 안 터지는 자연 폭(상세 배너 비율)
-const NAT_H = 104;
-const THUMB_SCALE = 0.6; // → 표시 크기 ~198×62
-const THUMB_W = Math.round(NAT_W * THUMB_SCALE);
-const THUMB_H = Math.round(NAT_H * THUMB_SCALE);
-function BannerThumb({ preview }: { preview: BannerRow['preview'] }) {
-  if (preview?.imageUrl) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={preview.imageUrl} alt="" style={{ width: THUMB_W, height: THUMB_H }} className="rounded-lg object-cover" />;
-  }
-  if (preview?.f) {
-    return (
-      <div style={{ width: THUMB_W, height: THUMB_H }} className="overflow-hidden rounded-lg">
-
-        <div style={{ width: NAT_W, height: NAT_H, transform: `scale(${THUMB_SCALE})`, transformOrigin: 'top left' }}>
-          <ComposedBanner f={preview.f} width={NAT_W} height={NAT_H} preview />
+/** 체크박스 드롭다운 — '전체'는 모두 선택과 같고, 하나라도 풀면 해제된다. */
+function MultiSelect({ label, options, value, onChange }: { label: string; options: { v: string; label: string }[]; value: string[]; onChange: (v: string[]) => void }) {
+  const [open, setOpen] = React.useState(false);
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    const f = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', f); document.addEventListener('keydown', k);
+    return () => { document.removeEventListener('mousedown', f); document.removeEventListener('keydown', k); };
+  }, [open]);
+  const all = value.length === options.length;
+  const text = all ? '전체' : value.length ? options.filter((o) => value.includes(o.v)).map((o) => o.label).join(', ') : '선택';
+  const item = 'flex cursor-pointer items-center gap-2 whitespace-nowrap px-3 py-2 text-[14px] text-[var(--ink)] hover:bg-[var(--th)]';
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)} className={cn(SELECT_CLS, 'flex w-[160px] items-center justify-between gap-1')}>
+        <span className="truncate">{text}</span><ChevronDown className="h-4 w-4 shrink-0 text-[var(--ink3)]" />
+      </button>
+      {open && (
+        <div className="absolute left-0 top-[42px] z-20 min-w-full rounded-[8px] border border-[var(--line2)] bg-white py-1 shadow-[0_0_8px_-2px_#0000001f]">
+          <label className={item}><input type="checkbox" className="h-4 w-4 accent-[var(--ac)]" checked={all} onChange={() => onChange(all ? [] : options.map((o) => o.v))} />전체</label>
+          {options.map((o) => <label key={o.v} className={item}><input type="checkbox" className="h-4 w-4 accent-[var(--ac)]" checked={value.includes(o.v)} onChange={() => onChange(value.includes(o.v) ? value.filter((x) => x !== o.v) : [...value, o.v])} />{o.label}</label>)}
         </div>
-      </div>
-    );
-  }
-  return <div style={{ width: THUMB_W, height: THUMB_H }} className="flex items-center justify-center rounded-md border border-dashed border-[#dce0e5] bg-[#f8f9fb] text-[11px] text-slate-300">미등록</div>;
+      )}
+    </div>
+  );
 }
 
-const APPROVAL_TONE: Record<string, string> = {
-  승인완료: 'bg-[#C8F6E1] text-[#038E52]', 승인요청: 'bg-[#DCE0E5] text-[#454F59]',
-  반려: 'bg-[#FFDCDC] text-[#ED3B3E]', 요청취소: 'bg-[#FFE4C4] text-[#D66400]', 임시저장: 'bg-[#DCE0E5] text-[#454F59]',
-};
-function fmtDT(iso: string | null) {
-  if (!iso) return '-';
-  const d = new Date(iso); const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-}
-const selectCls = 'sel';
-const inputCls = 'inp';
-const PER_PAGE = 10;
-
-type F = { field: string; q: string; expose: string; from: string; to: string; approval: string };
-const DEF: F = { field: '배너캠페인 ID', q: '', expose: '전체', from: '', to: '', approval: '전체' };
-
-export function BannerList({ rows }: { rows: BannerRow[] }) {
+export function BannerList({ rows, from, to, restore }: { rows: BannerRow[]; from: string; to: string; restore: boolean }) {
   const router = useRouter();
-  const [draft, setDraft] = useState<F>(DEF);
-  const [applied, setApplied] = useState<F>(DEF);
-  const [page, setPage] = useState(1);
-  const set = (p: Partial<F>) => setDraft((d) => ({ ...d, ...p }));
+  const def: F = { field: 'code', q: '', expose: ALL_EX, from, to, approval: ALL_AP };
+  const [f, setF] = React.useState<F>(def);
+  const [applied, setApplied] = React.useState<F>(def);
+  const [page, setPage] = React.useState(1);
+  const [err, setErr] = React.useState('');
+  const dateRef = React.useRef<{ focusEmpty: () => boolean }>(null);
+  const topRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!restore) return;
+    try { const s = JSON.parse(sessionStorage.getItem(STORE) ?? ''); setF(s.f); setApplied(s.f); setPage(s.page); } catch { /* 저장된 조건 없음 */ }
+  }, [restore]);
 
-  const filtered = useMemo(() => {
-    const f = applied;
+  const reversed = !!f.from && !!f.to && f.to < f.from;
+  const dateErr = reversed ? '기간 설정이 올바르지 않습니다. 종료일이 시작일보다 빠를 수 없습니다.' : err;
+  const search = () => {
+    if (dateRef.current?.focusEmpty() || reversed) return;
+    if (overOneYear(f.from, f.to)) return setErr('조회 기간은 1년 이내로 설정하세요.');
+    setErr(''); setApplied(f); setPage(1);
+  };
+  const found = React.useMemo(() => {
+    const lo = new Date(`${applied.from}T00:00:00`).getTime(); const hi = new Date(`${applied.to}T23:59:59`).getTime();
+    const q = applied.q.trim().toLowerCase();
     return rows.filter((r) => {
-      if (f.expose !== '전체' && (f.expose === '전시' ? !r.exposeYn : r.exposeYn)) return false;
-      if (f.approval !== '전체' && r.approvalLabel !== f.approval) return false;
-      // 전시기간 겹침 필터
-      if (f.from && r.publishEnd && r.publishEnd.slice(0, 10) < f.from) return false;
-      if (f.to && r.publishStart && r.publishStart.slice(0, 10) > f.to) return false;
-      if (f.q.trim()) {
-        const q = f.q.trim().toLowerCase();
-        const hay = f.field === '배너캠페인명' ? r.title : r.campaignCode;
-        if (!(hay ?? '').toLowerCase().includes(q)) return false;
-      }
-      return true;
+      if (applied.expose.length && applied.expose.length < ALL_EX.length && !applied.expose.includes(exposeOf(r) ?? '')) return false;
+      if (applied.approval.length && applied.approval.length < ALL_AP.length && !applied.approval.includes(approvalOf(r.approvalStatus).v)) return false;
+      if ((r.publishStart && new Date(r.publishStart).getTime() > hi) || (r.publishEnd && new Date(r.publishEnd).getTime() < lo)) return false;
+      if (!q) return true;
+      return applied.field === 'code' ? r.code.toLowerCase() === q : (applied.field === 'title' ? r.title : r.editor ?? '').toLowerCase().includes(q);
     });
   }, [rows, applied]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
-  const curPage = Math.min(page, totalPages);
-  const paged = filtered.slice((curPage - 1) * PER_PAGE, curPage * PER_PAGE);
-  const period = (r: BannerRow) => (r.publishStart || r.publishEnd) ? `${fmtDT(r.publishStart)} ~ ${fmtDT(r.publishEnd)}` : '-';
+  const pages = Math.max(1, Math.ceil(found.length / PER));
+  const cur = Math.min(page, pages);
+  const open = (id: string) => {
+    try { sessionStorage.setItem(STORE, JSON.stringify({ f: applied, page: cur })); } catch { /* 저장 불가 — 기본 조건으로 돌아온다 */ }
+    router.push(`/admin/banner-campaigns/${id}`);
+  };
 
   return (
     <div className="px-12 py-9 pb-28">
-      <PageHeader
-        trail={['운영관리', '배너 캠페인 관리']}
-        title="배너 캠페인 관리"
-      />
-
-      {/* 검색 영역 — 참고 디자인 .ft 폼 테이블 + .sbtn */}
-      <div className="mt-6">
-        <FilterPanel
-          // 한 줄로 — 전시여부·승인상태·전시기간·검색 항목(남는 폭)을 한 행에(2026-10-13 사용자 요청).
-          rows={[
-            [
-              ['전시여부', <select key="ex" value={draft.expose} onChange={(e) => set({ expose: e.target.value })} className={selectCls}>{['전체', '전시', '미전시'].map((o) => <option key={o}>{o}</option>)}</select>],
-              ['승인상태', <select key="av" value={draft.approval} onChange={(e) => set({ approval: e.target.value })} className={selectCls}>{['전체', '승인요청', '승인완료', '반려', '요청취소'].map((o) => <option key={o}>{o}</option>)}</select>],
-              ['전시기간', (
-                <span key="pd" className="rng">
-                  <input type="date" value={draft.from} onChange={(e) => set({ from: e.target.value })} className={inputCls} />
-                  <span className="text-[var(--ink3)]">~</span>
-                  <input type="date" value={draft.to} onChange={(e) => set({ to: e.target.value })} className={inputCls} />
-                </span>
-              )],
-              ['검색 항목', (
-                <span key="q" className="rng">
-                  <select value={draft.field} onChange={(e) => set({ field: e.target.value, q: '' })} className={selectCls}>{['배너캠페인 ID', '배너캠페인명'].map((o) => <option key={o}>{o}</option>)}</select>
-                  <input value={draft.q} onChange={(e) => set({ q: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && (setApplied(draft), setPage(1))} placeholder="검색어를 입력하세요" className={inputCls} />
-                </span>
-              )],
-            ],
-          ]}
-          onReset={() => { setDraft(DEF); setApplied(DEF); setPage(1); }}
-          onSearch={() => { setApplied(draft); setPage(1); }}
-        />
+      <PageHeader trail={['전시관리', '배너 캠페인 관리']} title="배너 캠페인 관리" />
+      <div className="mt-8">
+        <FilterPanel onReset={() => { setF(def); setErr(''); }} onSearch={search} rows={[[
+          ['검색어', <React.Fragment key="q">
+            <select aria-label="검색 항목" value={f.field} onChange={(e) => setF({ ...f, field: e.target.value as F['field'] })} className={cn(SELECT_CLS, 'w-[150px]')}><option value="code">배너 캠페인 ID</option><option value="title">배너 캠페인명</option><option value="editor">최종 수정자</option></select>
+            <input aria-label="검색어" value={f.q} maxLength={50} onChange={(e) => setF({ ...f, q: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) search(); }} placeholder="검색 항목을 선택 후 입력하세요" className={cn(INPUT_CLS, 'w-[240px]')} />
+          </React.Fragment>],
+          ['전시 상태', <MultiSelect key="e" label="전시 상태" options={EXPOSES.map((e) => ({ v: e.v, label: e.v }))} value={f.expose} onChange={(expose) => setF({ ...f, expose })} />],
+          ['전시 기간', <div key="d"><DateRange ref={dateRef} from={f.from} to={f.to} onChange={(a, b) => { setErr(''); setF({ ...f, from: a, to: f.to && a > f.to && a !== f.from ? '' : b }); }} />{dateErr && <p role="alert" className="mt-1.5 text-[12px] leading-[18px] text-[var(--bad)]">{dateErr}</p>}</div>],
+          ['승인 상태', <MultiSelect key="a" label="승인 상태" options={APPROVALS.map((a) => ({ v: a.v, label: a.label }))} value={f.approval} onChange={(approval) => setF({ ...f, approval })} />],
+        ]]} />
       </div>
 
-      <ListHeader title="조회결과" count={filtered.length} />
-      <div className="overflow-x-auto border-t border-[#dce0e5]">
-        <table className="w-full min-w-[1200px] text-[13px] font-normal whitespace-nowrap">
-          <thead>
-            <tr className={THEAD_TR_CLS}>
-              {['NO.', '미리보기', '배너캠페인 ID', '배너캠페인명', '전시여부', '전시기간', '승인상태', '등록자', '등록일시', '최종 수정자', '최종 수정일시'].map((h) => (
-                <th key={h} className={cn('h-11 px-3 font-normal', h === '배너캠페인명' || h === '전시기간' ? 'text-left' : 'text-center')}>{h}</th>
-              ))}
-            </tr>
-          </thead>
+      <div ref={topRef} className="mb-4 mt-8 flex scroll-mt-20 items-baseline gap-2">
+        <h2 className="text-[20px] font-bold leading-[28px] tracking-[-0.6px] text-[var(--ink)]">조회 결과</h2>
+        <span className="text-[14px] text-[var(--ink)]">총 <b className="font-medium tabular-nums text-[var(--ac)]">{found.length.toLocaleString()}</b>건</span>
+      </div>
+      <div className="overflow-x-auto border-t border-[var(--line2)]">
+        <table className={cn(TABLE_CLS, 'min-w-[1480px]')}>
+          <thead><tr className={THEAD_TR_CLS}>
+            <th className="w-[56px] text-center">No.</th><th className="w-[130px] text-center">미리보기</th><th className="text-left">배너 캠페인 ID</th><th className="min-w-[180px] text-left">배너 캠페인명</th><th className="text-left">승인 상태</th><th className="text-left">전시 상태</th>
+            <th className="text-center">전시 기간</th><th className="text-left">등록자</th><th className="text-left">등록 일시</th><th className="text-left">최종 수정자</th><th className="text-left">최종 수정 일시</th>
+          </tr></thead>
           <tbody>
-            {paged.length === 0 ? (
-              <tr><td colSpan={11} className="px-3 py-16 text-center text-slate-400">조회된 배너 캠페인이 없습니다.</td></tr>
-            ) : paged.map((r, i) => (
-              <tr key={r.id} onClick={() => router.push(`/admin/banner-campaigns/${r.id}`)} className={cn(TBODY_TR_CLS, 'cursor-pointer text-center')}>
-                <td className="h-11 px-3 tabular-nums text-slate-500">{filtered.length - ((curPage - 1) * PER_PAGE + i)}</td>
-                <td className="h-11 px-3 py-1.5"><div className="flex justify-center"><BannerThumb preview={r.preview} /></div></td>
-                <td className="h-11 px-3 tabular-nums">{r.campaignCode}</td>
-                <td className="h-11 px-3 text-left">{r.title}</td>
-                <td className="h-11 px-3"><YN yes={r.exposeYn} label={r.exposeYn ? '전시' : '미전시'} /></td>
-                <td className="h-11 px-3 text-left text-slate-500">{period(r)}</td>
-                <td className="h-11 px-3"><span className={cn(CHIP_BASE, APPROVAL_TONE[r.approvalLabel] ?? 'bg-[#DCE0E5] text-[#454F59]')}>{r.approvalLabel}</span></td>
-                <td className="h-11 px-3 text-slate-600">{r.createdBy}</td>
-                <td className="h-11 px-3 text-slate-500">{fmtDT(r.createdAt)}</td>
-                <td className="h-11 px-3 text-slate-600">{r.updatedBy}</td>
-                <td className="h-11 px-3 text-slate-500">{fmtDT(r.updatedAt)}</td>
-              </tr>
-            ))}
+            {found.length === 0 ? <EmptyRow colSpan={11}>조회 결과가 없습니다.</EmptyRow> : found.slice((cur - 1) * PER, cur * PER).map((r, i) => {
+              const a = approvalOf(r.approvalStatus); const ex = exposeOf(r);
+              return (
+                <tr key={r.id} tabIndex={0} onClick={() => open(r.id)} onKeyDown={(e) => { if (e.key === 'Enter') open(r.id); }} className={cn(TBODY_TR_CLS, 'cursor-pointer')}>
+                  <td className="text-center tabular-nums">{found.length - ((cur - 1) * PER + i)}</td>
+                  <td><div className="flex justify-center">{r.preview ? <Thumb row={r.preview} /> : '-'}</div></td>
+                  <td className="whitespace-nowrap">{r.code}</td><td>{r.title}</td>
+                  <td><Chip label={a.label} tone={a.tone} /></td><td>{ex ? <Chip label={ex} tone={EXPOSES.find((e) => e.v === ex)!.tone} /> : '-'}</td>
+                  <td className="whitespace-nowrap text-center">{fmtPeriod(r.publishStart, r.publishEnd)}</td>
+                  <td className="whitespace-nowrap">{r.createdBy ?? '-'}</td><td className="whitespace-nowrap">{fmtDT(r.createdAt)}</td><td className="whitespace-nowrap">{r.editor ?? '-'}</td><td className="whitespace-nowrap">{fmtDT(r.editedAt)}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
-
-      <ListBottom page={curPage} totalPages={totalPages} onPageChange={setPage}>
-        <Link href="/admin/banner-campaigns/new" className="inline-flex h-[38px] items-center rounded-[8px] bg-[var(--ac)] px-6 text-[13px] font-semibold text-white hover:bg-[var(--ac-h)]">등록</Link>
-      </ListBottom>
+      <div className="mt-6"><Pager always page={cur} totalPages={pages} onChange={(p) => { setPage(p); topRef.current?.scrollIntoView(); }} /></div>
+      <div className="mt-6 flex justify-end"><Link href="/admin/banner-campaigns/new" className={BTN_PRI}>등록</Link></div>
     </div>
   );
+}
+
+/** 목록 썸네일 — 배너를 자연 크기로 그린 뒤 통째로 줄여 글자가 깨지지 않게 한다. 높이 56 안에 맞춘다. */
+function Thumb({ row }: { row: BannerRowData }) {
+  const m = row.detail.match(/(\d+)\s*[×xX*]\s*(\d+)/);
+  const w = 330; const h = m ? (w * Number(m[2])) / Number(m[1]) : w * 0.48;
+  const k = Math.min(100 / w, 56 / h);
+  return <div className="pointer-events-none overflow-hidden" style={{ width: w * k, height: h * k }}><div style={{ width: w, height: h, transform: `scale(${k})`, transformOrigin: 'top left' }}><BannerVisual row={row} width={w} /></div></div>;
 }

@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>코너 대표 이미지 등록 방식 프로토타입</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<!-- light 빌드: SVG 전용이며 로띠 안의 스크립트(expression)를 실행하지 않는다 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie_light.min.js"></script>
+<style>
+:root{--ac:#3617ce;--ink:#1a1a1a;--ink2:#454f59;--ink3:#697582;--ink4:#8b949e;--line:#e8ecef;--line2:#dce0e5;--line3:#c4c9cf;--th:#f8f9fb;--bad:#ea5154}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:400 14px/20px 'Pretendard Variable',Pretendard,'Apple SD Gothic Neo',system-ui,sans-serif;letter-spacing:-.2px}
+button,input{font:inherit;letter-spacing:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:40px 36px 80px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+h1{font-size:24px;line-height:32px;letter-spacing:-.6px;margin:0}
+.seg{display:flex;gap:4px;padding:4px;background:#f1f3f5;border-radius:8px}
+.seg button{padding:6px 14px;border-radius:6px;font-weight:600;color:var(--ink3)}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ac);box-shadow:0 1px 3px #0000001f}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start}
+.panel{border:1px solid var(--line2);border-radius:12px;padding:24px;min-width:0}
+h2{font-size:18px;line-height:26px;margin:0 0 20px}
+h3{font-size:14px;margin:0 0 8px}
+.tbl{border-top:1px solid var(--line2)}
+.row{display:grid;grid-template-columns:132px minmax(0,1fr);min-height:56px;border-bottom:1px solid var(--line2)}
+.lab{background:var(--th);padding:12px;display:flex;align-items:center;font-weight:500;color:var(--ink2)}
+.lab.req::after{content:'*';color:var(--bad);margin-left:4px}
+.read .lab.req::after{display:none}
+.val{padding:12px;display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:0}
+.radios{display:flex;flex-wrap:wrap;gap:8px 20px}
+.radios label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+input[type=radio],input[type=checkbox]{accent-color:var(--ac);width:16px;height:16px;margin:0}
+.txt{height:38px;width:100%;max-width:340px;border:1px solid var(--line3);border-radius:6px;padding:0 14px;background:#fff}
+.txt::placeholder{color:#b3b9c0}
+.drop{position:relative;width:100%;max-width:340px;height:172px}
+.drop.sm{width:170px;height:106px}
+.drop .pick{width:100%;height:100%;border:1px dashed var(--line3);border-radius:6px;overflow:hidden;display:grid;place-items:center;background:#fff;color:var(--ink4)}
+.drop .pick:hover,.drop.over .pick{border-color:var(--ac);background:var(--th)}
+.drop .plus{font-size:32px;font-weight:200;line-height:1}
+.drop img{width:100%;height:100%;object-fit:cover;display:block}
+.drop .ani{width:100%;height:100%;overflow:hidden}
+.drop .x{position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:50%;background:#0000008c;color:#fff;line-height:22px}
+.read .drop .pick{border-style:solid;border-color:var(--line);pointer-events:none}
+.read .drop .x{display:none}
+.guide{font-size:12px;line-height:18px;color:var(--ink3)}
+.file{font-size:12px;line-height:18px;color:var(--ink2);word-break:break-all}
+.err{font-size:12px;line-height:18px;color:#c9302f}
+.btn{height:32px;padding:0 12px;border:1px solid var(--line3);border-radius:6px;font-size:13px;font-weight:600;background:#fff}
+.btn:hover{background:var(--th)}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+.ed{border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.bar{display:flex;flex-wrap:wrap;gap:2px;padding:6px;background:#f1f3f5;align-items:center}
+.bar button{min-width:32px;height:32px;padding:0 8px;border-radius:6px;font-size:13px}
+.bar button:hover{background:#fff}
+.bar button[aria-pressed=true]{background:#fff;color:var(--ac);font-weight:700}
+.bar i.sp{width:1px;height:18px;background:var(--line3);margin:0 4px}
+.linkbar{display:flex;gap:6px;padding:8px;border-bottom:1px solid var(--line)}
+.linkbar .txt{height:32px;max-width:none}
+.area{min-height:260px;max-height:420px;overflow:auto;padding:16px;outline:0}
+.area:empty::before{content:'본문을 입력하세요';color:#b3b9c0}
+textarea.area{display:block;width:100%;border:0;resize:vertical;font:12px/18px ui-monospace,Menlo,monospace}
+.rich img{max-width:100%;height:auto}
+.rich p{margin:0 0 8px}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.prev{position:sticky;top:24px}
+.phone{background:#eef0f6;border-radius:24px;padding:20px 14px;margin-bottom:12px}
+.card{background:#fff;border-radius:28px;overflow:hidden}
+.top{aspect-ratio:8/5;overflow:hidden;background:linear-gradient(#cdccec,#f5f4fb)}
+.top img{width:100%;height:100%;object-fit:cover;display:block}
+.html{padding:20px 24px 0}
+.body{padding:28px 24px}
+.body b{display:block;font-size:20px;line-height:28px;letter-spacing:-.5px;margin-bottom:16px}
+.it{display:flex;gap:12px;align-items:center;margin-top:12px;color:var(--ink2)}
+.it span{width:44px;height:44px;border-radius:50%;background:#eceef5;flex:none}
+.chk{display:flex;gap:6px;align-items:center;font-size:13px}
+#toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:#000b14cf;color:#fcfcfd;padding:16px 20px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.prev{position:static}.wrap{padding:24px 16px}.row{grid-template-columns:104px minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>코너 대표 이미지</h1>
+    <div class="seg" aria-label="화면 상태">
+      <button type="button" data-view="edit" aria-pressed="true">등록 화면</button>
+      <button type="button" data-view="read" aria-pressed="false">조회 화면</button>
+    </div>
+  </header>
+  <div class="cols">
+    <main class="panel" id="form">
+      <h2>코너 콘텐츠 설정</h2>
+      <h3>• 코너 대표 이미지</h3>
+      <div class="tbl">
+        <div class="row"><div class="lab req">사용 여부</div><div class="val">
+          <div class="radios edit"><label><input type="radio" name="use" value="Y" checked>Y</label><label><input type="radio" name="use" value="N">N</label></div>
+          <div class="ro" id="roUse"></div>
+        </div></div>
+        <div class="row" data-on><div class="lab req">작동 방식</div><div class="val">
+          <div class="radios edit">
+            <label><input type="radio" name="mode" value="image" checked>이미지 업로드</label>
+            <label><input type="radio" name="mode" value="html">HTML 에디터</label>
+            <label><input type="radio" name="mode" value="lottie">로띠 업로드</label>
+          </div>
+          <div class="ro" id="roMode"></div>
+        </div></div>
+
+        <!-- 이미지 업로드 -->
+        <div class="row" data-on data-mode="image"><div class="lab req">이미지</div><div class="val">
+          <div class="drop" data-drop="image"></div>
+          <div class="file" id="fImage"></div><div class="err" id="eImage" role="alert"></div>
+          <input class="txt edit" data-text="imageAlt" maxlength="100" placeholder="대체 텍스트를 입력하세요" aria-label="이미지 대체 텍스트">
+          <div class="ro" data-ro="imageAlt"></div>
+          <div class="guide edit">권장 규격 : TBD<br>권장 형식 : TBD</div>
+        </div></div>
+
+        <!-- HTML 에디터 -->
+        <div class="row" data-on data-mode="html"><div class="lab req">본문</div><div class="val">
+          <div class="ed edit">
+            <div class="bar" id="bar">
+              <button type="button" data-cmd="bold" title="굵게"><b>B</b></button>
+              <button type="button" data-cmd="italic" title="기울임"><em>i</em></button>
+              <button type="button" data-cmd="underline" title="밑줄"><u>U</u></button><i class="sp"></i>
+              <button type="button" data-cmd="justifyLeft">왼쪽</button>
+              <button type="button" data-cmd="justifyCenter">가운데</button>
+              <button type="button" data-cmd="insertOrderedList">번호 목록</button><i class="sp"></i>
+              <button type="button" id="bLink">링크</button>
+              <button type="button" id="bImg">이미지</button><i class="sp"></i>
+              <button type="button" id="bSrc" aria-pressed="false">HTML 소스</button>
+            </div>
+            <div class="linkbar" id="linkbar" hidden><input class="txt" id="linkUrl" placeholder="https://" aria-label="링크 주소"><button type="button" class="btn" id="linkOk">적용</button></div>
+            <div class="area rich" id="rich" contenteditable="true" role="textbox" aria-multiline="true" aria-label="본문"></div>
+            <textarea class="area" id="src" aria-label="HTML 소스" spellcheck="false" hidden></textarea>
+          </div>
+          <div class="err" id="eHtml" role="alert"></div>
+          <div class="ro rich" id="roHtml"></div>
+          <div class="guide edit">스크립트와 외부 삽입 코드는 자동으로 제거됩니다.</div>
+        </div></div>
+
+        <!-- 로띠 업로드 -->
+        <div class="row" data-on data-mode="lottie"><div class="lab req">로띠 파일</div><div class="val">
+          <div class="drop" data-drop="lottie"></div>
+          <div class="file" id="fLottie"></div><div class="err" id="eLottie" role="alert"></div>
+          <input class="txt edit" data-text="lottieAlt" maxlength="100" placeholder="대체 텍스트를 입력하세요" aria-label="로띠 대체 텍스트">
+          <div class="ro" data-ro="lottieAlt"></div>
+          <div class="edit"><button type="button" class="btn" id="sample">샘플 로띠 넣어보기</button></div>
+          <div class="guide edit">권장 규격 : 750 × 560 px<br>업로드 형식 : JSON</div>
+        </div></div>
+        <div class="row" data-on data-mode="lottie"><div class="lab req">반복 재생</div><div class="val">
+          <div class="radios edit"><label><input type="radio" name="loop" value="Y" checked>Y</label><label><input type="radio" name="loop" value="N">N</label></div>
+          <div class="ro" id="roLoop"></div>
+        </div></div>
+        <div class="row" data-on data-mode="lottie"><div class="lab req">대체 이미지</div><div class="val">
+          <div class="drop sm" data-drop="fallback"></div>
+          <div class="file" id="fFallback"></div><div class="err" id="eFallback" role="alert"></div>
+          <div class="guide edit">로띠가 재생되지 않을 때 노출됩니다.</div>
+        </div></div>
+      </div>
+      <div class="foot edit"><button type="button" class="btn pri" id="save">저장</button></div>
+      <div class="foot ro"><button type="button" class="btn" id="modify">수정</button></div>
+    </main>
+    <aside class="panel prev">
+      <h2>미리보기</h2>
+      <div class="phone"><div class="card">
+        <div id="pv"></div>
+        <div class="body"><b>이번 달 제휴 혜택</b><div class="it"><span></span>시그니처 커피 4종 10% 할인</div><div class="it"><span></span>베이커리 전 품목 5% 할인</div></div>
+      </div></div>
+      <label class="chk" data-on data-mode="lottie"><input type="checkbox" id="fail">로띠 재생 실패 상황 보기</label>
+    </aside>
+  </div>
+</div>
+<input type="file" id="file" hidden>
+<div id="toast" role="status"></div>
+
+<script>
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+// 방식별 값을 따로 보관한다. 방식을 바꿔도 입력한 값은 지워지지 않는다.
+const S = { view:'edit', use:'Y', mode:'image', image:null, imageAlt:'', html:'', lottie:null, lottieAlt:'', loop:'Y', fallback:null, fail:false };
+const MODE = { image:'이미지 업로드', html:'HTML 에디터', lottie:'로띠 업로드' };
+const ERR = { image:'#eImage', fallback:'#eFallback', lottie:'#eLottie', html:'#eHtml' };
+const IMG_TYPES = ['image/jpeg','image/png','image/gif','image/bmp'];
+let anims = [];
+
+const toast = (m) => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); };
+const size = (b) => b < 1048576 ? Math.max(1, Math.round(b / 1024)) + 'KB' : (b / 1048576).toFixed(1) + 'MB';
+const err = (k, m = '') => { $(ERR[k]).textContent = m; };
+
+function clean(html) {
+  const d = new DOMParser().parseFromString(html, 'text/html');
+  d.querySelectorAll('script,iframe,object,embed,style,link,meta,base,form,svg,math,template').forEach((n) => n.remove());
+  d.querySelectorAll('*').forEach((n) => [...n.attributes].forEach((a) => {
+    const url = /^(href|src|action|formaction|xlink:href|srcset)$/i.test(a.name);
+    if (/^on/i.test(a.name) || (url && !/^(https?:|\/|#|mailto:|tel:|data:image\/(png|jpe?g|gif|bmp);)/i.test(a.value.trim()))) n.removeAttribute(a.name);
+  }));
+  return d.body.innerHTML;
+}
+const htmlFilled = () => { const d = new DOMParser().parseFromString(S.html, 'text/html'); return !!(d.body.textContent.trim() || d.querySelector('img')); };
+
+// 속성 값에 x가 문자열로 들어 있으면 스크립트(expression)다.
+const hasScript = (o) => !!o && typeof o === 'object' && ((typeof o.x === 'string' && 'k' in o) || Object.values(o).some(hasScript));
+function checkLottie(text) {
+  let d; try { d = JSON.parse(text); } catch { throw 'JSON 형식이 올바르지 않습니다.'; }
+  if (!d || !Array.isArray(d.layers) || !d.w || !d.h || !d.fr || d.op == null) throw '로띠 파일이 아닙니다. 로띠로 내보낸 JSON 파일을 등록해 주세요.';
+  if (hasScript(d)) throw '스크립트가 포함된 로띠는 등록할 수 없습니다.';
+  if ((d.assets || []).some((a) => a.p && !/^data:image\//.test(a.p))) throw '이미지가 파일 밖에 있는 로띠입니다. 이미지를 포함해 다시 내보내 주세요.';
+  return d;
+}
+
+async function take(kind, f) {
+  if (!f) return;
+  err(kind);
+  if (kind === 'lottie') {
+    try {
+      if (!/\.json$/i.test(f.name)) throw 'JSON 파일만 등록할 수 있습니다.';
+      S.lottie = { name:f.name, size:f.size, data:checkLottie(await f.text()) };
+    } catch (m) { err(kind, typeof m === 'string' ? m : '파일을 읽지 못했습니다.'); return; }
+    return render();
+  }
+  if (!IMG_TYPES.includes(f.type)) {
+    err(kind, /\.json$/i.test(f.name) && kind === 'image' ? '로띠 파일은 작동 방식을 로띠 업로드로 바꾼 뒤 등록해 주세요.' : 'JPG, JPEG, PNG, GIF, BMP 파일만 등록할 수 있습니다.');
+    return;
+  }
+  const r = new FileReader();
+  r.onload = () => {
+    if (kind === 'html') { restore(); document.execCommand('insertImage', false, r.result); S.html = clean($('#rich').innerHTML); }
+    else S[kind] = { name:f.name, size:f.size, url:r.result };
+    render();
+  };
+  r.readAsDataURL(f);
+}
+let picking = null;
+function pick(kind) { picking = kind; const i = $('#file'); i.accept = kind === 'lottie' ? '.json,application/json' : IMG_TYPES.join(','); i.value = ''; i.click(); }
+$('#file').onchange = (e) => take(picking, e.target.files[0]);
+
+function play(el, fit) {
+  if (!window.lottie) { el.textContent = '로띠 플레이어를 불러오지 못했습니다.'; return; }
+  // 플레이어가 원본 데이터를 바꾸므로 복사본을 넘긴다.
+  anims.push(lottie.loadAnimation({ container:el, renderer:'svg', loop:S.loop === 'Y', autoplay:true, animationData:structuredClone(S.lottie.data), rendererSettings:{ preserveAspectRatio:'xMidYMid ' + fit } }));
+}
+const img = (src, alt) => Object.assign(document.createElement('img'), { src, alt });
+
+function drop(kind) {
+  const box = $(`[data-drop=${kind}]`), v = S[kind]; box.textContent = '';
+  const b = Object.assign(document.createElement('button'), { type:'button', className:'pick', onclick:() => pick(kind) });
+  b.setAttribute('aria-label', { image:'이미지 불러오기', lottie:'로띠 파일 불러오기', fallback:'대체 이미지 불러오기' }[kind]);
+  b.tabIndex = S.view === 'read' ? -1 : 0;
+  box.append(b);
+  if (!v) { b.innerHTML = S.view === 'read' ? '미등록' : '<span class="plus">+</span>'; }
+  else {
+    if (kind === 'lottie') { const a = document.createElement('div'); a.className = 'ani'; b.append(a); if (S.mode === 'lottie' && S.use === 'Y') play(a, 'meet'); }
+    else b.append(img(v.url, ''));
+    const x = Object.assign(document.createElement('button'), { type:'button', className:'x', textContent:'×', onclick:() => { S[kind] = null; render(); } });
+    x.setAttribute('aria-label', '파일 제거'); box.append(x);
+  }
+  $('#f' + kind[0].toUpperCase() + kind.slice(1)).textContent = !v ? '' : `${v.name} (${size(v.size)})` + (kind === 'lottie' ? `, ${v.data.w} × ${v.data.h} px, ${((v.data.op - (v.data.ip || 0)) / v.data.fr).toFixed(1)}초` : '');
+}
+
+function preview() {
+  const p = $('#pv'); p.textContent = '';
+  if (S.use === 'N') return;
+  const d = document.createElement('div');
+  if (S.mode === 'html') { if (htmlFilled()) { d.className = 'html rich'; d.innerHTML = clean(S.html); } else d.className = 'top'; p.append(d); return; }
+  d.className = 'top'; p.append(d);
+  if (S.mode === 'image') { if (S.image) d.append(img(S.image.url, S.imageAlt)); }
+  else if (S.fail) { if (S.fallback) d.append(img(S.fallback.url, S.lottieAlt)); }
+  else if (S.lottie) { d.setAttribute('role', 'img'); d.setAttribute('aria-label', S.lottieAlt); play(d, 'slice'); }
+}
+
+function render() {
+  anims.forEach((a) => a.destroy()); anims = [];
+  const read = S.view === 'read';
+  $('#form').classList.toggle('read', read);
+  $$('.edit').forEach((n) => n.hidden = read);
+  $$('.ro').forEach((n) => n.hidden = !read);
+  $$('[data-on]').forEach((n) => n.hidden = S.use === 'N' || (!!n.dataset.mode && n.dataset.mode !== S.mode));
+  $$('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === S.view));
+  $$('[data-ro]').forEach((n) => n.textContent = S[n.dataset.ro] || '-');
+  $('#roUse').textContent = S.use; $('#roMode').textContent = MODE[S.mode]; $('#roLoop').textContent = S.loop;
+  $('#roHtml').innerHTML = htmlFilled() ? clean(S.html) : '-';
+  ['image', 'lottie', 'fallback'].forEach(drop);
+  preview();
+}
+
+$$('input[type=radio]').forEach((r) => r.onchange = () => { S[r.name] = r.value; render(); });
+$$('[data-text]').forEach((i) => i.oninput = () => { S[i.dataset.text] = i.value; });
+$$('[data-view]').forEach((b) => b.onclick = () => { syncSrc(); S.view = b.dataset.view; render(); });
+$('#modify').onclick = () => { S.view = 'edit'; render(); };
+$('#fail').onchange = (e) => { S.fail = e.target.checked; render(); };
+$$('[data-drop]').forEach((b) => {
+  b.ondragover = (e) => { e.preventDefault(); b.classList.add('over'); };
+  b.ondragleave = () => b.classList.remove('over');
+  b.ondrop = (e) => { e.preventDefault(); b.classList.remove('over'); if (S.view === 'edit') take(b.dataset.drop, e.dataTransfer.files[0]); };
+});
+
+// HTML 에디터
+let range = null;
+const rich = $('#rich'), src = $('#src');
+const keep = () => { const s = getSelection(); if (s.rangeCount && rich.contains(s.anchorNode)) range = s.getRangeAt(0).cloneRange(); };
+const restore = () => { rich.focus(); if (range) { const s = getSelection(); s.removeAllRanges(); s.addRange(range); } };
+document.addEventListener('selectionchange', keep);
+rich.oninput = () => { S.html = clean(rich.innerHTML); preview(); };
+rich.onpaste = (e) => { const h = e.clipboardData.getData('text/html'); if (h) { e.preventDefault(); document.execCommand('insertHTML', false, clean(h)); } };
+src.oninput = () => { S.html = clean(src.value); preview(); };
+function syncSrc() { if (!src.hidden) toggleSrc(); }
+function toggleSrc() {
+  const on = src.hidden;
+  if (on) src.value = S.html; else { S.html = clean(src.value); rich.innerHTML = S.html; range = null; }
+  src.hidden = !on; rich.hidden = on; $('#linkbar').hidden = true;
+  $('#bSrc').setAttribute('aria-pressed', on);
+  $$('#bar button').forEach((b) => { if (b.id !== 'bSrc') b.disabled = on; });
+}
+$('#bSrc').onclick = toggleSrc;
+$$('#bar button').forEach((b) => b.onmousedown = (e) => e.preventDefault());
+$$('[data-cmd]').forEach((b) => b.onclick = () => { restore(); document.execCommand(b.dataset.cmd); S.html = clean(rich.innerHTML); preview(); });
+$('#bImg').onclick = () => pick('html');
+$('#bLink').onclick = () => { $('#linkbar').hidden = !$('#linkbar').hidden; if (!$('#linkbar').hidden) $('#linkUrl').focus(); };
+$('#linkOk').onclick = () => {
+  const u = $('#linkUrl').value.trim();
+  if (!/^https?:\/\/\S+$/i.test(u)) return toast('https://로 시작하는 주소를 입력해 주세요.');
+  if (!range || range.collapsed) return toast('링크를 걸 문구를 먼저 선택해 주세요.');
+  restore(); document.execCommand('createLink', false, u); S.html = clean(rich.innerHTML); $('#linkbar').hidden = true; $('#linkUrl').value = ''; preview();
+};
+
+// 저장: 선택한 방식의 필수값만 확인한다.
+$('#save').onclick = () => {
+  syncSrc(); Object.keys(ERR).forEach((k) => err(k));
+  let ok = true; const need = (bad, k, m) => { if (bad) { err(k, m); ok = false; } };
+  if (S.use === 'Y') {
+    if (S.mode === 'image') need(!S.image || !S.imageAlt.trim(), 'image', !S.image ? '이미지를 등록해 주세요.' : '대체 텍스트를 입력해 주세요.');
+    if (S.mode === 'html') need(!htmlFilled(), 'html', '본문을 입력해 주세요.');
+    if (S.mode === 'lottie') {
+      need(!S.lottie || !S.lottieAlt.trim(), 'lottie', !S.lottie ? '로띠 파일을 등록해 주세요.' : '대체 텍스트를 입력해 주세요.');
+      need(!S.fallback, 'fallback', '대체 이미지를 등록해 주세요.');
+    }
+  }
+  if (!ok) return toast('필수 항목을 확인해 주세요.');
+  S.view = 'read'; render(); toast('저장했습니다.');
+};
+
+// 샘플 로띠
+const st = (k) => ({ a:0, k }), ease = { i:{ x:[.5], y:[1] }, o:{ x:[.5], y:[0] } };
+const mv = (...k) => ({ a:1, k:k.map(([t, s]) => ({ t, s, ...ease })) });
+const layer = (ind, shape, color, ks) => ({ ddd:0, ind, ty:4, nm:'L' + ind, sr:1, ao:0, ip:0, op:120, st:0, bm:0,
+  ks:{ o:st(100), r:st(0), p:st([375,280,0]), a:st([0,0,0]), s:st([100,100,100]), ...ks },
+  shapes:[{ ty:'gr', nm:'G', it:[shape, { ty:'fl', c:st(color), o:st(100), r:1 }, { ty:'tr', p:st([0,0]), a:st([0,0]), s:st([100,100]), r:st(0), o:st(100) }] }] });
+const el = (d) => ({ ty:'el', p:st([0,0]), s:st([d,d]) });
+const SAMPLE = { v:'5.7.4', fr:60, ip:0, op:120, w:750, h:560, nm:'sample', ddd:0, assets:[], layers:[
+  layer(1, { ty:'sr', sy:1, d:1, pt:st(5), p:st([0,0]), r:st(0), ir:st(48), is:st(0), or:st(100), os:st(0) }, [1,.8,.25,1], { r:mv([0,[0]],[120,[360]]), s:mv([0,[90,90,100]],[60,[115,115,100]],[120,[90,90,100]]) }),
+  layer(2, el(280), [.33,.2,.9,1], { s:mv([0,[100,100,100]],[60,[112,112,100]],[120,[100,100,100]]) }),
+  layer(3, el(60), [1,.5,.6,1], { p:mv([0,[150,400,0]],[60,[150,140,0]],[120,[150,400,0]]) }),
+  layer(4, el(44), [.3,.8,.75,1], { p:mv([0,[610,150,0]],[60,[610,410,0]],[120,[610,150,0]]) }),
+  layer(5, { ty:'rc', p:st([0,0]), s:st([750,560]), r:st(0) }, [.9,.89,1,1], {}) ] };
+$('#sample').onclick = () => take('lottie', new File([JSON.stringify(SAMPLE)], 'sample-lottie.json', { type:'application/json' }));
+
+render();
+</script>
+</body>
+</html>

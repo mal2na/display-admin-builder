@@ -4,6 +4,7 @@
 //  좌측 미리보기에 즉시 반영된다(2026-11-25 사용자 요청: 전부 코드로, 등록된 SB 이미지 디자인 기반).
 //  디자인군(designKey): list(리스트) · carousel(캐러셀) · attendance(출석체크) · roulette(룰렛) · barcode(바코드).
 import { ChevronRight, Info, MapPin, Sparkles, Check } from 'lucide-react';
+import { topMediaNode } from './top-media';
 import type { PreviewCorner, PreviewComponent, PreviewAtom } from './blocks';
 
 export type BenefitDesign = 'list' | 'carousel' | 'attendance' | 'roulette' | 'barcode';
@@ -74,7 +75,11 @@ const CARD = 'overflow-hidden rounded-[28px] bg-white shadow-[0_10px_30px_-16px_
 const INK = 'text-[#060c1f]', SUB = 'text-[#6c7691]'; // fg/neutral-solid · fg/neutral-subtle
 
 /* 상단 이미지(상단 이미지형/배너 On) — 보라 그라데이션 placeholder 또는 실제 이미지 */
-function TopImage({ src }: { src: string | null }) {
+function TopImage({ corner }: { corner: PreviewCorner }) {
+  const media = topMediaNode(corner.topMedia, 'aspect-[8/5]');
+  if (media) return <>{media}</>;
+  // HTML·로띠 방식인데 아직 미등록이면 이전 이미지가 아니라 자리표시자를 보여준다.
+  const src = (corner.topMedia?.mode ?? 'image') === 'image' ? corner.bannerImageUrl : null;
   return src && /^(https?:|data:|\/assets\/)/.test(src)
     // eslint-disable-next-line @next/next/no-img-element
     ? <img src={src} alt="코너 대표 이미지" className="block aspect-[8/5] w-full object-cover" />
@@ -190,7 +195,7 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
   if (design === 'roulette') {
     return (
       <section className={CARD}>
-        {showImage && <TopImage src={corner.bannerImageUrl ?? null} />}
+        {showImage && <TopImage corner={corner} />}
         <div className="space-y-3 px-[24px] pb-[32px] pt-[32px]">
           <div className="space-y-2"><Header ph={titlePh ?? '{이벤트형 타이틀}'} context={false} /></div>
           <div className="space-y-3 pt-0.5">
@@ -209,7 +214,7 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
     const it = itemsOf(corner.components, itemPh.big, itemPh.small, 1)[0];
     return (
       <section className={CARD}>
-        {showImage && <TopImage src={corner.bannerImageUrl ?? null} />}
+        {showImage && <TopImage corner={corner} />}
         <div className="space-y-3 px-[24px] pb-[32px] pt-[32px]">
           {/* 맥락 헤더·타이틀·랜딩 링크 버튼을 한 묶음(tight)으로 — SB 30599-303970: 헤더→타이틀 간격 좁게. */}
           <div className="space-y-2">
@@ -239,7 +244,7 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
     const rewardBtn = ctaOf(corner.components) || '{참여 버튼}'; // 버튼명 = 운영자 편집값(없으면 placeholder)
     return (
       <section className={CARD}>
-        {showImage && <TopImage src={corner.bannerImageUrl ?? null} />}
+        {showImage && <TopImage corner={corner} />}
         <div className="space-y-3 px-[24px] pb-[32px] pt-[32px]">
           <div className="space-y-2"><Header ph={titlePh ?? '{미션형 타이틀}'} context={false} /></div>
           <div className="flex justify-between pt-0.5">
@@ -272,7 +277,7 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
     const tagPh = mid === '이용지원형' ? '{콘텐츠 태그}' : '{혜택 태그}';
     return (
       <section className={CARD}>
-        {showImage && <TopImage src={corner.bannerImageUrl ?? null} />}
+        {showImage && <TopImage corner={corner} />}
         <div className="space-y-3 pb-[32px] pt-[32px]">
           <div className="space-y-2 px-[24px]"><Header ph={titlePh ?? '{혜택 프로그램형 타이틀}'} context /></div>
           {chipEmpty ? <div className="px-[24px]">{emptyChip}</div> : showChips && <div className="px-[24px]"><Chips labels={chipsOf(corner.components)} /></div>}
@@ -314,7 +319,7 @@ export function BenefitPreviewCard({ corner, design, squareThumb, itemButton, mi
   const rows = itemsOf(corner.components, itemPh.big, itemPh.small, 1);
   return (
     <section className={CARD}>
-      {showImage && <TopImage src={corner.bannerImageUrl ?? null} />}
+      {showImage && <TopImage corner={corner} />}
       <div className="space-y-3 px-[24px] pb-[32px] pt-[32px]">
         <div className="space-y-2"><Header ph={titlePh ?? '{제휴사형 타이틀}'} context /></div>
         {chipEmpty ? emptyChip : showChips && <Chips labels={chipsOf(corner.components)} />}

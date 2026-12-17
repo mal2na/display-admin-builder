@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
-const MESSAGES: Record<string, string> = { template: '템플릿이 저장되었습니다.', container: '컨테이너가 저장되었습니다.' };
+const MESSAGES: Record<string, string> = { template: '템플릿이 저장되었습니다.', container: '컨테이너가 저장되었습니다.', banner: '배너 캠페인이 저장되었습니다.' };
 
 export function FlashToast() {
   const sp = useSearchParams();

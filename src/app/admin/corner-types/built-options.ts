@@ -1,3 +1,4 @@
+import { bannerStillUrl, type TopMedia } from '@/lib/top-media';
 import { prisma } from '@/lib/prisma';
 import type { BuiltCornerOption, RegisteredCombo, BannerCampaignOption, ProductOption } from './corner-type-core';
 import { BSS_PRODUCTS } from '@/lib/bss-products';
@@ -35,10 +36,10 @@ export async function getBannerCampaignOptions(): Promise<BannerCampaignOption[]
     orderBy: { campaignCode: 'asc' },
   });
   return rows.map((r) => {
-    let sizes: { detail?: string; imageUrl?: string; rightImageUrl?: string }[] = [];
+    let sizes: { type?: string; topMedia?: TopMedia | null; detail?: string; imageUrl?: string; rightImageUrl?: string }[] = [];
     try { sizes = r.typeDetails ? JSON.parse(r.typeDetails) : []; } catch { sizes = []; }
     const first = sizes[0];
-    return { id: r.id, title: r.title, linkUrl: r.landingUrl ?? null, imageUrl: first?.imageUrl || first?.rightImageUrl || null, size: first?.detail ?? null };
+    return { id: r.id, title: r.title, linkUrl: r.landingUrl ?? null, imageUrl: bannerStillUrl(first) || null, size: first?.detail ?? null };
   });
 }
 
@@ -272,12 +273,13 @@ async function bannerCampaignCatalog(): Promise<ProductOption[]> {
     select: { id: true, title: true, subtitle: true, landingUrl: true, typeDetails: true, thumbnailUrl: true },
     orderBy: { createdAt: 'desc' },
   });
-  return rows.map((r) => {
-    let sizes: { detail?: string; imageUrl?: string; rightImageUrl?: string; useYn?: boolean }[] = [];
+  return rows.flatMap((r) => {
+    let sizes: { type?: string; topMedia?: TopMedia | null; detail?: string; imageUrl?: string; rightImageUrl?: string; useYn?: boolean }[] = [];
     try { sizes = r.typeDetails ? JSON.parse(r.typeDetails) : []; } catch { sizes = []; }
-    const rep = sizes.find((t) => t && t.useYn !== false && (t.imageUrl || t.rightImageUrl)) ?? sizes.find((t) => t && t.useYn !== false) ?? sizes[0];
-    const imageUrl = rep?.imageUrl || rep?.rightImageUrl || r.thumbnailUrl || null;
-    return { key: r.id, title: r.title, brand: r.subtitle ?? '', imageUrl, price: null, badge: null, category: '배너', landing: r.landingUrl ?? undefined, size: rep?.detail ?? undefined };
+    if (sizes.length && sizes.every((t) => t?.useYn === false)) return []; // 배너 소재가 모두 사용 여부 N이면 불러올 수 없다(SB PG502 4-3)
+    const rep = sizes.find((t) => t && t.useYn !== false && bannerStillUrl(t)) ?? sizes.find((t) => t && t.useYn !== false) ?? sizes[0];
+    const imageUrl = bannerStillUrl(rep) || r.thumbnailUrl || null;
+    return { key: r.id, title: r.title, brand: r.subtitle ?? '', imageUrl, price: null, badge: null, category: '배너', landing: r.landingUrl ?? undefined, size: rep?.detail ?? undefined } as ProductOption;
   });
 }
 // 상태 안내형(업무 진입형) 카탈로그 — 마이 홈의 '내 상태' 카드를 뭉텅이로 가져온다(2026-11-05 사용자 요청: 클릭하면 데이터가 한 번에).

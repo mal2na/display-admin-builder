@@ -9,18 +9,18 @@ export type DsBannerType = { id: string; name: string; desc: string; font: strin
 
 export const DS_BANNER_TYPES: DsBannerType[] = [
   {
-    id: 'basic', name: '기본형', desc: '제목·서브 좌측 + 이미지 우측', registered: true,
-    font: '제목 Pretendard SemiBold 20 · 서브 Regular 13', image: '권장 480×480 · 투명 PNG/SVG',
+    id: 'basic', name: '기본형', desc: '메인·서브타이틀 좌측+이미지 우측', registered: true,
+    font: '메인 Pretendard SemiBold 20 · 서브 Regular 13', image: '480×480 · 투명 PNG/SVG',
     locked: { bgType: 'solid', bgColor: '#EDEFF6', bgColor2: '#DDE3F0', titleColor: '#1E293B', subColor: '#64748B', align: 'left', imagePos: 'right', imgSize: 'lg', imgShape: 'square', titleSize: 'lg', badgeText: '', ctaColor: '#4F46E5' },
   },
   {
     id: 'left', name: '좌측 이미지형', desc: '이미지 좌측 + 텍스트 우측',
-    font: '제목 Pretendard SemiBold 20 · 서브 Regular 13', image: '권장 480×480 · 투명 PNG/SVG',
+    font: '메인 Pretendard SemiBold 20 · 서브 Regular 13', image: '480×480 · 투명 PNG/SVG',
     locked: { bgType: 'solid', bgColor: '#EEF1F8', bgColor2: '#DDE3F0', titleColor: '#0F172A', subColor: '#64748B', align: 'left', imagePos: 'left', imgSize: 'lg', imgShape: 'square', titleSize: 'lg', badgeText: '', ctaColor: '#4F46E5' },
   },
   {
     id: 'benefit', name: '혜택 카드형', desc: '민트 톤 · 원형 이미지',
-    font: '제목 Pretendard SemiBold 20 · 서브 Regular 13', image: '권장 원형 360×360 · 투명 PNG',
+    font: '메인 Pretendard SemiBold 20 · 서브 Regular 13', image: '권장 원형 360×360 · 투명 PNG',
     locked: { bgType: 'gradient', bgColor: '#E6F7EF', bgColor2: '#CFEFE0', titleColor: '#0F172A', subColor: '#3F7A64', align: 'left', imagePos: 'right', imgSize: 'md', imgShape: 'circle', titleSize: 'lg', badgeText: '', ctaColor: '#059669' },
   },
   {

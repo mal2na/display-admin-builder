@@ -1,21 +1,19 @@
-// SB BO-AIM-ETC-PG062 배너 캠페인 등록 · 전시관리
-import { BannerForm } from '../banner-form';
-import { createBannerCampaign } from '../actions';
-import { getImageLibrary } from '@/lib/image-library';
-import { getEventOptions } from '../event-options';
+// 배너 캠페인 등록 — BO-AIM-DSP-PG502
 import { PageHeader } from '@/components/page-header';
+import { getImageLibrary } from '@/lib/image-library';
+import { BannerForm } from '../banner-form';
+import { emptyRow } from '../banner-model';
+import { getPromotionOptions } from '../event-options';
 
 export const dynamic = 'force-dynamic';
 
 export default async function BannerCampaignNewPage() {
-  const [libImages, events] = await Promise.all([getImageLibrary(), getEventOptions()]);
+  const [images, promotions] = await Promise.all([getImageLibrary(), getPromotionOptions()]);
   return (
     <div className="px-12 py-9 pb-28">
-      <PageHeader
-        trail={['전시관리', '배너 캠페인 관리', '배너 캠페인 등록']}
-        title="배너 캠페인 등록"
-      />
-      <BannerForm mode="new" action={createBannerCampaign} libImages={libImages} events={events} />
+      <PageHeader trail={['전시관리', '배너 캠페인 관리', '배너 캠페인 등록']} title="배너 캠페인 등록" />
+      <BannerForm images={images} promotions={promotions} rows={[{ data: emptyRow(), loc: [] }]}
+        init={{ title: '', memo: '', exposeYn: true, publishStart: null, publishEnd: null, landingType: 'page', landingUrl: '', pageType: 'current' }} />
     </div>
   );
 }

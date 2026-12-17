@@ -42,7 +42,8 @@ export function ComposedBanner({ f, width, height, preview = false }: { f: Compo
   const center = f.align === 'center';
   const basePx = IMG_PX[f.imgSize ?? 'md'] ?? 52;
   const imgPx = Math.min(basePx, Math.max(20, (vertical ? height / 2 : height) - 16));
-  const titleCls = TITLE_CLS[f.titleSize ?? 'md'] ?? 'text-[13px]';
+  // 낮은 규격(텍스트혼합 672×124 등)은 두 줄 제목 + 서브가 들어가도록 한 단계 작게.
+  const titleCls = height < 72 ? TITLE_CLS.md : TITLE_CLS[f.titleSize ?? 'md'] ?? 'text-[13px]';
   const circle = f.imgShape === 'circle';
   const compact = height < 96; // 낮은 규격은 CTA 숨김
 
