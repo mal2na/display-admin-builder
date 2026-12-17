@@ -6,6 +6,8 @@ import { PreviewImage } from './preview-image';
 import { cn } from '@/lib/utils';
 import { parseBannerOptions } from '@/lib/banner-options';
 import { BannerCarousel } from './banner-carousel';
+import { topMediaNode } from './top-media';
+import type { TopMedia } from '@/lib/top-media';
 
 // 카드 규격 상수 — 레퍼런스(T우주 앱 Figma) 실측값. radius 28px · padding 세로30/가로28px.
 //  주의: 레퍼런스 HTML의 '혜택' 페이지는 0.954 배율로 export돼 26.718/28.626으로 보이지만(=28·30×0.954), '마이' 페이지 원본은 px:28 py:30 radius:28. 원본(정수) 기준으로 통일.
@@ -63,6 +65,7 @@ export type PreviewCorner = {
   // 수급 방식별 보관(2026-12-10) — 지금 보고 있지 않은 수급 방식에서 담아 둔 컴포넌트. 방식을 다시 고르면 여기서 되살린다. 미리보기 렌더에는 안 쓴다.
   modeStash?: Record<string, { components: PreviewComponent[] }> | null;
   bannerImageUrl?: string | null;
+  topMedia?: TopMedia | null; // 코너 대표 이미지 작동 방식(HTML·로띠). 미설정 = 이미지 업로드(bannerImageUrl)
   bannerName?: string | null;
   bannerPosition?: string | null;
   bannerOptions?: string | null; // 배너형 코너 노출 옵션 (JSON {mode,intervalSec,showIndicator,loop})
@@ -787,7 +790,7 @@ export function CornerBlock({ corner }: { corner: PreviewCorner }) {
   // 빅배너 히어로 — 이미지의 '자연 비율' 그대로 full-bleed(고정 aspect 강제 금지).
   //  배너 소재마다 비율이 달라(예: 2.05:1 카운트다운·500GB, 1.6:1 요금제 히어로) 16/10로 강제하면
   //  좌우가 잘리고 위/아래 빈 여백이 생겨서, w-full·높이 auto로 이미지를 있는 그대로 보여준다.
-  const bannerEl = bannerSrc ? (
+  const bannerEl = (corner.bigBanner && !isBanner && topMediaNode(corner.topMedia, 'aspect-[16/10]')) || (bannerSrc ? (
     isRenderableImg(bannerSrc) ? (
       // eslint-disable-next-line @next/next/no-img-element
       <img
@@ -812,7 +815,7 @@ export function CornerBlock({ corner }: { corner: PreviewCorner }) {
         {corner.mainTitle || corner.name}
       </div>
     )
-  ) : null;
+  ) : null);
 
   // [추천 맥락 헤더] — CN-DSP-0001 정의. 개인화 추천 근거 밴드(✦). 코너 타이틀 위에 노출. 문구 없으면 플레이스홀더.
   const ctxHeaderEl = corner.contextHeader ? (

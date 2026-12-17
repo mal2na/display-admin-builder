@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // 코너 콘텐츠 저장(서버 액션)에 이미지·로띠가 함께 실려 기본 1MB를 넘을 수 있다. Vercel 요청 한도(4.5MB) 안쪽으로 올린다.
+  experimental: { serverActions: { bodySizeLimit: '4mb' } },
   // 배포 빌드가 타입/린트 에러로 막히지 않게 통과 (바이브코딩 초기본 — 점진 개선 예정)
   typescript: { ignoreBuildErrors: true },
   eslint: { ignoreDuringBuilds: true },

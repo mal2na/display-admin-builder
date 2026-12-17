@@ -24,6 +24,9 @@ import { BenefitCornerPreview } from '@/app/admin/corner-types/benefit-corner-pr
 import { PreviewImage } from '@/components/preview/preview-image';
 import { compositionToPreviewCorner, chipIconForLabel } from '@/components/preview/composition-preview';
 import { FieldRow } from '@/components/ops-ui';
+import { LottieView } from '@/components/preview/top-media';
+import { parseLottie, topMediaIssues, TOP_MEDIA_LABEL, TOP_MEDIA_MAX_BYTES, type TopMedia, type TopMediaMode } from '@/lib/top-media';
+import { HtmlEditor } from './html-editor';
 import { cornerTypeChipClass, cornerTypeDisplay, layoutLabel, displayLayout, cornerFieldSpec, ZONE_META, ZONE_RANK, type Zone } from '@/lib/display-taxonomy';
 import { persoOptionsFor } from '@/lib/personalization-options';
 import { PRESET_SHAPE_GROUPS } from '@/lib/preset-shape-groups';
@@ -380,7 +383,10 @@ function cardIssues(pv: any, c: PCorner, where: string, opts: { roulette: boolea
   const title = realText(pv?.mainTitle, /^CornerTitle$/);
   if (!title) out.push(`${where}코너 타이틀을 입력하세요`);
   else if (title.length > max) out.push(`${where}코너 타이틀은 ${max}자 이하로 입력하세요`);
-  if (pv?.bigBanner && !realText(pv?.bannerImageUrl)) out.push(`${where}코너 대표 이미지를 등록하세요`);
+  if (pv?.bigBanner) {
+    if ((pv.topMedia?.mode ?? 'image') !== 'image') out.push(...topMediaIssues(pv.topMedia).map((m) => `${where}${m}`));
+    else if (!realText(pv?.bannerImageUrl)) out.push(`${where}코너 대표 이미지를 등록하세요`);
+  }
   if (pv?.information && opts.info !== false) {
     const t = realText(pv?.informationText);
     if (!t) out.push(`${where}추가 인포메이션 문구를 입력하세요`);
@@ -642,6 +648,75 @@ function ImageDropzone({ img, onPick, onClear, square, sm }: { img?: string; onP
           className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-black/55 text-white hover:bg-black/70"><X className="h-3.5 w-3.5" /></button>
       )}
     </div>
+  );
+}
+
+// 코너 대표 이미지 작동 방식 — 이미지 업로드 / HTML 에디터 / 로띠 업로드(2026-12-17 사용자 요청). children = 기존 '이미지' 행(이미지 업로드일 때만 노출).
+//  ③ 코너 카드·바코드형·⑤ 대체 데이터가 같이 쓴다. 방식을 바꿔도 다른 방식에 입력한 값은 남는다.
+function TopMediaRows({ media, onChange, onToast, children }: { media?: TopMedia | null; onChange: (m: TopMedia) => void; onToast: (m: string) => void; children: React.ReactNode }) {
+  const m = media ?? {};
+  const mode: TopMediaMode = m.mode ?? 'image';
+  const set = (p: Partial<TopMedia>) => onChange({ ...m, ...p });
+  const lottieRef = React.useRef<HTMLInputElement | null>(null);
+  const fbRef = React.useRef<HTMLInputElement | null>(null);
+  const [err, setErr] = React.useState('');
+  const modes: TopMediaMode[] = ['image', 'html', 'lottie'];
+  const readImage = (f: File) => new Promise<string | null>((res) => {
+    if (!/^image\/(png|jpeg|gif|bmp)$/.test(f.type)) { onToast('JPG, JPEG, PNG, GIF, BMP 파일만 등록할 수 있습니다.'); return res(null); }
+    if (f.size > TOP_MEDIA_MAX_BYTES) { onToast('1MB 이하 이미지만 등록할 수 있습니다.'); return res(null); }
+    const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => res(null); r.readAsDataURL(f);
+  });
+  const onLottie = async (f?: File) => {
+    if (!f) return;
+    setErr('');
+    try {
+      if (!/\.json$/i.test(f.name)) throw new Error('JSON 파일만 등록할 수 있습니다.');
+      if (f.size > TOP_MEDIA_MAX_BYTES) throw new Error('1MB 이하 파일만 등록할 수 있습니다.');
+      set({ lottie: { name: f.name, size: f.size, data: parseLottie(await f.text()) } });
+      onToast(`로띠 ‘${f.name}’ 적용`);
+    } catch (e) { setErr(e instanceof Error ? e.message : '파일을 읽지 못했습니다.'); }
+  };
+  return (
+    <>
+      <FormRow label="작동 방식" req>
+        <RadioRow options={modes.map((k) => TOP_MEDIA_LABEL[k])} value={TOP_MEDIA_LABEL[mode]} onChange={(v) => { setErr(''); set({ mode: modes.find((k) => TOP_MEDIA_LABEL[k] === v) }); }} />
+      </FormRow>
+      {mode === 'image' && children}
+      {mode === 'html' && (
+        <FormRow label="본문" req>
+          <HtmlEditor value={m.html ?? ''} onChange={(html) => set({ html })} readImage={readImage} onToast={onToast} />
+          <p className="mt-2 text-[12px] leading-[18px] text-[var(--ink4)]">스크립트와 외부 삽입 코드는 자동으로 제거됩니다.</p>
+        </FormRow>
+      )}
+      {mode === 'lottie' && (<>
+        <FormRow label="로띠 파일" req>
+          <div className="flex flex-col gap-2">
+            <div className="relative h-[172px] w-full max-w-[340px]">
+              <button type="button" onClick={() => lottieRef.current?.click()} title="클릭해 로컬에서 로띠 파일 불러오기" className="group grid h-full w-full place-items-center overflow-hidden rounded-[6px] border border-dashed border-[var(--line3)] bg-white transition hover:border-[var(--ac)] hover:bg-[var(--th)]">
+                {m.lottie ? <LottieView data={m.lottie.data} loop={m.loop !== false} alt={m.lottieAlt} className="h-[170px] w-full" /> : <Plus className="h-7 w-7 text-[var(--ink4)] transition group-hover:text-[var(--ac)]" />}
+              </button>
+              {m.lottie && <button type="button" onClick={() => set({ lottie: null })} title="로띠 파일 제거" className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-black/55 text-white hover:bg-black/70"><X className="h-3.5 w-3.5" /></button>}
+            </div>
+            <input ref={lottieRef} type="file" accept=".json,application/json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void onLottie(f); }} />
+            {m.lottie && <p className="break-all text-[12px] leading-[18px] text-[var(--ink3)]">{m.lottie.name} ({Math.max(1, Math.round(m.lottie.size / 1024))}KB)</p>}
+            {err && <p role="alert" className="text-[12px] leading-[18px] text-[var(--bad)]">{err}</p>}
+            <input value={m.lottieAlt ?? ''} maxLength={100} onChange={(e) => set({ lottieAlt: e.target.value || null })} placeholder="대체 텍스트를 입력하세요" className="h-[38px] w-full max-w-[340px] rounded-[6px] border border-[var(--line2)] bg-white px-3 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
+            <div className="text-[12px] leading-[18px] text-[var(--ink4)]">
+              <p>권장 규격 : 750 × 560 px</p>
+              <p>업로드 형식 : JSON, 1MB 이하</p>
+            </div>
+          </div>
+        </FormRow>
+        <FormRow label="반복 재생" req>
+          <RadioRow options={['Y', 'N'] as const} value={m.loop === false ? 'N' : 'Y'} onChange={(v) => set({ loop: v === 'Y' })} />
+        </FormRow>
+        <FormRow label="대체 이미지" req>
+          <ImageDropzone square img={m.fallbackUrl ?? undefined} onPick={() => fbRef.current?.click()} onClear={m.fallbackUrl ? () => set({ fallbackUrl: null }) : undefined} />
+          <input ref={fbRef} type="file" accept="image/png,image/jpeg,image/gif,image/bmp" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; const url = f && await readImage(f); if (url) set({ fallbackUrl: url }); }} />
+          <p className="mt-2 text-[12px] leading-[18px] text-[var(--ink4)]">로띠가 재생되지 않을 때 노출됩니다.</p>
+        </FormRow>
+      </>)}
+    </>
   );
 }
 
@@ -2605,7 +2680,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
 
   // ── ⑤ 운영자 편성 대체 세트 — ③과 '따로' 관리한다(SB v0.41 14·15). ⑤가 ③의 items를 그대로 공유해 대체용 데이터를 따로 둘 수 없던 문제 수정(2026-12-14).
   //  저장 = preview.fallbackSet. 폴백 미리보기(운영자 편성으로 대체)에서만 이 값으로 그린다. '코너 콘텐츠 설정 불러오기'는 위 값을 복사(복사 후 수정 가능, 해제해도 값 유지).
-  type FbSet = { bigBanner?: boolean; bannerImageUrl?: string | null; mainTitle?: string | null; information?: boolean; informationText?: string | null; moreButtonUse?: boolean; moreButtonLabel?: string | null; items?: FillItem[]; components?: unknown[]; copied?: boolean };
+  type FbSet = { topMedia?: TopMedia | null; bigBanner?: boolean; bannerImageUrl?: string | null; mainTitle?: string | null; information?: boolean; informationText?: string | null; moreButtonUse?: boolean; moreButtonLabel?: string | null; items?: FillItem[]; components?: unknown[]; copied?: boolean };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const fbSet: FbSet = (((corner.preview as any)?.fallbackSet) ?? {}) as FbSet;
   const fbItems: FillItem[] = fbSet.items ?? [];
@@ -2636,7 +2711,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
     const its = previewItems(srcComps).filter((o) => !o.rec).slice(0, fbMax).map((o, i) => ({ ...o, id: `fb-${Date.now()}-${i}` }));
     patchFb({
       copied: true, items: its,
-      ...(fbHasCard ? { mainTitle: cornerTitleVal || null, bigBanner: !!optOn['배너'], bannerImageUrl: bannerImg || null, information: infoOn, informationText: infoText || null, moreButtonUse: !!optOn['CTA'] || isRoulette, moreButtonLabel: ctaLabelVal || null } : {}),
+      ...(fbHasCard ? { mainTitle: cornerTitleVal || null, bigBanner: !!optOn['배너'], bannerImageUrl: bannerImg || null, topMedia: corner.preview?.topMedia ?? null, information: infoOn, informationText: infoText || null, moreButtonUse: !!optOn['CTA'] || isRoulette, moreButtonLabel: ctaLabelVal || null } : {}),
     });
     onToast('코너 콘텐츠 설정 값을 복사했어요.');
   };
@@ -2654,6 +2729,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
             <RadioRow options={['Y', 'N'] as const} value={fbSet.bigBanner ? 'Y' : 'N'} onChange={(v) => patchFb({ bigBanner: v === 'Y' })} />
           </FormRow>
           {fbSet.bigBanner && (
+            <TopMediaRows media={fbSet.topMedia} onChange={(topMedia) => patchFb({ topMedia })} onToast={onToast}>
             <FormRow label="이미지" req>
               <ImageDropzone img={fbSet.bannerImageUrl ?? undefined} onPick={() => fbImgRef.current?.click()} onClear={fbSet.bannerImageUrl ? () => patchFb({ bannerImageUrl: null }) : undefined} />
               <input ref={fbImgRef} type="file" accept="image/*" className="hidden" onChange={(e) => {
@@ -2661,6 +2737,7 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                 const r = new FileReader(); r.onload = () => patchFb({ bannerImageUrl: String(r.result ?? '') }); r.readAsDataURL(f); e.target.value = '';
               }} />
             </FormRow>
+            </TopMediaRows>
           )}
           <FormRow label="코너 타이틀" req>
             <input value={fbSet.mainTitle ?? ''} maxLength={fbTitleMax} onChange={(e) => patchFb({ mainTitle: e.target.value || null })} placeholder="코너 타이틀을 입력하세요" className={fbInput} />
@@ -2810,17 +2887,19 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
                   </FormRow>
                   {optOn['배너'] && (
                     /* 이미지 — 점선 드롭존 + 가운데 '+'(클릭=로컬에서 불러오기) · 대체텍스트 · 권장 규격/형식(SB Figma 30027-55149, 2026-11-30 사용자 요청). */
+                    <TopMediaRows media={corner.preview?.topMedia} onChange={(topMedia) => onPreviewPatch({ topMedia })} onToast={onToast}>
                     <FormRow label="이미지" en="ImageSrc" req>
                       <div className="flex flex-col gap-2">
                         <ImageDropzone img={bannerImg} onPick={() => bannerFileRef.current?.click()} onClear={bannerImg ? () => { setBannerImg(''); setBannerFileName(''); onPreviewPatch({ bannerImageUrl: null }); } : undefined} />
                         <input ref={bannerFileRef} type="file" accept="image/*" onChange={onBannerFile} className="hidden" />
                         <input value={bannerAlt} onChange={(e) => setBannerAlt(e.target.value)} placeholder="대체 텍스트를 입력하세요" className="h-[38px] w-full max-w-[340px] rounded-[6px] border border-[var(--line2)] bg-white px-3 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
                         <div className="text-[12px] leading-[18px] text-[var(--ink4)]">
-                          <p>권장 규격 : 750 × 560 px</p>
-                          <p>권장 형식 : JPG, JPEG, PNG, GIF, BMP Format</p>
+                          <p>권장 규격 : TBD</p>
+                          <p>권장 형식 : TBD</p>
                         </div>
                       </div>
                     </FormRow>
+                    </TopMediaRows>
                   )}
                 </FormBlock>
               )}
@@ -2958,17 +3037,19 @@ function CornerDetailBody({ template, corner, libCorners, onPreviewFallback, onF
               </FormRow>
               {optOn['배너'] && (
                 /* 이미지 — 점선 드롭존 + '+'(로컬 불러오기) · 대체텍스트 · 권장 규격/형식(SB Figma 30027-55149, 2026-11-30). */
+                <TopMediaRows media={corner.preview?.topMedia} onChange={(topMedia) => onPreviewPatch({ topMedia })} onToast={onToast}>
                 <FormRow label="이미지" en="ImageSrc" req>
                   <div className="flex flex-col gap-2">
                     <ImageDropzone img={bannerImg} onPick={() => bannerFileRef.current?.click()} onClear={bannerImg ? () => { setBannerImg(''); setBannerFileName(''); onPreviewPatch({ bannerImageUrl: null }); } : undefined} />
                     <input ref={bannerFileRef} type="file" accept="image/*" onChange={onBannerFile} className="hidden" />
                     <input value={bannerAlt} onChange={(e) => setBannerAlt(e.target.value)} placeholder="대체 텍스트를 입력하세요" className="h-[38px] w-full max-w-[340px] rounded-[6px] border border-[var(--line2)] bg-white px-3 text-[13px] focus:border-[var(--ac)] focus:outline-none" />
                     <div className="text-[12px] leading-[18px] text-[var(--ink4)]">
-                      <p>권장 규격 : 750 × 560 px</p>
-                      <p>권장 형식 : JPG, JPEG, PNG, GIF, BMP Format</p>
+                      <p>권장 규격 : TBD</p>
+                      <p>권장 형식 : TBD</p>
                     </div>
                   </div>
                 </FormRow>
+                </TopMediaRows>
               )}
             </FormBlock>
             {/* 코너 타이틀 — 바코드명(공통 속성). 2026-12-04 사용자: '코너 레이아웃'(바코드 유형·갱신 주기) 블록은 제외, 타이틀만 유지. */}
@@ -5143,7 +5224,7 @@ export function ProcessBuilder({ data, isNew = false }: { data: ProcessData; isN
     if (fbSetPv && c.preview) {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { items: _i, copied: _c, ...fbFields } = fbSetPv;
-      c = { ...c, preview: { ...c.preview, ...fbFields, components: (fbFields.components as never) ?? [] } as PCorner['preview'] };
+      c = { ...c, preview: { ...c.preview, topMedia: null, ...fbFields, components: (fbFields.components as never) ?? [] } as PCorner['preview'] };
     }
     // 메인홈 코너는 CVM이어도 '구좌 placeholder' 대신 실제 콘텐츠로 그린다(SB [홈]유형 UI 맞춤, 2026-11-25 사용자 요청).
     // 구좌 전체 추천(CVM 콘텐츠 연동) = 이미지·문구·랜딩까지 추천이 고객마다 채우므로 빌더 미리보기엔 내용을 그리지 않고 '빈 구좌'로만 표시(2026-11-30 사용자 요청: 미리보기 아예 안 보여줌. B안 샘플 카드 폐기).
