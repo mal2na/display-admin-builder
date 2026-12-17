@@ -1,6 +1,7 @@
 // SB BO-AIM-ETC-PG061 배너 캠페인 관리 목록
 import { prisma } from '@/lib/prisma';
 import { BannerList, type BannerRow } from './banner-list';
+import { bannerMedia, bannerStillUrl } from '@/lib/top-media';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,8 +13,11 @@ function previewOf(typeDetails: string | null, thumbnailUrl: string | null): Ban
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let arr: any[] = [];
   try { const a = JSON.parse(typeDetails ?? ''); if (Array.isArray(a)) arr = a; } catch { /* noop */ }
-  const rep = arr.find((t) => t && t.useYn !== false && (t.imageUrl || t.title || t.rightImageUrl)) ?? arr.find((t) => t && t.useYn !== false) ?? arr[0];
+  const rep = arr.find((t) => t && t.useYn !== false && (t.imageUrl || t.title || t.rightImageUrl || bannerMedia(t))) ?? arr.find((t) => t && t.useYn !== false) ?? arr[0];
   if (rep) {
+    // HTML·로띠 소재 — 목록은 가볍게: HTML은 본문만, 로띠는 대체 이미지로.
+    const media = bannerMedia(rep);
+    if (media) return { imageUrl: bannerStillUrl(rep) || null, html: media.mode === 'html' ? media.html ?? null : null, f: null, detail: rep.detail ?? null };
     if (rep.imageUrl) return { imageUrl: rep.imageUrl, f: null, detail: rep.detail ?? null };
     return { imageUrl: null, f: rep, detail: rep.detail ?? null };
   }

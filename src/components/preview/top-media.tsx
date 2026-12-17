@@ -25,16 +25,16 @@ export function LottieView({ data, loop = true, alt, fallbackUrl, cover, classNa
 
 export const RICH_CLASS = 'break-words [&_a]:text-[#3617ce] [&_a]:underline [&_img]:h-auto [&_img]:max-w-full [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5';
 
-function HtmlView({ html }: { html: string }) {
+function HtmlView({ html, pad = 'px-[24px] pt-[24px]' }: { html: string; pad?: string }) {
   // 정리(DOMParser)는 브라우저에서만 되므로 마운트 뒤에 그린다.
   const [safe, setSafe] = React.useState('');
   React.useEffect(() => { setSafe(cleanHtml(html)); }, [html]);
-  return <div className={`px-[24px] pt-[24px] text-[14px] leading-[20px] text-[#060c1f] ${RICH_CLASS}`} dangerouslySetInnerHTML={{ __html: safe }} />;
+  return <div className={`${pad} text-[14px] leading-[20px] text-[#060c1f] ${RICH_CLASS}`} dangerouslySetInnerHTML={{ __html: safe }} />;
 }
 
 /** HTML·로띠 방식이면 그 내용을, 아니면(이미지 방식·미등록) null — 호출부가 기존 이미지/자리표시자를 그린다. */
-export function topMediaNode(m: TopMedia | null | undefined, ratioClass: string): React.ReactNode | null {
-  if (m?.mode === 'html' && hasHtmlContent(m.html)) return <HtmlView html={m.html!} />;
+export function topMediaNode(m: TopMedia | null | undefined, ratioClass: string, htmlPad?: string): React.ReactNode | null {
+  if (m?.mode === 'html' && hasHtmlContent(m.html)) return <HtmlView html={m.html!} pad={htmlPad} />;
   if (m?.mode === 'lottie' && m.lottie) return <LottieView data={m.lottie.data} loop={m.loop !== false} alt={m.lottieAlt} fallbackUrl={m.fallbackUrl} cover className={`block w-full overflow-hidden ${ratioClass}`} />;
   return null;
 }

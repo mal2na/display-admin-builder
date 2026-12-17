@@ -10,13 +10,14 @@ import { ComposedBanner, type ComposeFields } from './composed-banner';
 import { FilterPanel, ListHeader, ListBottom, THEAD_TR_CLS, TBODY_TR_CLS, YN } from '@/components/ops-ui';
 import { PageHeader } from '@/components/page-header';
 import { CHIP_BASE } from '@/lib/display-taxonomy';
+import { topMediaNode } from '@/components/preview/top-media';
 
 export type BannerRow = {
   id: string; campaignCode: string; title: string; exposeYn: boolean;
   publishStart: string | null; publishEnd: string | null; approvalLabel: string;
   createdBy: string; createdAt: string | null; updatedBy: string; updatedAt: string | null;
   // 목록 썸네일 — 대표 유형상세(이미지형=imageUrl / 텍스트형=조립 필드 f)(2026-10-06)
-  preview: { imageUrl: string | null; f: ComposeFields | null; detail: string | null } | null;
+  preview: { html?: string | null; imageUrl: string | null; f: ComposeFields | null; detail: string | null } | null;
 };
 
 // 목록 미리보기 — 실제 배너를 자연 크기(NAT)로 렌더한 뒤 통째로 축소(transform scale).
@@ -30,6 +31,13 @@ function BannerThumb({ preview }: { preview: BannerRow['preview'] }) {
   if (preview?.imageUrl) {
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={preview.imageUrl} alt="" style={{ width: THUMB_W, height: THUMB_H }} className="rounded-lg object-cover" />;
+  }
+  if (preview?.html) {
+    return (
+      <div style={{ width: THUMB_W, height: THUMB_H }} className="overflow-hidden rounded-lg border border-[#dce0e5] bg-white">
+        <div style={{ width: NAT_W, height: NAT_H, transform: `scale(${THUMB_SCALE})`, transformOrigin: 'top left' }}>{topMediaNode({ mode: 'html', html: preview.html }, 'h-full', 'p-4')}</div>
+      </div>
+    );
   }
   if (preview?.f) {
     return (

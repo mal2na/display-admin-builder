@@ -47,12 +47,26 @@ export function parseLottie(text: string): Record<string, unknown> {
 }
 
 /** 저장 검증 — 선택한 방식의 필수값만 본다. 이미지 방식은 호출부가 bannerImageUrl로 판정한다. */
-export function topMediaIssues(m: TopMedia): string[] {
-  if (m.mode === 'html') return hasHtmlContent(m.html) ? [] : ['코너 대표 이미지 본문을 입력하세요'];
+export function topMediaIssues(m: TopMedia, what = '코너 대표 이미지'): string[] {
+  if (m.mode === 'html') return hasHtmlContent(m.html) ? [] : [`${what} 본문을 입력하세요`];
   if (m.mode !== 'lottie') return [];
   const out: string[] = [];
-  if (!m.lottie) out.push('코너 대표 이미지 로띠 파일을 등록하세요');
-  if (!m.lottieAlt?.trim()) out.push('코너 대표 이미지 로띠 대체 텍스트를 입력하세요');
-  if (!m.fallbackUrl) out.push('코너 대표 이미지 로띠 대체 이미지를 등록하세요');
+  if (!m.lottie) out.push(`${what} 로띠 파일을 등록하세요`);
+  if (!m.lottieAlt?.trim()) out.push(`${what} 로띠 대체 텍스트를 입력하세요`);
+  if (!m.fallbackUrl) out.push(`${what} 로띠 대체 이미지를 등록하세요`);
   return out;
+}
+
+// ── 배너 캠페인 유형상세 행(typeDetails[]) — 이미지형(업로드형)만 작동 방식을 갖는다. 직접 만들기(리스트형)로 바꾸면 값은 남고 쓰이지 않는다.
+type BannerMediaRow = { type?: string; imageUrl?: string; rightImageUrl?: string; altText?: string; topMedia?: TopMedia | null };
+/** 이 행이 실제로 쓰는 HTML·로띠 소재. 이미지 방식이거나 직접 만들기면 null. 대체 텍스트는 행의 altText를 쓴다. */
+export function bannerMedia(r?: BannerMediaRow | null): TopMedia | null {
+  if (!r?.topMedia || r.type === '리스트형' || r.type === '텍스트형') return null;
+  return r.topMedia.mode === 'html' || r.topMedia.mode === 'lottie' ? { ...r.topMedia, lottieAlt: r.altText ?? null } : null;
+}
+/** 정지 이미지만 그릴 수 있는 곳(목록 썸네일·빌더 배너)용 — 로띠는 대체 이미지, HTML은 이미지 없음. */
+export function bannerStillUrl(r?: BannerMediaRow | null): string {
+  const m = bannerMedia(r);
+  if (m) return m.mode === 'lottie' ? m.fallbackUrl ?? '' : '';
+  return r?.imageUrl || r?.rightImageUrl || '';
 }

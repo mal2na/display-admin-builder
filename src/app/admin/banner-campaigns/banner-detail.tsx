@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { OpsSection, FieldRow, ReadValue, StatusPill } from '@/components/ops-ui';
 import { BANNER_APPROVAL, BANNER_EXPOSE, fmtDateTime, fmtPeriod } from '@/lib/widget-taxonomy';
 import { ComposedBanner } from './composed-banner';
+import { topMediaNode } from '@/components/preview/top-media';
+import { bannerMedia, TOP_MEDIA_LABEL, type TopMedia } from '@/lib/top-media';
 import { requestBannerApproval, cancelBannerApproval, approveBannerCampaign, rejectBannerCampaign } from './actions';
 import { Send, X as XIcon, Check, Undo2, MapPin } from 'lucide-react';
 import { DISPLAY_STATUS_LABEL } from '@/lib/display-taxonomy';
@@ -15,7 +17,7 @@ const LANDING_LABEL: Record<string, string> = { direct: '직접입력', product:
 const PAGE_LABEL: Record<string, string> = { current: '내부창', external: '외부창', none: '선택안함' };
 const METHOD_LABEL: Record<string, string> = { 이미지형: '이미지 등록', 리스트형: '직접 만들기' };
 
-export type BannerTypeDetail = { type: string; detail: string; useYn?: boolean; imageUrl?: string; bgColor?: string; bgColor2?: string; bgType?: string; title?: string; subtitle?: string; titleColor?: string; subColor?: string; titleSize?: string; align?: string; imagePos?: string; imgSize?: string; imgShape?: string; badgeText?: string; badgeColor?: string; ctaText?: string; ctaColor?: string; rightImageUrl?: string };
+export type BannerTypeDetail = { topMedia?: TopMedia | null; altText?: string; type: string; detail: string; useYn?: boolean; imageUrl?: string; bgColor?: string; bgColor2?: string; bgType?: string; title?: string; subtitle?: string; titleColor?: string; subColor?: string; titleSize?: string; align?: string; imagePos?: string; imgSize?: string; imgShape?: string; badgeText?: string; badgeColor?: string; ctaText?: string; ctaColor?: string; rightImageUrl?: string };
 export type BannerDetailData = {
   id: string; campaignCode: string; title: string; subtitle: string | null; purpose: string | null; platform: string;
   exposeYn: boolean; publishStart: string | null; publishEnd: string | null;
@@ -102,7 +104,7 @@ function ChangeViewModal({ row, banner, onClose }: { row: BannerHistoryRow; bann
               </div>
               <div className="rounded-lg border border-indigo-200 p-2 ring-1 ring-indigo-100">
                 {banner ? (
-                  <div className="flex justify-center overflow-hidden"><ComposedBanner f={banner} width={boxW} height={boxH} /></div>
+                  <div className="flex justify-center overflow-hidden">{bannerMedia(banner) ? <div className="w-full overflow-hidden rounded-md" style={{ height: boxH }}>{topMediaNode(bannerMedia(banner), 'h-full', 'p-3')}</div> : <ComposedBanner f={banner} width={boxW} height={boxH} />}</div>
                 ) : (
                   <div className="flex items-center justify-center rounded-md bg-slate-50 text-[11px] text-slate-400" style={{ height: boxH }}>미리보기 없음</div>
                 )}
@@ -261,12 +263,13 @@ export function BannerDetail({ d, history, usage }: { d: BannerDetailData; histo
               <tr><td colSpan={4} className="px-4 py-10 text-center text-muted-foreground">등록된 유형상세가 없습니다.</td></tr>
             ) : d.typeDetails.map((t, i) => {
               const sz = sizeOf(t.detail);
+              const media = bannerMedia(t); // HTML·로띠 소재
               const maxW = 320, maxH = 200;
               let boxW = maxW, boxH = 120;
               if (sz) { boxW = Math.min(maxW, sz.w / 2); boxH = Math.min(maxH, boxW * (sz.h / sz.w)); }
               return (
                 <tr key={i} className="border-b last:border-b-0 align-top">
-                  <td className="px-4 py-4 font-medium text-slate-700">{METHOD_LABEL[t.type] ?? t.type} / {t.detail}</td>
+                  <td className="px-4 py-4 font-medium text-slate-700">{METHOD_LABEL[t.type] ?? t.type} / {t.detail}{media && <p className="mt-1 text-[12px] font-normal text-slate-500">{TOP_MEDIA_LABEL[media.mode!]}</p>}</td>
                   <td className="px-4 py-4 text-slate-600">{t.useYn === false ? '미사용' : '사용'}</td>
                   <td className="px-4 py-4">
                     {(() => {
@@ -316,17 +319,19 @@ export function BannerDetail({ d, history, usage }: { d: BannerDetailData; histo
                     })()}
                   </td>
                   <td className="px-4 py-4">
-                    {t.imageUrl ? (
+                    {media ? (
+                      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white" style={{ width: boxW, height: boxH }}>{topMediaNode(media, 'h-full', 'p-4')}</div>
+                    ) : t.imageUrl ? (
                       /* 이미지 등록: 배경색 위에 전체를 다 보여줌(contain) */
                       <div className="flex items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50" style={{ width: boxW, height: boxH, backgroundColor: t.bgColor || undefined }}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={t.imageUrl} alt={d.bannerAlt ?? ''} className="h-full w-full object-contain" />
+                        <img src={t.imageUrl} alt={t.altText || d.bannerAlt || ''} className="h-full w-full object-contain" />
                       </div>
                     ) : (
                       /* 직접 만들기: 폼 미리보기와 동일한 렌더러 */
                       <ComposedBanner f={t} width={boxW} height={boxH} />
                     )}
-                    <p className="mt-1.5 text-[12px] text-slate-500">{d.bannerAlt || '-'}{sz && <span className="ml-2 text-slate-400">권장 {sz.w}×{sz.h}px</span>}</p>
+                    <p className="mt-1.5 text-[12px] text-slate-500">{media?.mode === 'html' ? '-' : t.altText || d.bannerAlt || '-'}{sz && <span className="ml-2 text-slate-400">권장 {sz.w}×{sz.h}px</span>}</p>
                   </td>
                 </tr>
               );

@@ -1,5 +1,6 @@
 'use server';
 
+import { bannerStillUrl, type TopMedia } from '@/lib/top-media';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
@@ -747,10 +748,10 @@ export async function refreshBannerComponent(templateId: string, componentId: st
   if (!bc) throw new Error('원본 배너 캠페인을 찾을 수 없습니다.');
   // 편성 규격 유지 — 이 컴포넌트가 속한 코너의 layoutDetail로 규격 이미지 재선택.
   const cc = await prisma.cornerComponent.findFirst({ where: { componentId }, select: { corner: { select: { layoutDetail: true } } } });
-  let sizes: { detail?: string; imageUrl?: string; rightImageUrl?: string; title?: string; subtitle?: string }[] = [];
+  let sizes: { type?: string; topMedia?: TopMedia | null; detail?: string; imageUrl?: string; rightImageUrl?: string; title?: string; subtitle?: string }[] = [];
   try { sizes = bc.typeDetails ? JSON.parse(bc.typeDetails) : []; } catch { sizes = []; }
   const chosen = (cc?.corner.layoutDetail && sizes.find((s) => s.detail === cc.corner.layoutDetail)) || sizes[0] || null;
-  const chosenImg = chosen?.imageUrl || chosen?.rightImageUrl || '';
+  const chosenImg = bannerStillUrl(chosen);
   // 콤포즈 제목/서브(typeDetails)를 캠페인명보다 우선 — 편성 시 보이던 카피 유지.
   const bcResolved = { ...bc, title: chosen?.title?.trim() || bc.title, subtitle: chosen?.subtitle?.trim() || bc.subtitle };
   // 기존 아톰 교체(비파괴적 링크 정리 후 재생성).
@@ -772,11 +773,11 @@ export async function importBannerCampaignCorner(templateId: string, campaignId:
   const bc = await prisma.bannerCampaign.findUnique({ where: { id: campaignId } });
   if (!bc) throw new Error('배너 캠페인을 찾을 수 없습니다.');
   // 유형상세(사이즈별) 중 선택한 규격 → 없으면 첫 번째. 이미지도 해당 규격 것으로.
-  let sizes: { detail?: string; imageUrl?: string; rightImageUrl?: string; title?: string; subtitle?: string }[] = [];
+  let sizes: { type?: string; topMedia?: TopMedia | null; detail?: string; imageUrl?: string; rightImageUrl?: string; title?: string; subtitle?: string }[] = [];
   try { sizes = bc.typeDetails ? JSON.parse(bc.typeDetails) : []; } catch { sizes = []; }
   const chosen = (sizeDetail && sizes.find((s) => s.detail === sizeDetail)) || sizes[0] || null;
   const chosenDetail = chosen?.detail || sizeDetail || '팝업배너 (720×600)';
-  const chosenImg = chosen?.imageUrl || chosen?.rightImageUrl || '';
+  const chosenImg = bannerStillUrl(chosen);
   // 콤포즈 제목/서브(typeDetails)를 캠페인명보다 우선 — 편성 배너에 실제 노출 카피가 들어가게.
   const bcResolved = { ...bc, title: chosen?.title?.trim() || bc.title, subtitle: chosen?.subtitle?.trim() || bc.subtitle };
 

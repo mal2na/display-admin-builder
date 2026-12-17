@@ -9,6 +9,9 @@ import { Select } from '@/components/ui/select';
 import { OpsSection, FieldRow } from '@/components/ops-ui';
 import { toLocalInput } from '@/lib/widget-taxonomy';
 import { ComposedBanner } from './composed-banner';
+import { TopMediaRows } from '@/components/top-media-rows';
+import { topMediaNode } from '@/components/preview/top-media';
+import { bannerMedia, topMediaIssues, type TopMedia } from '@/lib/top-media';
 import { AssetPickerModal, type ImageAsset } from '@/components/asset-picker-modal';
 import { generateComposeDraft, refineComposeDraft, AI_EXAMPLES, AI_REFINE_SUGGESTIONS } from './ai-compose';
 import { REGISTERED_DS_BANNER_TYPES, dsBannerTypeName, dsBannerType, type DsBannerType } from './ds-banner-types';
@@ -181,7 +184,11 @@ type TypeDetailRow = {
   bannerType: string; // DS 배너 유형 id (선택 시 레이아웃·배경·색 고정)
   productScope?: string; // 상품 지정: all(전체/선택안함) | partial(일부 상품)
   productRef?: string;   // 선택한 상품 (표시용 라벨/ID)
+  topMedia?: TopMedia | null; // 이미지형 작동 방식 — 이미지 업로드 · HTML 에디터 · 로띠 업로드(2026-12-17). 이미지는 기존대로 imageUrl
 };
+// 공용 TopMediaRows에 넘기는 행 — 이 화면의 FieldRow 모양.
+const MediaRow = ({ label, req, children }: { label: string; req?: boolean; children: React.ReactNode }) => <FieldRow label={label} required={req}>{children}</FieldRow>;
+const SAVE_MAX_BYTES = 3.5 * 1024 * 1024; // 저장 요청 한도(4MB, next.config) 안쪽
 const emptyRow = (): TypeDetailRow => ({
   type: '리스트형', detail: DETAIL_TYPES[0], useYn: true, imageUrl: '', altText: '',
   bgColor: '#eef0f6', bgColor2: '#DDE3F0', bgType: 'solid',
@@ -206,7 +213,7 @@ const PALETTES = [
 //  '텍스트 띠 배너'는 별도 유형이 아니라 직접 만들기의 '텍스트띠배너' 규격으로 통합.
 const METHODS = [
   { value: '리스트형', label: '직접 만들기 (템플릿 편집형)', desc: '템플릿에 배경색·문구·(선택)이미지를 조립 · 개인화(세그·CVM) 기본 방식 · 텍스트 띠 배너 포함' },
-  { value: '이미지형', label: '이미지형', desc: '완성 배너 이미지를 업로드 (띠배너는 상품 지정 가능)' },
+  { value: '이미지형', label: '이미지형', desc: '완성 배너를 이미지 · HTML · 로띠로 등록 (띠배너는 상품 지정 가능)' },
 ] as const;
 const SZ = {
   big: '빅배너 (672×460)', small: '스몰배너 (672×324)', strip: '띠배너 (672×214)',
@@ -279,7 +286,7 @@ export type BannerFormValue = {
   applyChannels?: string | null; landingChannels?: string | null;
   exposeYn?: boolean; publishStart?: string | null; publishEnd?: string | null;
   landingType?: string | null; landingUrl?: string | null; pageType?: string | null; bannerAlt?: string | null;
-  typeDetails?: { type: string; detail: string; useYn?: boolean; imageUrl?: string; altText?: string; bgColor?: string; bgColor2?: string; bgType?: string; title?: string; subtitle?: string; titleColor?: string; subColor?: string; titleSize?: string; align?: string; imagePos?: string; imgSize?: string; imgShape?: string; badgeText?: string; badgeColor?: string; ctaText?: string; ctaColor?: string; rightImageUrl?: string; bannerType?: string }[];
+  typeDetails?: { topMedia?: TopMedia | null; type: string; detail: string; useYn?: boolean; imageUrl?: string; altText?: string; bgColor?: string; bgColor2?: string; bgType?: string; title?: string; subtitle?: string; titleColor?: string; subColor?: string; titleSize?: string; align?: string; imagePos?: string; imgSize?: string; imgShape?: string; badgeText?: string; badgeColor?: string; ctaText?: string; ctaColor?: string; rightImageUrl?: string; bannerType?: string }[];
 };
 
 // 규격 문자열 (W×H) → 미리보기 비율/크기 (maxW 폭 기준으로 스케일)
@@ -605,11 +612,18 @@ export function BannerForm({ mode, action, value = {}, libImages = [], events }:
     return next;
   });
   const setRow = (i: number, patch: Partial<TypeDetailRow>) => setRows((r) => r.map((row, idx) => (idx === i ? { ...row, ...patch } : row)));
+  // 저장 전 확인 — 사용 중인 HTML·로띠 소재의 필수값과 전체 용량.
+  const [issues, setIssues] = useState<string[]>([]);
+  const submitIssues = () => {
+    const out = rows.filter((r) => r.useYn).flatMap((r) => { const m = bannerMedia(r); return m ? topMediaIssues(m, r.detail) : []; });
+    if (new Blob([JSON.stringify(rows)]).size > SAVE_MAX_BYTES) out.push('등록한 파일 용량의 합이 너무 큽니다. 파일 용량을 줄이거나 규격 수를 줄여 주세요');
+    return out;
+  };
   // 문구·유형은 배너 공통 1벌 → 모든 규격 행에 동일 적용(이미지·사용여부만 규격별).
   const setAllCompose = (patch: Partial<TypeDetailRow>) => setRows((r) => r.map((row) => ({ ...row, ...patch })));
 
   return (
-    <form ref={formRef} action={action}>
+    <form ref={formRef} action={action} onSubmit={(e) => { const m = submitIssues(); setIssues(m); if (m.length) e.preventDefault(); }}>
       <OpsSection title="기본 정보">
         <div className="grid grid-cols-1">
           <FieldRow label="배너캠페인 ID"><span className="text-[13px] text-slate-700">{v.campaignCode ?? '저장 시 자동 채번 (BC-YYYYMM-000)'}</span></FieldRow>
@@ -677,6 +691,8 @@ export function BannerForm({ mode, action, value = {}, libImages = [], events }:
           {rows.map((row, i) => {
             const imgDim = pvDims(row.detail, 340);
             const isUpload = isImageUploadType(row.type);
+            const media = isUpload ? bannerMedia(row) : null; // HTML·로띠일 때만
+            const mode = media?.mode ?? 'image';
             // 미리보기(이미지 업로드형) — 이미지 자리 + 파일 정보. 2026-09-30 목업 통일.
             const previewEl = (
               <div className="flex items-start gap-4">
@@ -721,9 +737,12 @@ export function BannerForm({ mode, action, value = {}, libImages = [], events }:
                 </div>
               </FieldRow>
 
+              {/* 유형상세 본문 — 업로드형(이미지형·상품배너형·팝업배너형)은 미리보기+이미지 불러오기, 템플릿편집형은 스펙 행 레이아웃 */}
+              {isUpload ? (
+                <TopMediaRows Row={MediaRow} lg altInRow media={row.topMedia} spec={`${imgDim.label} px`} onChange={(topMedia) => setRow(i, { topMedia })} common={<>
               {/* 대체텍스트(ALT) — 업로드형만(직접 만들기는 미리보기 행 안에 포함). 규격별 개별 입력. */}
-              {isUpload && (
-              <FieldRow label="대체텍스트(ALT)">
+              {mode !== 'html' && (
+              <FieldRow label="대체텍스트(ALT)" required={mode === 'lottie'}>
                 <Input value={row.altText ?? ''} onChange={(e) => setRow(i, { altText: e.target.value })} placeholder="이 규격 전용 · 접근성을 위해 배너 이미지의 주요 내용(규격별)" className="h-9 text-sm" />
               </FieldRow>
               )}
@@ -742,9 +761,8 @@ export function BannerForm({ mode, action, value = {}, libImages = [], events }:
                 </FieldRow>
               )}
 
-              {/* 유형상세 본문 — 업로드형(이미지형·상품배너형·팝업배너형)은 미리보기+이미지 불러오기, 템플릿편집형은 스펙 행 레이아웃 */}
-              {isUpload ? (
-                <>
+                  {media && <FieldRow label="미리보기"><div className="overflow-hidden rounded-lg border border-[var(--line2)] bg-white" style={{ width: imgDim.w, maxWidth: '100%', height: imgDim.h }}>{topMediaNode(media, 'h-full', 'p-4') ?? <div className="grid h-full place-items-center text-slate-300"><ImageIcon className="h-6 w-6" /></div>}</div></FieldRow>}
+                </>}>
                   {/* 미리보기 (이미지 업로드형) */}
                   <FieldRow label="미리보기">{previewEl}</FieldRow>
                   {/* 이미지 불러오기 */}
@@ -757,7 +775,7 @@ export function BannerForm({ mode, action, value = {}, libImages = [], events }:
                       <LibraryPickButton images={libImages} onPick={(url) => setRow(i, { imageUrl: url })} label="DB 에서 가져오기" />
                     </div>
                   </FieldRow>
-                </>
+                </TopMediaRows>
               ) : (
                 /* 템플릿편집형 — DS 배너 유형·AI 배너 생성·미리보기·이미지 불러오기·메인/서브 타이틀·BG 컬러(스펙 4-6~4-11) */
                 <TemplateEditRows row={row} onPatch={(patch) => setRow(i, patch)} onShared={setAllCompose} onFile={(key, file) => pickFile(i, key, file)} images={libImages} />
@@ -772,6 +790,7 @@ export function BannerForm({ mode, action, value = {}, libImages = [], events }:
         </div>
       </OpsSection>
 
+      {issues.length > 0 && <ul role="alert" className="space-y-0.5 rounded-lg bg-rose-50 px-3 py-2 text-[12px] text-rose-600">{issues.map((m) => <li key={m}>{m}</li>)}</ul>}
       <div className="flex items-center justify-end gap-2 pt-2">
         <Button type="button" variant="outline" onClick={() => router.back()}>취소</Button>
         <Button type="submit">저장</Button>
